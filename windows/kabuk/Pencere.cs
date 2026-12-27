@@ -20,7 +20,6 @@ namespace Dosely
     sealed class Pencere : Form
     {
         const string Konak = "dosely.example", Kok = "https://" + Konak + "/";
-        const string AyarAnahtari = @"Software\Dosely";
 
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr pencere, int ozellik, ref int deger, int boy);
 
@@ -174,6 +173,7 @@ namespace Dosely
                     BilgiYolla();
                     guncelleme.Yolla = Yolla;
                     guncelleme.Bildir();
+                    KurulduysaSoyle();
                     foreach (object b in bekleyen.ToArray()) Yolla(b);
                     bekleyen.Clear();
                     break;
@@ -195,6 +195,12 @@ namespace Dosely
                     break;
                 case "guncellemeBak": sonBakis = DateTime.UtcNow; guncelleme.Bak(true); break;
                 case "guncelle": guncelleme.Kur(Cik); break;
+                // Ekranlar, yakında hatırlatma olmadığını söyledi. Açık pencere kullanıcının elinden alınmaz.
+                case "guncelleArkada": if (!Visible) guncelleme.Kur(Cik, () => !Visible); break;
+                case "otoGuncelleme":
+                    Yerler.OtoGuncelleme = m.TryGetValue("acik", out object g) && g is true;
+                    if (Yerler.OtoGuncelleme) guncelleme.Bak(false);
+                    break;
             }
         }
 
@@ -211,7 +217,7 @@ namespace Dosely
             if (m != null) Yolla(new { @is = "googleGiris", idToken = Yazi(m, "idToken"), accessToken = Yazi(m, "accessToken") });
         }
 
-        void BilgiYolla() => Yolla(new { @is = "bilgi", surum = Program.Surum, otomatik = Yerler.Otomatik, bildirimAcik = Bildirimler.Acik });
+        void BilgiYolla() => Yolla(new { @is = "bilgi", surum = Program.Surum, otomatik = Yerler.Otomatik, otoGuncelleme = Yerler.OtoGuncelleme, bildirimAcik = Bildirimler.Acik });
 
         internal static string Yazi(Dictionary<string, object> m, string ad) => m.TryGetValue(ad, out object d) && d is string s ? s : "";
 
@@ -219,6 +225,14 @@ namespace Dosely
         {
             try { Process.Start(new ProcessStartInfo(adres) { UseShellExecute = true }); }
             catch (System.ComponentModel.Win32Exception) { MessageBox.Show("Tarayıcı açılamadı. Şu adresi tarayıcına yaz:\n\n" + adres, "Dosely"); }
+        }
+
+        /// <summary>Kendiliğinden kurulan sürüm bir kez haber verilir.</summary>
+        static void KurulduysaSoyle()
+        {
+            if (Yerler.OtoDenenen != Program.Surum) return;
+            Yerler.OtoDenenen = "";
+            Bildirimler.Goster(new Dictionary<string, object> { ["id"] = "surum", ["baslik"] = "Dosely " + Program.Surum + " kuruldu", ["metin"] = "Neler değiştiğini görmek için tıkla.", ["tikla"] = "ac/guncelleme" });
         }
 
         void GuncellemeZamani()
@@ -262,7 +276,7 @@ namespace Dosely
             var ekran = Screen.FromControl(this).WorkingArea; // Küçük ekranda taşmasın.
             if (Width > ekran.Width || Height > ekran.Height)
                 Bounds = new Rectangle(ekran.Location, new Size(Math.Min(Width, ekran.Width), Math.Min(Height, ekran.Height)));
-            using (var k = Registry.CurrentUser.OpenSubKey(AyarAnahtari))
+            using (var k = Registry.CurrentUser.OpenSubKey(Yerler.AyarAnahtari))
             {
                 int[] p = (k?.GetValue("Pencere") as string ?? "").Split(',').Select(x => int.TryParse(x, out int n) ? n : -99999).ToArray();
                 if (p.Length != 5 || p.Contains(-99999)) return;
@@ -280,7 +294,7 @@ namespace Dosely
             if (boyAlindi)
             {
                 var y = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-                using (var k = Registry.CurrentUser.CreateSubKey(AyarAnahtari))
+                using (var k = Registry.CurrentUser.CreateSubKey(Yerler.AyarAnahtari))
                 {
                     k.SetValue("Pencere", $"{y.X},{y.Y},{y.Width},{y.Height},{(WindowState == FormWindowState.Maximized ? 1 : 0)}");
                     if (e.CloseReason == CloseReason.UserClosing && !cikiliyor && k.GetValue("ArkaAnlatildi") == null)

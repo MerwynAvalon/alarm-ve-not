@@ -131,7 +131,7 @@ export function silinecekEkrani(kok) {
 
 /** Bekleyen hesap silinince; pencere gizli olabileceği için bildirim de çıkar. */
 export function hesapSilindi(hepsi) {
-  gonder('bildirim', {id: 'hesap', baslik: 'Hesabın silindi', kalici: true, tikla: 'ac/hesap', dugmeler: [],
+  gonder('bildirim', {id: 'hesap', baslik: 'Hesabın silindi', kalici: true, tikla: 'ac/ana', dugmeler: [],
     metin: hepsi ? 'Buluttaki bütün kayıtların silindi. Telefonundakiler duruyor.'
       : "Buluttaki bütün kayıtların silindi. Sunucuda yalnızca giriş adresin kaldı; onu da silmek için bir kez giriş yapıp Hesabı sil'e, sonra Beklemeden hemen sil'e bas."});
   cikVeYenile();
@@ -171,7 +171,8 @@ async function hesapSil() {
   location.reload();
 }
 
-export function hesapEkrani() {
+/** Ayarlar'daki Hesap klasörünün içi. */
+export function hesapIcerigi() {
   const d = B.durum;
   const paylas = async (liste, soz) => {
     try {
@@ -182,8 +183,7 @@ export function hesapEkrani() {
       haber('Değiştirilemedi. İnternetini kontrol edip yeniden dene.');
     }
   };
-  return [h('header.baslik', h('h1', 'Hesap')), h('div.govde', h('div.dar',
-    h('div.kart', h('div.kalin', d.ben.ad), h('div.muted', d.ben.email), h('div.kucuk.muted', {style: 'margin-top:.5rem'}, d.cevrimici ? 'Telefonundaki değişiklikler burada kendiliğinden görünür.' : 'Şu an internete ulaşılamıyor.')),
+  return [h('div.kart', h('div.kalin', d.ben.ad), h('div.muted', d.ben.email), h('div.kucuk.muted', {style: 'margin-top:.5rem'}, d.cevrimici ? 'Telefonundaki değişiklikler burada kendiliğinden görünür.' : 'Şu an internete ulaşılamıyor.')),
     h('h2.bolum', 'İlaçlarımı görebilenler'),
     h('p.muted.kucuk', 'Eklediğin kişi ilaçlarını ve geçmişini görür, ilaçlarını değiştirebilir. Alarmlarını ve notlarını göremez.'),
     d.gorenler.map(e => h('div.ac', {style: 'cursor:default'}, h('span', e), simgeDugme('close', e + ' adresini kaldır', () => sor(`${e} artık ilaçlarını göremesin mi?`, 'Kaldır', () => paylas(d.gorenler.filter(x => x !== e), e + ' artık ilaçlarını göremez.'))))),
@@ -193,11 +193,11 @@ export function hesapEkrani() {
       if (s === d.ben.email.toLowerCase()) return haber('Bu senin kendi adresin.'), false;
       if (d.gorenler.length >= 20) return haber('En çok 20 kişi eklenebilir.'), false;
       if (!d.gorenler.includes(s)) paylas([...d.gorenler, s], s + ' artık ilaçlarını görebilir.');
-    }, {tur: 'email', yazi: 'Ekle', aciklama: 'Onun Hesap ekranında yazan adresle aynı olmalı.'}), {tur: 'cizgi', ikon: 'plus', style: 'margin-top:.625rem'}),
+    }, {tur: 'email', yazi: 'Ekle', aciklama: 'Onun Ayarlar > Hesap ekranında yazan adresle aynı olmalı.'}), {tur: 'cizgi', ikon: 'plus', style: 'margin-top:.625rem'}),
     h('h2.bolum', 'Bana ilaçlarını açanlar'),
     d.yakinlar.length ? d.yakinlar.map(y => h('div.ac', {style: 'cursor:default'}, h('span', kisiAdi(y), h('div.muted.kucuk', y.email))))
-      : h('p.muted.kucuk', 'Kimse yok. Yakının kendi telefonunda Hesap ekranından senin adresini ekleyince ilaçları, İlaçlar sekmesinde görünür.'),
+      : h('p.muted.kucuk', 'Kimse yok. Yakının kendi telefonunda Ayarlar > Hesap ekranından senin adresini ekleyince ilaçları, İlaçlar sekmesinde görünür.'),
     dugme('Çıkış yap', () => sor(d.cevrimici ? 'Çıkış yapılsın mı? Kayıtların hesabında ve telefonunda kalır, bu bilgisayardan silinir.'
       : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:2rem', className: 'dugme genis'}),
-    dugme('Hesabı sil', hesapSilSor, {style: 'margin-top:.625rem', className: 'dugme genis sil'})))];
+    dugme('Hesabı sil', hesapSilSor, {style: 'margin-top:.625rem', className: 'dugme genis sil'})];
 }

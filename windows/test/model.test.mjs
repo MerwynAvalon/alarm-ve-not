@@ -192,3 +192,25 @@ test('kilo, su, belirti ve belge', () => {
   assert.deepEqual(M.sikBelirtiler([{text: 'Bulantı'}, {text: 'İshal'}, {text: 'ishal'}], 1), ['İshal']);
   assert.deepEqual([M.belgeAdi({kind: 'lab', title: ''}), M.belgeAdi({kind: 'yeni', title: ''}), M.belgeAdi({kind: 'lab', title: 'Kan'})], ['Tahlil', 'Diğer', 'Kan']);
 });
+
+test('kart sırası', () => {
+  const k = [{id: 'a', sutun: 0}, {id: 'b', sutun: 0}, {id: 'c', sutun: 1}, {id: 'd', sutun: 1}], ilk = M.kartSirasi(k, null);
+  assert.deepEqual(ilk, {sutunlar: [['a', 'b'], ['c', 'd']], gizli: []});
+  const y = M.kartKoy(ilk, 'd', 0, 1);
+  assert.deepEqual(y.sutunlar, [['a', 'd', 'b'], ['c']]);
+  const gizli = M.kartKoy(y, 'a');
+  assert.deepEqual(gizli, {sutunlar: [['d', 'b'], ['c']], gizli: ['a']});
+  assert.deepEqual(M.kartKoy(gizli, 'a', 0, Infinity), {sutunlar: [['d', 'b', 'a'], ['c']], gizli: []});
+  // Yeni sürümde gelen kart kaybolmaz, kaldırılan ya da iki kez yazılmış kart bozmaz.
+  assert.deepEqual(M.kartSirasi([...k, {id: 'e', sutun: 1}], {sutunlar: [['d', 'yok', 'd'], ['b']], gizli: ['c', 'yok']}), {sutunlar: [['d', 'a'], ['b', 'e']], gizli: ['c']});
+});
+
+test('hatırlatma yakın mı', () => {
+  const simdi = new Date(2026, 11, 27, 12, 0).getTime();
+  const kur = (dakika, enabled = true) => {
+    const t = new Date(simdi + dakika * 60_000);
+    return [{a: al({hour: t.getHours(), minute: t.getMinutes(), enabled})}];
+  };
+  assert.deepEqual([5, -5, 30, -30].map(d => M.hatirlatmaYakin(kur(d), simdi)), [true, true, false, false]);
+  assert.equal(M.hatirlatmaYakin(kur(5, false), simdi), false);
+});

@@ -374,6 +374,31 @@ export const BELGELER = [['lab', 'Tahlil'], ['prescription', 'Reçete'], ['other
 export const belgeTuru = b => BELGELER.some(([v]) => v === b.kind) ? b.kind : 'other';
 export const belgeAdi = b => b.title || BELGELER.find(([v]) => v === belgeTuru(b))[1];
 
+/** Önümüzdeki ya da geçen on dakikada hatırlatma var mı? Varsa uygulama kendini yeniden başlatmaz. */
+export function hatirlatmaYakin(kayitlar, simdi) {
+  const yakin = 10 * DAKIKA;
+  return kayitlar.some(({a}) => a.enabled && planli(a, simdi - yakin, simdi + yakin).length > 0);
+}
+
+/**
+ * Kartların sütunlara dizilişi. Kayıtta olmayan (yeni gelen) kart kendi sütununun sonuna eklenir, artık olmayan atlanır.
+ * @param kartlar [{id, sutun}] varsayılan sırayla  @param kayit {sutunlar: [[id…], [id…]], gizli: [id…]} ya da null
+ */
+export function kartSirasi(kartlar, kayit) {
+  const var_ = new Set(kartlar.map(k => k.id)), gizli = (kayit?.gizli || []).filter(id => var_.has(id)), gorulen = new Set(gizli);
+  const sutunlar = [0, 1].map(i => (kayit?.sutunlar?.[i] || []).filter(id => var_.has(id) && !gorulen.has(id) && gorulen.add(id)));
+  for (const k of kartlar) if (!gorulen.has(k.id)) sutunlar[k.sutun].push(k.id);
+  return {sutunlar, gizli};
+}
+
+/** Kartı verilen sütunda verilen sıraya koyar; gizliyse geri getirir. sutun yoksa gizler. */
+export function kartKoy({sutunlar, gizli}, id, sutun, sira) {
+  const y = {sutunlar: sutunlar.map(s => s.filter(x => x !== id)), gizli: gizli.filter(x => x !== id)};
+  if (sutun === undefined) y.gizli.push(id);
+  else y.sutunlar[sutun].splice(sira, 0, id);
+  return y;
+}
+
 // Metinler
 
 export const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];

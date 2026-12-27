@@ -118,8 +118,11 @@ select.gir { appearance: auto; } .bolum { font-weight: 600; margin: 1.375rem 0 .
 .gunsec { display: flex; gap: .375rem; margin-bottom: .625rem; } .gunsec .cip { flex: 1; text-align: center; } .gunsec .cip:not([aria-pressed=true]) { background: var(--bg); }
 
 .anaduzen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: start; } .anaduzen > .sutun { gap: .75rem; } .altbaslik { font-size: 1.25rem; font-weight: 600; }
-.olcumler { display: grid; grid-template-columns: repeat(auto-fit, minmax(23rem, 1fr)); gap: .75rem; align-items: start; }
-@media (max-width: 52rem) { .anaduzen, .olcumler { grid-template-columns: minmax(0, 1fr); } }
+.duzenle > .sutun { min-height: 6rem; } .tasinan { border: 2px dashed var(--line); border-radius: 1.125rem; padding: .25rem; cursor: grab; } .tasinan [inert] { opacity: .65; }
+.tutamac { flex: 1; display: flex; align-items: center; gap: .5rem; padding: .5rem; font-weight: 600; cursor: grab; touch-action: none; } .tutuldu:not(.golge) { opacity: .3; }
+.golge { position: fixed; left: 0; top: 0; z-index: 9; background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 .5rem 1.5rem var(--golge); cursor: grabbing; pointer-events: none; }
+.klasor { display: flex; align-items: center; gap: 1rem; width: 100%; background: var(--surface); border-radius: 1rem; padding: 1rem; margin-bottom: .5rem; } .klasor:hover { box-shadow: inset 0 0 0 100vmax var(--hover); }
+@media (max-width: 52rem) { .anaduzen { grid-template-columns: minmax(0, 1fr); } }
 .seri { display: flex; align-items: center; gap: .625rem; } .seri svg { width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .olcum { display: flex; align-items: center; gap: .5rem; width: 100%; border-radius: 0; } .olcum .esnek > span { display: block; } .olcum > b { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 button.olcum:hover { background: var(--hover); } .buyuksayi { font-size: 2.125rem; font-weight: 600; line-height: 1.2; } .gir.sayi { font-size: 1.5rem; font-weight: 600; } .kartsecim .secim button:not([aria-pressed=true]) { background: var(--bg); }

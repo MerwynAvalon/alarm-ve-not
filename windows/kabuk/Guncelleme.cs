@@ -21,9 +21,9 @@ namespace Dosely
         static readonly HttpClient ag = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         public Action<object> Yolla = _ => { };
         string ad = "", notlar = "", dosya = "", ozet = "";
-        bool suruyor;
+        bool suruyor, inik;
 
-        public void Bildir(string durum = "") => Yolla(new { @is = "guncelleme", yeni = ad == "" ? null : new { ad, notlar }, durum });
+        public void Bildir(string durum = "") => Yolla(new { @is = "guncelleme", yeni = ad == "" ? null : new { ad, notlar, inik = inik && Yerler.OtoDenenen != ad }, durum });
 
         /// <param name="soruldu">kullanıcı istediyse sonuç her durumda yazılır</param>
         public async void Bak(bool soruldu)
@@ -34,6 +34,7 @@ namespace Dosely
             try
             {
                 await Oku();
+                inik = ad != "" && Yerler.OtoGuncelleme && Yerler.OtoDenenen != ad && await Indir() != null;
                 if (ad != "") Bildir();
                 else if (soruldu) Bildir("Dosely güncel.");
             }
@@ -65,28 +66,47 @@ namespace Dosely
         }
 
         /// <summary>Uygulama günlerce açık kalabilir: bulunduğundan beri daha yenisi çıkmış olabileceği için önce yeniden okunur.</summary>
-        public async void Kur(Action cik)
+        /// <param name="arkada">verilirse kullanıcı istemeden kurulur: bir şey sorulmaz, hâlâ uygun değilse (false) vazgeçilir</param>
+        public async void Kur(Action cik, Func<bool> arkada = null)
         {
-            if (suruyor || ad == "") return;
+            if (suruyor || ad == "" || arkada != null && (!inik || !Yerler.OtoGuncelleme)) return;
             suruyor = true;
-            Bildir("İndiriliyor…");
+            inik = false; // Olmazsa bir sonraki bakışta yeniden denenir.
+            if (arkada == null) Bildir("İndiriliyor…");
             try
             {
                 await Oku();
                 if (ad == "") { Bildir("Dosely güncel."); return; }
-                byte[] b = await ag.GetByteArrayAsync(Depo + dosya);
-                using (var h = SHA256.Create())
-                    if (!string.Equals(BitConverter.ToString(h.ComputeHash(b)).Replace("-", ""), ozet, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
-                string klasor = Path.Combine(Yerler.Veri, "guncelleme"); // Tek yer; bir öncekinin dosyası birikmez.
-                if (Directory.Exists(klasor)) Directory.Delete(klasor, true);
-                Directory.CreateDirectory(klasor);
-                string yol = Path.Combine(klasor, dosya);
-                File.WriteAllBytes(yol, b);
-                Process.Start(new ProcessStartInfo(yol, "--guncelle") { UseShellExecute = false, WorkingDirectory = klasor });
+                if (arkada != null && Yerler.OtoDenenen == ad) return;
+                string yol = await Indir();
+                if (arkada != null)
+                {
+                    if (!arkada()) { inik = true; return; }
+                    Yerler.OtoDenenen = ad;
+                }
+                Process.Start(new ProcessStartInfo(yol, arkada != null ? "--guncelle --arka" : "--guncelle") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(yol) });
                 cik();
             }
-            catch (Exception e) when (Beklenen(e) || e is System.ComponentModel.Win32Exception) { Bildir("Güncellenemedi. Daha sonra yeniden dene."); }
+            catch (Exception e) when (Beklenen(e) || e is System.ComponentModel.Win32Exception) { if (arkada == null) Bildir("Güncellenemedi. Daha sonra yeniden dene."); }
             finally { suruyor = false; }
+        }
+
+        /// <summary>Okunan sürümün kurulumunu indirir; özeti tutan dosya zaten varsa onu verir.</summary>
+        async Task<string> Indir()
+        {
+            string klasor = Path.Combine(Yerler.Veri, "guncelleme"), yol = Path.Combine(klasor, dosya); // Tek yer; bir öncekinin dosyası birikmez.
+            if (File.Exists(yol) && OzetTutuyor(File.ReadAllBytes(yol))) return yol;
+            byte[] b = await ag.GetByteArrayAsync(Depo + dosya);
+            if (!OzetTutuyor(b)) throw new InvalidDataException();
+            if (Directory.Exists(klasor)) Directory.Delete(klasor, true);
+            Directory.CreateDirectory(klasor);
+            File.WriteAllBytes(yol, b);
+            return yol;
+        }
+
+        bool OzetTutuyor(byte[] b)
+        {
+            using (var h = SHA256.Create()) return string.Equals(BitConverter.ToString(h.ComputeHash(b)).Replace("-", ""), ozet, StringComparison.OrdinalIgnoreCase);
         }
 
         static bool Beklenen(Exception e) => e is HttpRequestException || e is TaskCanceledException || e is IOException || e is ArgumentException || e is InvalidDataException || e is UnauthorizedAccessException;

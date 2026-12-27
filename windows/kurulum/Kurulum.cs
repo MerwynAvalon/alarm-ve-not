@@ -13,31 +13,35 @@ namespace Dosely
 {
     /// <summary>
     /// Dosely'yi yönetici izni istemeden bu kullanıcıya kurar ya da günceller, sonra açar.
-    /// Seçenekler: --guncelle (güncellemeden geldi), --sessiz (pencere göstermez, Dosely'yi açmaz).
+    /// Seçenekler: --guncelle (güncellemeden geldi), --sessiz (pencere göstermez, Dosely'yi açmaz),
+    /// --arka (kendiliğinden güncelleme: pencere göstermez, Dosely'yi arka planda açar).
     /// </summary>
     static class Kurulum
     {
         [STAThread]
         static int Main(string[] args)
         {
-            bool sessiz = args.Contains("--sessiz");
+            bool sessiz = args.Contains("--sessiz"), arka = args.Contains("--arka");
             // Dosely güncellerken kendi klasöründen başlatır; o klasörde durmak yer değiştirmesini engeller.
             Environment.CurrentDirectory = Path.GetTempPath();
             Application.EnableVisualStyles();
             try
             {
-                if (sessiz) Kur();
+                if (sessiz || arka) Kur();
                 else Pencereyle();
-                if (!sessiz) Process.Start(new ProcessStartInfo(Yerler.Program) { UseShellExecute = false, WorkingDirectory = Yerler.Uygulama });
+                if (!sessiz) Ac(arka);
                 return 0;
             }
             catch (Exception e)
             {
                 if (sessiz) Console.Error.WriteLine(e);
+                else if (arka) { if (File.Exists(Yerler.Program)) Ac(true); } // Eski sürüm yerinde durur, hatırlatmalar kesilmesin.
                 else MessageBox.Show("Dosely kurulamadı. Dosely açıksa saatin yanındaki simgesinden çıkıp yeniden dene.\n\n" + e.Message, "Dosely", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }
+
+        static void Ac(bool arkada) => Process.Start(new ProcessStartInfo(Yerler.Program, arkada ? "--arka" : "ac") { UseShellExecute = false, WorkingDirectory = Yerler.Uygulama });
 
         static void Pencereyle()
         {

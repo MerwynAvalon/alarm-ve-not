@@ -62,6 +62,6 @@ if (satir) {
 }
 await yolla({is: 'guncellemeBak'});
 await uyu(5000);
-bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.5')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
+bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.6')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
 await yolla({is: 'guncelle'}); // Buradan sonrası dene.ps1 içinde denetlenir.
 process.exit(0);

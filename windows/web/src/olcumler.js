@@ -5,6 +5,7 @@ import {h, simge, dugme, simgeDugme, alan, secim, cekmece, pencere, haber} from 
 import {giris, saatGiris, gunGiris} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiler} from './kisi.js';
+import {kartlar, kartDugmesi} from './kartlar.js';
 
 const TURLER = [M.TANSIYON, M.SEKER, M.KILO], ADIM = 10;
 let sure = 30, ogun = '';
@@ -15,10 +16,11 @@ const olcumler = (k, tur) => [...k.olcumler.values()].filter(x => x.o.kind === t
 
 export function olcumEkrani() {
   const simdi = Date.now(), k = kisi();
-  return [h('header.baslik', h('h1', 'Ölçümler')),
+  return [h('header.baslik', h('h1', 'Ölçümler'), k.hazir && kartDugmesi('olcumler')),
     h('div.govde', kisiler(), !k.hazir ? h('p.bos', 'Ölçümler geliyor…') : [
       h('div', {style: 'max-width:24rem;margin-bottom:.75rem'}, secim([[7, '7 gün'], [30, '30 gün'], [90, '3 ay']], sure, v => { sure = v; yenile(); }, 'Süre')),
-      h('div.olcumler', TURLER.map(tur => bolum(k, tur, simdi)), suKarti(k, simdi), adimKarti(k, simdi, true))])];
+      kartlar('olcumler', [...TURLER.map((tur, i) => ({id: 'o' + tur, ad: M.OLCUM_ADI[tur], sutun: i % 2, e: bolum(k, tur, simdi)})),
+        {id: 'su', ad: 'Su', sutun: 1, e: suKarti(k, simdi)}, {id: 'adim', ad: 'Adımlar', sutun: 0, e: adimKarti(k, simdi, true)}])])];
 }
 
 function bolum(k, tur, simdi) {

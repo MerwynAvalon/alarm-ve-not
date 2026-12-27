@@ -36,6 +36,22 @@ namespace Dosely
             }
         }
 
+        public const string AyarAnahtari = @"Software\Dosely";
+
+        /// <summary>Yeni sürüm sorulmadan kurulsun mu? Kapatılmadıkça açıktır.</summary>
+        public static bool OtoGuncelleme
+        {
+            get { using (var k = Registry.CurrentUser.OpenSubKey(AyarAnahtari)) return !(k?.GetValue("OtoGuncelleme") is int acik && acik == 0); }
+            set { using (var k = Registry.CurrentUser.CreateSubKey(AyarAnahtari)) k.SetValue("OtoGuncelleme", value ? 1 : 0); }
+        }
+
+        /// <summary>Kendiliğinden kurulmaya çalışılan sürüm; olmadıysa aynısı bir daha kendiliğinden denenmez.</summary>
+        public static string OtoDenenen
+        {
+            get { using (var k = Registry.CurrentUser.OpenSubKey(AyarAnahtari)) return k?.GetValue("OtoDenenen") as string ?? ""; }
+            set { using (var k = Registry.CurrentUser.CreateSubKey(AyarAnahtari)) k.SetValue("OtoDenenen", value); }
+        }
+
         public static void Kaydet(string surum)
         {
             using (var k = Registry.CurrentUser.CreateSubKey(AdresAnahtari))

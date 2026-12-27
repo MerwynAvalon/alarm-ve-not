@@ -10,19 +10,22 @@ import {olcumEkrani} from './olcumler.js';
 import {belirtiEkrani} from './belirtiler.js';
 import {belgeEkrani} from './belgeler.js';
 import {notEkrani, notAc, notEkle, notTazele} from './notlar.js';
-import {hesapEkrani, girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
-import {ayarEkrani, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
+import {girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
+import {duzenBitir} from './kartlar.js';
+import {ayarEkrani, ayarKlasoru, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
 
 const SEKMELER = [['ana', 'Ana ekran', 'home'], ['ilaclar', 'İlaçlar', 'pill'], ['olcumler', 'Ölçümler', 'heart'],
   ['belirtiler', 'Belirtiler', 'smile'], ['belgeler', 'Belgeler', 'folder'], ['notlar', 'Notlar', 'note']];
-const ALT = [['alarmlar', 'Hatırlatmalar', 'alarm'], ['hesap', 'Hesap', 'person'], ['ayarlar', 'Ayarlar', 'settings']];
-const EKRANLAR = {ana: anaEkran, olcumler: olcumEkrani, belirtiler: belirtiEkrani, belgeler: belgeEkrani, alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, hesap: hesapEkrani, ayarlar: ayarEkrani};
+const ALT = [['alarmlar', 'Hatırlatmalar', 'alarm'], ['ayarlar', 'Ayarlar', 'settings']];
+const EKRANLAR = {ana: anaEkran, olcumler: olcumEkrani, belirtiler: belirtiEkrani, belgeler: belgeEkrani, alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, ayarlar: ayarEkrani};
 let sekme = 'ana';
 const kok = document.getElementById('kok');
 let bekleyen = false;
 
-function git(yeni) {
+function git(yeni, klasor) {
   sekme = yeni;
+  duzenBitir();
+  ayarKlasoru(klasor);
   ciz();
   document.querySelector('.govde')?.scrollTo(0, 0);
 }
@@ -79,7 +82,8 @@ ekranAcici(nereye => {
   if (ad === 'not') {
     git('notlar');
     notAc(key);
-  } else if (EKRANLAR[ad]) git(ad);
+  } else if (ad === 'guncelleme') git('ayarlar', ad);
+  else if (EKRANLAR[ad]) git(ad);
 });
 
 document.addEventListener('keydown', e => {
@@ -95,10 +99,23 @@ function tik() {
   bildirimBak();
   dugmeleriIsle();
 }
+let gizliden = 0;
+/** İnmiş yeni sürüm, pencere bir süredir kapalıysa ve yakında hatırlatma yoksa kurulur. */
+function guncellemeZamani(simdi = Date.now()) {
+  if (!document.hidden) gizliden = 0;
+  else gizliden ||= simdi;
+  const d = B.durum;
+  if (!surum.yeni?.inik || !gizliden || simdi - gizliden < 30_000 || document.getElementById('ust').childElementCount) return;
+  if (d.oturum === 'bekle' || d.oturum === 'var' && !(d.alarmHazir && d.ben.hazir)) return;
+  if (d.oturum === 'var' && M.hatirlatmaYakin([...d.alarmlar.values(), ...d.ben.ilaclar.values()], simdi)) return;
+  surum.yeni.inik = false; // Bir kez istenir; olmazsa kabuk yeniden bildirir.
+  gonder('guncelleArkada');
+}
 let sonDakika = 0;
 /** Kabuk her birkaç saniyede bir yollar: pencere gizliyken tarayıcının kendi saati yavaşlar. */
 function saat() {
   tik();
+  guncellemeZamani();
   const dk = Math.floor(Date.now() / M.DAKIKA);
   if (dk !== sonDakika && !document.hidden && sekme !== 'notlar' && ['var', 'silinecek'].includes(B.durum.oturum)) cizSoon(); // "3 saat sonra" yazıları.
   sonDakika = dk;
