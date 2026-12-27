@@ -103,7 +103,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByText('Çiçekleri sula').waitFor();
-  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.1', otomatik: true}));
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.2', otomatik: true}));
   await cek('alarmlar');
   adim('giriş ve alarmlar');
 
@@ -236,6 +236,22 @@ try {
   await cek('ayarlar');
   await s.getByRole('button', {name: 'İlaçlar'}).click();
   await cek('ilaclar-karanlik');
+  const gunler = s.getByRole('group', {name: 'Gün'}), gunKarti = s.locator('section.kart').filter({has: gunler});
+  await gunler.getByRole('button', {name: 'Dün'}).click();
+  await gunKarti.locator('.doz', {hasText: 'B12'}).getByText('Alındı').waitFor(); // Dünkü kayıt.
+  await cek('dun');
+  // Dünün dozu düzeltilebilir ve dünün kaydına yazılır.
+  await gunKarti.locator('.doz', {hasText: 'B12'}).getByRole('button', {name: 'Alındı'}).click();
+  await s.getByRole('menuitem', {name: 'Almadım'}).click();
+  const dunB12 = new Date(simdi - G).setHours(8, 0, 0, 0);
+  await bekle(async () => JSON.parse((await oku(`${I}d_b12_${dunB12}`)).d).status === 2, 'dünün düzeltmesi');
+  await gunler.getByRole('button', {name: 'Yarın'}).click();
+  await gunKarti.getByText(/^\d+ doz$/).waitFor();
+  assert.ok(await gunKarti.locator('.doz', {hasText: 'B12'}).count() === 1);
+  assert.equal(await gunKarti.locator('.doz button').count(), 0, 'yarının dozu cevaplanmaz');
+  await cek('yarin');
+  await gunler.getByRole('button', {name: 'Bugün'}).click();
+  adim('dün ve yarın');
   await s.setViewportSize({width: 760, height: 620});
   await cek('ilaclar-dar');
   await s.getByRole('button', {name: 'Hesap'}).click();

@@ -67,7 +67,7 @@ namespace Dosely
                 Directory.CreateDirectory(klasor);
                 string yol = Path.Combine(klasor, dosya);
                 File.WriteAllBytes(yol, b);
-                Process.Start(new ProcessStartInfo(yol, "--guncelle") { UseShellExecute = false });
+                Process.Start(new ProcessStartInfo(yol, "--guncelle") { UseShellExecute = false, WorkingDirectory = klasor });
                 cik();
             }
             catch (Exception e) when (Beklenen(e) || e is System.ComponentModel.Win32Exception) { Bildir("Güncellenemedi. Daha sonra yeniden dene."); }

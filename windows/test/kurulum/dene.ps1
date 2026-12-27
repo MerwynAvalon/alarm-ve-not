@@ -19,7 +19,7 @@ $kis = $sh.NameSpace("$env:APPDATA\Microsoft\Windows\Start Menu\Programs").Parse
 $kimlik = $kis.ExtendedProperty('System.AppUserModel.ID')
 Bak "kisayol kimligi ($kimlik)" ($kimlik -eq 'Dosely.Windows')
 Bak 'otomatik baslama' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Dosely -like '*--arka')
-Start-Process $prog '--arka'
+Start-Process $prog '--arka' -WorkingDirectory (Split-Path $prog) # Kisayol da burada baslatir.
 Start-Sleep 8
 $d = Get-Process Dosely -ErrorAction SilentlyContinue
 Bak 'arka planda calisiyor' ($d.Count -eq 1)
@@ -27,7 +27,7 @@ Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
 node dene.mjs
 Start-Sleep 25
 $v = (Get-Item $prog).VersionInfo.FileVersion
-Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.1*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
+Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.2*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
 Cek 'guncelleme'
 Get-StartApps | Where-Object Name -like 'Dosely*' | Format-List | Out-String
 Cek 'bildirim'
@@ -44,6 +44,16 @@ foreach ($i in 1..5) {
   $kalan = @(Get-Process Dosely -ErrorAction SilentlyContinue).Count; $eski = Test-Path "$env:LOCALAPPDATA\Programs\Dosely.eski"
   Bak "calisirken guncelleme $i (kod $($p.ExitCode), surec $kalan, eski $eski)" ($p.ExitCode -eq 0 -and $kalan -eq 0 -and -not $eski)
 }
+# Kurulum, program klasorunun icinden baslatilinca; ardindan baska bir program orada dururken
+$k = Split-Path $prog
+Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
+$p = Start-Process '..\..\indir\Dosely-Kurulum-1.1.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
+"1.1 klasorun icinden: kod $($p.ExitCode) (kullanicinin gordugu hata; 1 beklenir)"
+Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
+$t = Start-Process cmd '/c ping -n 60 127.0.0.1' -WorkingDirectory $k -PassThru
+$p = Start-Process $kurulum '--sessiz' -WorkingDirectory $k -PassThru -Wait
+Bak "klasor kullanimdayken guncelleme (kod $($p.ExitCode))" ($p.ExitCode -eq 0 -and (Test-Path $prog) -and -not (Test-Path "$k.eski") -and -not (Test-Path "$k.yeni"))
+Stop-Process $t.Id
 # Dugmeyle kapaliyken acilis
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5

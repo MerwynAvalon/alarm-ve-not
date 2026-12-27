@@ -25,6 +25,8 @@ namespace Dosely
         static int Main(string[] args)
         {
             SetCurrentProcessExplicitAppUserModelID(Yerler.Kimlik);
+            // Kısayol, program klasöründe başlatır; orada durulursa güncelleme klasörü değiştiremez.
+            Environment.CurrentDirectory = Path.GetTempPath();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             string istek = args.FirstOrDefault() ?? "ac";

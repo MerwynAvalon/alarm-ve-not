@@ -43,26 +43,33 @@ function adDegistir(y) {
 
 const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', 'Alınmadı', 'bad'], [M.KACIRILDI]: ['close', 'Kaçırıldı', 'bad'], [M.BEKLIYOR]: [null, 'Bekliyor', 'accent'], [M.SONRA]: [null, '', 'muted']};
 
+/** Karttaki gün: -1 dün, 0 bugün, 1 yarın. Gece yarısı kendiliğinden bugüne döner. */
+let kayma = 0, kaymaGunu = 0;
+
 function bugunKarti(k, simdi) {
-  const bugun = M.gununNo(simdi), bas = M.anOf(bugun, 0) - 1, son = M.anOf(bugun + 1, 0) - 1;
+  const bugun = M.gununNo(simdi);
+  if (kaymaGunu !== bugun) kayma = 0;
+  const no = bugun + kayma, bas = M.anOf(no, 0) - 1, son = M.anOf(no + 1, 0) - 1;
   const ilaclar = [...k.ilaclar.values()];
   const liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi);
-  // Dünden kalan, hâlâ cevap bekleyen doz da görünsün.
-  const dunden = M.dozlar(ilaclar, k.dozlar, simdi - M.DOZ_OMRU, bas, simdi).filter(d => d.status === M.BEKLIYOR && ilaclar.some(i => i.key === d.key && i.a.enabled));
-  if (!liste.length && !dunden.length) return h('section.kart', h('h2', {style: 'font-size:1.25rem'}, 'Bugün'), h('p.muted', 'Bugün için doz yok.'));
+  // Dünden kalan, hâlâ cevap bekleyen doz bugün de görünsün.
+  const dunden = kayma ? [] : M.dozlar(ilaclar, k.dozlar, simdi - M.DOZ_OMRU, bas, simdi).filter(d => d.status === M.BEKLIYOR && ilaclar.some(i => i.key === d.key && i.a.enabled));
+  const gunler = h('div.gunsec', {role: 'group', 'aria-label': 'Gün'}, [-1, 0, 1].map(g => h('button.cip', {'aria-pressed': g === kayma, onclick: () => { kayma = g; kaymaGunu = bugun; yenile(); }}, M.gunAdi(bugun + g, simdi))));
+  if (!liste.length && !dunden.length) return h('section.kart', gunler, h('p.muted', M.gunAdi(no, simdi) + ' için doz yok.'));
   const alinan = liste.filter(d => d.status === M.ALINDI).length, bekleyen = [...dunden, ...liste.filter(d => d.status === M.BEKLIYOR)];
-  return h('section.kart', h('div.satir', h('h2.esnek', {style: 'font-size:1.25rem'}, 'Bugün'),
-      h('span.kalin.kucuk.' + (alinan === liste.length ? 'good' : 'muted'), alinan === liste.length ? 'Hepsi alındı' : `${alinan} / ${liste.length} doz alındı`)),
-    h('div.cubuk', h('i', {style: `width:${liste.length ? 100 * alinan / liste.length : 0}%`})),
-    [...dunden, ...liste].map(d => dozSatiri(k, d, dunden.includes(d) ? 'Dün ' : '')),
+  return h('section.kart', gunler,
+    kayma > 0 ? h('p.muted.kucuk', `${liste.length} doz`) : [h('p.kalin.kucuk.' + (alinan === liste.length ? 'good' : 'muted'), alinan === liste.length ? 'Hepsi alındı' : `${alinan} / ${liste.length} doz alındı`),
+      h('div.cubuk', h('i', {style: `width:${liste.length ? 100 * alinan / liste.length : 0}%`}))],
+    [...dunden, ...liste].map(d => dozSatiri(k, d, dunden.includes(d) ? 'Dün ' : '', kayma > 0)),
     bekleyen.length > 1 && dugme('Hepsini aldım', () => cevapla(k, bekleyen, true), {tur: 'ana', style: 'width:100%;margin-top:.75rem'}));
 }
 
-function dozSatiri(k, d, on = '') {
+/** @param gelecek yarının dozu: atlanmış olabilir, ama cevaplanmaz */
+function dozSatiri(k, d, on = '', gelecek = false) {
   const [ikon, yazi, renk] = IM[d.status];
   return h('div.doz', h(`span.im.d${d.status}`, ikon && simge(ikon)), h('time', on + M.anSaati(d.at)),
     h('span.esnek' + (d.status === M.SONRA ? '.muted' : ''), d.name),
-    d.status === M.BEKLIYOR ? dugme('Aldım', () => cevapla(k, [d], true), {tur: 'cizgi', style: 'min-height:2rem;padding:.125rem .75rem'})
+    gelecek ? d.status === M.ALINMADI && h('span.kucuk.muted', 'Atlandı') : d.status === M.BEKLIYOR ? dugme('Aldım', () => cevapla(k, [d], true), {tur: 'cizgi', style: 'min-height:2rem;padding:.125rem .75rem'})
       : d.status !== M.SONRA && h('button.kucuk.' + renk, {title: 'Düzelt', style: 'padding:.25rem', onclick: e => duzelt(e, k, d)}, yazi));
 }
 

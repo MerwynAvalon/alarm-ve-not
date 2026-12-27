@@ -21,6 +21,8 @@ namespace Dosely
         static int Main(string[] args)
         {
             bool sessiz = args.Contains("--sessiz");
+            // Dosely güncellerken kendi klasöründen başlatır; o klasörde durmak yer değiştirmesini engeller.
+            Environment.CurrentDirectory = Path.GetTempPath();
             Application.EnableVisualStyles();
             try
             {
@@ -77,15 +79,43 @@ namespace Dosely
                     Directory.CreateDirectory(Path.GetDirectoryName(yol));
                     using (var a = g.Open()) using (var b = File.Create(yol)) a.CopyTo(b);
                 }
-            if (Directory.Exists(Yerler.Uygulama)) Tekrarla(() => Directory.Move(Yerler.Uygulama, eski));
-            try { Tekrarla(() => Directory.Move(yeni, Yerler.Uygulama)); }
-            catch (Exception) when (Directory.Exists(eski)) { Directory.Move(eski, Yerler.Uygulama); throw; }
+            try
+            {
+                Tasi(Yerler.Uygulama, eski);
+                Tasi(yeni, Yerler.Uygulama);
+            }
+            catch (Exception)
+            {
+                if (Directory.Exists(eski)) Tasi(eski, Yerler.Uygulama);
+                throw;
+            }
+            Sil(yeni);
             try { Tekrarla(() => Sil(eski), 6); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } // Bir dahaki kurulumda silinir.
 
             KisayolYaz(Yerler.Kisayol);
             if (ilk) KisayolYaz(Yerler.MasaustuKisayolu);
             Yerler.Kaydet(typeof(Kurulum).Assembly.GetName().Version.ToString(2));
             if (ilk) Yerler.Otomatik = true; // Kapatıldıysa güncelleme yeniden açmasın.
+        }
+
+        /// <summary>
+        /// Klasörün içindekileri taşır, hedefte aynı adlı olanın yerine koyar. Klasörün kendisi taşınmaz: içinden
+        /// başlatılmış başka bir program (örneğin tarayıcı) onu kilitli tutabilir, içindekileri tutmaz.
+        /// </summary>
+        static void Tasi(string kaynak, string hedef)
+        {
+            if (!Directory.Exists(kaynak)) return;
+            Directory.CreateDirectory(hedef);
+            foreach (string yol in Directory.GetFileSystemEntries(kaynak))
+            {
+                string yeri = Path.Combine(hedef, Path.GetFileName(yol));
+                Tekrarla(() =>
+                {
+                    if (File.Exists(yeri)) File.Delete(yeri);
+                    Sil(yeri);
+                    Directory.Move(yol, yeri); // Dosyayı da taşır.
+                });
+            }
         }
 
         static void Sil(string klasor)
