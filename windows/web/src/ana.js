@@ -8,6 +8,7 @@ import {sonOlcumler, suKarti, adimKarti} from './olcumler.js';
 import {sonBelirtiler} from './belirtiler.js';
 import {acilKart} from './kart.js';
 import {kartlar, kartDugmesi} from './kartlar.js';
+import {bahceKarti} from './bahce.js';
 
 export function anaEkran() {
   const simdi = Date.now(), k = kisi(), ben = k === B.durum.ben;
@@ -17,6 +18,7 @@ export function anaEkran() {
     h('div.govde', kisiler(), kartlar('ana', [
       {id: 'seri', ad: 'Seri', sutun: 0, e: seri(k, simdi)},
       {id: 'bugun', ad: 'Bugünün ilaçları', sutun: 0, e: bugunKarti(k, simdi)},
+      {id: 'bahce', ad: 'Bahçe', sutun: 0, e: bahceKarti(k, simdi)},
       {id: 'biten', ad: 'Biten ilaçlar', sutun: 0, e: biten.length > 0 && h('section.kart', h('h2.altbaslik', 'Biten ilaçlar'), biten.map(i => h('div.uye', h('div.kalin', i.a.label), kutuUyarisi(k, i, simdi))))},
       {id: 'olcum', ad: 'Son ölçümler', sutun: 1, e: sonOlcumler(k, simdi)},
       {id: 'su', ad: 'Su', sutun: 1, e: suKarti(k, simdi)},

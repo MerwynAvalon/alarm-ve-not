@@ -277,7 +277,19 @@ export const dozId = (key, at) => `d_${key}_${at}`;
  * seriyi ne bozar ne uzatır; bugün, bitmeden hiçbir zaman bozmaz.
  */
 export function seri(ilaclar, kayitlar, simdi) {
-  const [TAMAM, BEKLER, EKSIK] = [1, 2, 4], gunler = new Map(), bugun = gununNo(simdi);
+  const bugun = gununNo(simdi);
+  let n = 0;
+  for (const [g, ne] of seriGunleri(ilaclar, kayitlar, simdi)) {
+    if (ne === TAMAM) n++;
+    else if (ne & EKSIK && g < bugun) n = 0;
+  }
+  return n;
+}
+
+const TAMAM = 1, BEKLER = 2, EKSIK = 4;
+/** Dozu olan günler, eskiden yeniye: gün → TAMAM, BEKLER ve EKSIK bitleri. */
+function seriGunleri(ilaclar, kayitlar, simdi) {
+  const gunler = new Map(), bugun = gununNo(simdi);
   const ekle = (g, ne) => gunler.set(g, (gunler.get(g) || 0) | ne);
   const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
   for (const d of kayitlar.values()) {
@@ -289,12 +301,123 @@ export function seri(ilaclar, kayitlar, simdi) {
     if (!a.enabled || a.asNeeded) continue;
     for (const at of planli(a, Math.max(bas, Math.min(u, simdi)), son)) if (at > (a.skipUntil || 0) && !kayitlar.has(dozId(key, at))) ekle(bugun, BEKLER);
   }
-  let n = 0;
-  for (const [g, ne] of [...gunler].sort((x, y) => x[0] - y[0])) {
-    if (ne === TAMAM) n++;
-    else if (ne & EKSIK && g < bugun) n = 0;
+  return new Map([...gunler].sort((x, y) => x[0] - y[0]));
+}
+
+// Bahçe (Garden.java). Puan yalnız planlı dozlardan ve günde bir kez kazanılır; hiçbir şey azaltmaz.
+
+export const CICEKLER = ['Papatya', 'Lale', 'Gelincik', 'Lavanta', 'Gül', 'Ayçiçeği', 'Menekşe', 'Zambak', 'Sümbül', 'Karanfil', 'Sardunya', 'Şakayık'];
+export const ROZETLER = [['gun1', 'İlk tam gün'], ['seri7', '7 gün seri'], ['seri30', '30 gün seri'], ['seri100', '100 gün seri'], ['seri365', '1 yıl seri'], ['gun100', '100 tam gün'],
+  ['adim1', 'İlk adım hedefi'], ['adim10', '10 kez hedef'], ['adim10000', 'Bir günde 10.000 adım'], ['cicek5', '5 çiçek'], ['cicek15', '15 çiçek']];
+export const ADIM_HEDEFI = 6000;
+const seviyePuani = n => 15 * n * (n - 1);
+
+/**
+ * Buluttaki bahçeye bu bilgisayarın gördüğü kayıtlardan kazanılanları ekler. Sonuç yalnızca gösterilir: belgeyi telefon
+ * yazar ve aynı kayıtlardan aynı puanı bulur, burada eski bir kopyayla üstüne yazma tehlikesi olmaz.
+ * @param kayit buluttaki {days, badges} ya da null  @param kayitlar verilmezse (yakının bahçesi) yalnızca buluttaki görünür
+ */
+export function bahce(kayit, kayitlar, simdi) {
+  const puanlar = new Map(), rozetler = {...kayit?.badges};
+  const kazan = (gun, n) => { if (n > (puanlar.get(gun) || 0)) puanlar.set(gun, n); };
+  const rozet = (id, gun, oldu) => { if (oldu) rozetler[id] ??= gun; };
+  for (const [gun, n] of Object.entries(kayit?.days || {})) if (Number.isFinite(n)) kazan(gun, n);
+  const topla = () => {
+    const puan = [...puanlar.values()].reduce((x, y) => x + y, 0);
+    let seviye = 1;
+    while (puan >= seviyePuani(seviye + 1)) seviye++;
+    return {puan, seviye};
+  };
+  if (kayitlar) {
+    for (const [gun, n] of kazanilan(kayitlar, simdi, rozet)) kazan(gunMetni(gun), n);
+    const bugun = gunMetni(gununNo(simdi)), cicek = topla().seviye - 1;
+    rozet('cicek5', bugun, cicek >= 5);
+    rozet('cicek15', bugun, cicek >= 15);
   }
-  return n;
+  const {puan, seviye} = topla(), bas = seviyePuani(seviye), son = seviyePuani(seviye + 1);
+  return {puan, seviye, rozetler, cicek: seviye - 1, kalan: son - puan, oran: (puan - bas) / (son - bas)};
+}
+
+function kazanilan({ilaclar, dozlar: kayitlar, adimlar}, simdi, rozet) {
+  const bugun = gununNo(simdi), puanlar = new Map(), dozGunleri = new Map();
+  const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
+  for (const d of kayitlar.values()) {
+    if (d.silindi || d.skip || saatsiz.has(d.key) || !Number.isFinite(d.at)) continue;
+    const g = gununNo(d.at), s = dozGunleri.get(g) || {alinan: 0, hepsi: 0};
+    s.hepsi++;
+    if (d.status === ALINDI) s.alinan++;
+    dozGunleri.set(g, s);
+  }
+  const bugunku = dozlar(ilaclar, kayitlar, anOf(bugun, 0) - 1, anOf(bugun + 1, 0) - 1, simdi)
+    .filter(d => !saatsiz.has(d.key) && !(d.at > simdi && d.status === ALINMADI)).length;
+  const durumlar = seriGunleri(ilaclar, kayitlar, simdi);
+  let ust = 0, tam = 0;
+  for (const [g, s] of [...dozGunleri].sort((x, y) => x[0] - y[0])) {
+    if (g > bugun) continue;
+    if (durumlar.get(g) === TAMAM) {
+      ust++;
+      tam++;
+      puanlar.set(g, 10 + Math.min(5, ust - 1));
+      rozet('gun1', gunMetni(g), true);
+      rozet('gun100', gunMetni(g), tam >= 100);
+      for (const n of [7, 30, 100, 365]) rozet('seri' + n, gunMetni(g), ust >= n);
+    } else {
+      if (g !== bugun) ust = 0;
+      puanlar.set(g, Math.min(9, Math.floor(10 * s.alinan / (g === bugun ? Math.max(s.hepsi, bugunku) : s.hepsi))));
+    }
+  }
+  let hedefler = 0;
+  for (const [gun, o] of [...adimlar].sort((x, y) => x[0] < y[0] ? -1 : 1)) {
+    const g = gunNo(gun), hedef = o.goal || ADIM_HEDEFI;
+    if (!(o.steps > 0) || !Number.isFinite(g)) continue;
+    if (o.steps >= hedef) hedefler++;
+    puanlar.set(g, (puanlar.get(g) || 0) + (o.steps >= hedef ? 5 : o.steps >= Math.floor(hedef / 2) ? 2 : 0));
+    rozet('adim1', gun, hedefler >= 1);
+    rozet('adim10', gun, hedefler >= 10);
+    rozet('adim10000', gun, o.steps >= 10_000);
+  }
+  return puanlar;
+}
+
+/** Bu haftanın {tam, dozlu} gün sayısı; gelecek günler ikincisine girer. */
+export function bahceHaftasi(ilaclar, kayitlar, simdi) {
+  const bugun = gununNo(simdi), pazartesi = bugun - haftaninGunu(bugun), durumlar = seriGunleri(ilaclar, kayitlar, simdi);
+  let tam = 0, dozlu = 0;
+  for (let g = pazartesi; g < pazartesi + 7; g++) {
+    const planliMi = durumlar.has(g) || g > bugun && ilaclar.some(({a}) => a.enabled && !a.asNeeded
+      && planli(a, Math.max(anOf(g, 0) - 1, a.skipUntil || 0), anOf(g + 1, 0) - 1).length > 0);
+    if (planliMi) dozlu++;
+    if (g <= bugun && durumlar.get(g) === TAMAM) tam++;
+  }
+  return {tam, dozlu};
+}
+/** Dozu olan her beş günün dördü: bir aksilik haftayı bozmasın. */
+export const haftaHedefi = gunSayisi => Math.ceil(gunSayisi * 4 / 5);
+
+// Adımlardan çıkanlar (Walk.java)
+
+/** Bugünden önceki günlerin günlük ortalaması; adım sayılmamış gün katılmaz. @param once kaç gün geriden başlasın */
+export function adimOrtalamasi(adimlar, simdi, gunSayisi, once = 0) {
+  const bugun = gununNo(simdi) - once;
+  let toplam = 0, sayilan = 0;
+  for (let i = 1; i <= gunSayisi; i++) {
+    const n = adimlar.get(gunMetni(bugun - i))?.steps;
+    if (n > 0) toplam += n, sayilan++;
+  }
+  return {gun: sayilan, adim: sayilan ? Math.round(toplam / sayilan) : 0};
+}
+/** Önceki eş süreyle karşılaştırma; ikisinden birinde günlerin yarısı bile sayılmadıysa boş. */
+export function adimDegisimi(adimlar, simdi, gunSayisi) {
+  const yeni = adimOrtalamasi(adimlar, simdi, gunSayisi), eski = adimOrtalamasi(adimlar, simdi, gunSayisi, gunSayisi);
+  if (yeni.gun * 2 < gunSayisi || eski.gun * 2 < gunSayisi) return '';
+  const yuzde = Math.round(100 * (yeni.adim - eski.adim) / eski.adim);
+  return `Önceki ${gunSayisi} ${yuzde ? `günden %${Math.abs(yuzde)} ${yuzde > 0 ? 'fazla' : 'az'}` : 'günle aynı'}`;
+}
+/** "3,1 km, yaklaşık 110 kcal". @param boy santimetre, bilinmiyorsa 0  @param kilo bilinmiyorsa 0 */
+export function yuruyus(adim, boy, kilo) {
+  if (!boy) return '';
+  const km = adim * boy * 0.414 / 100_000, yazi = sayi(Math.round(km * 10) / 10) + ' km', kcal = Math.round(0.5 * kilo * km / 10) * 10;
+  return !kilo ? 'Yaklaşık ' + yazi : kcal ? `${yazi}, yaklaşık ${binli(kcal)} kcal` : yazi + ", 10 kcal'den az";
 }
 
 // Ölçümler (Measure.java, Plan.java)

@@ -36,7 +36,7 @@ export function logo() {
   s.setAttribute('viewBox', '0 0 145 145');
   s.setAttribute('class', 'logo');
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<rect width="145" height="145" rx="34" fill="#17202B"/><circle cx="66" cy="66" r="36" fill="#FFF"/><path d="M66 45v22l14 9" fill="none" stroke="#17202B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-40 100 102)"><rect x="70" y="87" width="60" height="30" rx="15" fill="#FFF" stroke="#17202B" stroke-width="6"/><path d="M100 90h12a12 12 0 0 1 0 24h-12z" fill="#FF8A4C"/></g>';
+  s.innerHTML = '<rect width="145" height="145" rx="34" fill="#FF6A00"/><circle cx="66" cy="66" r="36" fill="#FFF"/><path d="M66 45v22l14 9" fill="none" stroke="#2B1000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-40 100 102)"><rect x="70" y="87" width="60" height="30" rx="15" fill="#FFF" stroke="#2B1000" stroke-width="6"/><path d="M100 90h12a12 12 0 0 1 0 24h-12z" fill="#FF6A00"/></g>';
   return s;
 }
 

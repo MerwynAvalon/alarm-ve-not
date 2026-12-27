@@ -27,7 +27,7 @@ if (deneme) {
 const GECMIS = 90 * M.GUN;
 
 const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(),
-  olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(),
+  olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(), bahce: null,
   sular: new Map(), belirtiler: new Map(), belgeler: new Map(), hazir: false, eski: false});
 
 /** Ekranların okuduğu her şey. */
@@ -289,12 +289,14 @@ function dinleIlaclar(kisi) {
       } else if (id === 'h_plan') {
         kisi.plan = o || {};
         kisi.planU = sayiAl(v, 'u');
+      } else if (id === 'g_bahce') {
+        kisi.bahce = o;
       } else if (c.type !== 'removed') birikenAl(kisi, id, v);
     }
   };
   const tum = collection(db, 'users', kisi.uid, 'medicines'), aralik = (bas, son) => query(tum, where(documentId(), '>=', bas), where(documentId(), '<', son));
-  // Hedefler, ilaçlar, belgeler ve randevular tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
-  const sorgular = [aralik('h_', 'i_'), aralik('m_', 'o_'), aralik('t_', 'w_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
+  // Bahçe, hedefler, ilaçlar, belgeler ve randevular tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
+  const sorgular = [aralik('g_', 'i_'), aralik('m_', 'o_'), aralik('t_', 'w_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
   const gelmeyen = new Set(sorgular);
   const birak = sorgular.map(sorgu => onSnapshot(sorgu, s => {
     al(s);

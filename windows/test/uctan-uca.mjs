@@ -242,7 +242,26 @@ try {
   await s.getByRole('button', {name: 'Ayarlar', exact: true}).click();
   await cek('ayarlar');
   await s.getByRole('button', {name: 'Görünüm'}).click();
+  await cek('renkler');
+  const renk = ad => s.evaluate(a => getComputedStyle(document.documentElement).getPropertyValue(a), ad);
+  assert.equal(await renk('--accent'), '#FF6A00'); // Varsayılan tema turuncudur.
+  await s.getByRole('button', {name: 'Desenli'}).click();
+  for (const ad of ['Turuncu', 'Mavi', 'Yeşil', 'Turkuaz', 'Mor', 'Pembe', 'Gri', 'Narçiçeği']) {
+    await s.locator('.temalar').getByRole('button', {name: ad}).click();
+    await cek('desen-' + ad);
+  }
+  await s.getByRole('group', {name: 'Düğmeler'}).getByRole('button', {name: 'Yeşil'}).click();
+  assert.deepEqual([await renk('--bg'), await renk('--ink'), await renk('--accent')], ['#FDECE8', '#5E1409', '#2E7D32']);
+  const [secici] = await Promise.all([s.waitForEvent('filechooser'), s.getByRole('button', {name: 'Fotoğrafım'}).click()]);
+  await secici.setFiles('/tmp/karekod-foto.png');
+  await s.getByLabel('Fotoğrafın solukluğu').fill('70');
+  assert.equal(await renk('--muted'), await renk('--ink'));
+  await cek('fotograf');
   await s.getByRole('button', {name: 'Karanlık'}).click();
+  await s.getByRole('button', {name: 'Varsayılana dön'}).click();
+  await s.getByRole('button', {name: 'Döndür'}).click();
+  assert.equal(await renk('--accent'), '#FF7A1A');
+  assert.equal(await s.locator('#desen').isVisible(), false);
   await s.getByRole('button', {name: 'Ayarlara dön'}).click();
   await s.getByRole('button', {name: 'Telefon ve kısayol'}).click();
   await s.getByRole('button', {name: 'Telefon uygulamasını indir'}).click();
@@ -270,7 +289,7 @@ try {
   await s.getByRole('button', {name: 'Ana ekran'}).click();
   const sira = () => s.evaluate(() => [...document.querySelectorAll('.duzenle > .sutun')].map(x => [...x.children].map(k => k.dataset.kart)));
   await s.getByRole('button', {name: 'Kartları düzenle'}).click();
-  assert.deepEqual(await sira(), [['seri', 'bugun', 'biten'], ['olcum', 'su', 'adim', 'randevu', 'belirti', 'alarm']]);
+  assert.deepEqual(await sira(), [['seri', 'bugun', 'bahce', 'biten'], ['olcum', 'su', 'adim', 'randevu', 'belirti', 'alarm']]);
   const orta = async ad => { const k = await s.locator(`[data-kart=${ad}] .tutamac`).boundingBox(); return [k.x + 60, k.y + k.height / 2]; };
   await s.mouse.move(...await orta('su'));
   await s.mouse.down();
@@ -280,7 +299,7 @@ try {
   const [bx, by] = await orta('bugun');
   await s.mouse.move(bx, by - 30, {steps: 5});
   await s.mouse.up();
-  assert.deepEqual((await sira())[0], ['seri', 'su', 'bugun', 'biten']);
+  assert.deepEqual((await sira())[0], ['seri', 'su', 'bugun', 'bahce', 'biten']);
   assert.equal(await s.locator('.golge').count(), 0);
   await s.getByRole('button', {name: 'Su kartını taşı'}).press('ArrowUp');
   await bekle(async () => (await sira())[0][0] === 'su', 'klavyeyle taşıma');
@@ -292,9 +311,20 @@ try {
   assert.equal((await sira())[1].at(-1), 'adim');
   await s.getByRole('button', {name: 'Varsayılan sıra'}).click();
   await s.getByRole('button', {name: 'Döndür'}).click();
-  assert.deepEqual(await sira(), [['seri', 'bugun', 'biten'], ['olcum', 'su', 'adim', 'randevu', 'belirti', 'alarm']]);
+  assert.deepEqual(await sira(), [['seri', 'bugun', 'bahce', 'biten'], ['olcum', 'su', 'adim', 'randevu', 'belirti', 'alarm']]);
   await s.getByRole('button', {name: 'Bitti'}).click();
   adim('kart sırası');
+  // Bahçe: buluttaki puan görünür, bilgisayar belgeyi yazmaz.
+  await telefon(I + 'g_bahce', {d: JSON.stringify({badges: {seri7: gun(-9)}, days: Object.fromEntries(Array.from({length: 40}, (_, i) => [gun(-100 - i), 15]))}), u, x: false});
+  await s.getByText('Yeni çiçek açtı').waitFor();
+  await cek('bahce-karti');
+  await s.getByRole('button', {name: 'Bahçeyi aç'}).click();
+  await s.locator('.kazanildi', {hasText: '7 gün seri'}).waitFor();
+  await cek('bahce');
+  await s.keyboard.press('Escape');
+  await s.getByText(/^Seviye \d/).waitFor();
+  assert.equal((await oku(I + 'g_bahce')).u, u);
+  adim('bahçe');
   await s.getByRole('button', {name: 'İlaçlar'}).click();
   await cek('ilaclar-karanlik');
   // Saatlere göre miktar.
@@ -400,6 +430,20 @@ try {
   await s.getByRole('button', {name: 'Kaydet'}).click();
   const plan = await bekle(async () => { const o = JSON.parse((await oku(I + 'h_plan')).d); return o.low && o; }, 'hedef');
   assert.deepEqual(plan, {high: [0, 135], low: [0, 85], remind_bp: {every: 2, start: gun(0), times: [540, 1260]}, gelecekteki: 'alan'});
+  // Boy bir kez sorulur; son kilo üç aydan eski olsa da bulunur.
+  const adimlar = s.getByRole('region', {name: 'Adımlar'});
+  await adimlar.getByText('Haftalık ortalama').waitFor();
+  await adimlar.getByRole('button', {name: 'Mesafe ve kalori için boyunu yaz'}).click();
+  await s.getByLabel('Boyun kaç santim?').last().fill('170');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  await adimlar.getByText('Yaklaşık 1,5 km').waitFor();
+  await adimlar.getByRole('button', {name: 'Kalori için kilonu yaz'}).waitFor();
+  assert.equal(JSON.parse((await oku(I + 'h_plan')).d).height, 170);
+  await telefon(I + 'o_kilo', {d: JSON.stringify({kind: 'weight', at: simdi - 100 * G, value: 70, note: ''}), u, x: false});
+  await adimlar.getByText('1,5 km, yaklaşık 50 kcal').waitFor();
+  await adimlar.scrollIntoViewIfNeeded();
+  await cek('adimlar');
+  await telefon(I + 'o_kilo', {x: true, u: u + 1});
   await seker.getByRole('button', {name: 'Tok', exact: true}).click();
   await seker.getByText(/^3 ölçüm/).waitFor();
   await s.getByRole('button', {name: 'Ana ekran'}).click();

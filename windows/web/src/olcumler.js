@@ -1,7 +1,7 @@
 // Tansiyon, şeker, kilo, su ve adımlar. Adımı telefon sayar, burada yalnızca görünür.
 import * as M from './model.js';
 import * as B from './bulut.js';
-import {h, simge, dugme, simgeDugme, alan, secim, cekmece, pencere, haber} from './arayuz.js';
+import {h, simge, dugme, simgeDugme, alan, secim, cekmece, pencere, haber, yaziSor} from './arayuz.js';
 import {giris, saatGiris, gunGiris} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiler} from './kisi.js';
@@ -123,15 +123,33 @@ function suHedefi(o, koy) {
 /** Telefon adım paylaşmıyorsa hiçbir şey göstermez. @param gunler son iki haftanın çubukları da görünsün */
 export function adimKarti(k, simdi, gunler) {
   if (!k.adimlar.size) return null;
-  const bugun = M.gununNo(simdi), al = g => k.adimlar.get(M.gunMetni(g)), b = al(bugun), hedef = b?.goal || 6000;
+  const bugun = M.gununNo(simdi), al = g => k.adimlar.get(M.gunMetni(g)), b = al(bugun), hedef = b?.goal || M.ADIM_HEDEFI;
   const son = Array.from({length: 14}, (_, i) => bugun - 13 + i), enCok = Math.max(hedef, ...son.map(g => al(g)?.steps || 0));
-  return h('section.kart', {'aria-label': 'Adımlar'}, h('h2.altbaslik', 'Adımlar'), h('div.buyuksayi', b ? M.binli(b.steps) : '–'),
+  const ben = k === B.durum.ben, boy = k.plan.height || 0, kilo = olcumler(k, M.KILO)[0]?.o.value || 0, yol = b && M.yuruyus(b.steps, boy, kilo);
+  if (boy && !kilo) B.eskiGecmis(k).catch(e => console.warn(e)); // Son kilo, kendiliğinden inen üç aydan eski olabilir.
+  return h('section.kart', {'aria-label': 'Adımlar'}, h('div.satir', h('h2.altbaslik.esnek', 'Adımlar'), gunler && ben && boy > 0 && simgeDugme('settings', 'Boyunu değiştir', () => boySor(k))), h('div.buyuksayi', b ? M.binli(b.steps) : '–'),
     h('div.muted.kucuk', b ? `Bugün, hedef ${M.binli(hedef)}${b.steps >= hedef ? ', tamamlandı' : ''}` : 'Telefonundan bugünün adımı henüz gelmedi.'),
     h('div.cubuk', h('i', {style: `width:${Math.min(100, 100 * (b?.steps || 0) / hedef)}%`})),
+    yol && h('div.satir.yol', simge('flame'), yol),
+    gunler && ben && !(boy && kilo) && dugme(boy ? 'Kalori için kilonu yaz' : 'Mesafe ve kalori için boyunu yaz', () => boy ? olcumDuzenle(k, M.KILO) : boySor(k), {tur: 'cizgi', ikon: 'plus'}),
+    gunler && h('div.ortalamalar', [[7, 'Haftalık ortalama'], [30, 'Aylık ortalama']].map(([sure, ad]) => {
+      const o = M.adimOrtalamasi(k.adimlar, simdi, sure);
+      return h('div', h('div.muted.kucuk', ad), h('b', o.gun ? M.binli(o.adim) : 'Henüz yok'),
+        o.gun > 0 && h('div.muted.kucuk', M.adimDegisimi(k.adimlar, simdi, sure) || `Son ${sure} günün ${o.gun} günü sayıldı`));
+    })),
     gunler && h('div.adimlar', son.map(g => {
       const n = al(g)?.steps, yazi = `${M.gunAdi(g, simdi)}: ${n === undefined ? 'kayıt yok' : M.binli(n) + ' adım'}`;
       return h('span', {title: yazi, 'aria-label': yazi, role: 'img'}, h('i', {style: `height:${(n || 0) * 100 / enCok}%`}), h('small', 'PSÇPCCP'[M.haftaninGunu(g)]));
     })));
+}
+
+/** Boy, ölçüm hedefleriyle aynı belgede durur; telefon da kullanır. */
+function boySor(k) {
+  yaziSor('Boyun kaç santim?', 'ör. 170', k.plan.height || '', s => {
+    const boy = tamSayi(s);
+    if (!(boy >= 80 && boy <= 230)) return haber('Boyunu santimetre olarak yaz, ör. 170.'), false;
+    B.planYaz(k, {...k.plan, height: boy});
+  }, {yazi: 'Kaydet', max: 3});
 }
 
 /** Geçmiş takviminde seçili günün ölçümleri. */

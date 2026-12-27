@@ -214,3 +214,32 @@ test('hatırlatma yakın mı', () => {
   assert.deepEqual([5, -5, 30, -30].map(d => M.hatirlatmaYakin(kur(d), simdi)), [true, true, false, false]);
   assert.equal(M.hatirlatmaYakin(kur(5, false), simdi), false);
 });
+
+test('bahçe', () => {
+  const simdi = new Date(2026, 11, 27, 20, 0).getTime(), a = ilac({start: '2026-12-20'}), i = {key: 'x', a, u: 0};
+  const doz = (gun, status, ek) => { const at = new Date(2026, 11, gun, 8).getTime(); return [M.dozId('x', at), {key: 'x', name: 'x', at, status, takenAt: 0, used: 0, until: 0, ...ek}]; };
+  const kayitlar = new Map([doz(21, 1), doz(22, 1), doz(23, 2), doz(24, 2, {skip: true}), doz(25, 1), doz(26, 1), doz(27, 1)]);
+  const adimlar = new Map([['2026-12-26', {steps: 6000, goal: 6000}], ['2026-12-27', {steps: 3000, goal: 6000}]]);
+  const b = M.bahce(null, {ilaclar: [i], dozlar: kayitlar, adimlar}, simdi);
+  // 10 + 11 + 0 + (geçilen gün yok) + 10 + (11 + 5) + (12 + 2)
+  assert.deepEqual([b.puan, b.seviye, b.cicek, b.kalan], [61, 2, 1, 29]);
+  assert.deepEqual(b.rozetler, {gun1: '2026-12-21', adim1: '2026-12-26'});
+  // Buluttaki büyük puan ve erken rozet kalır; hiçbir gün azalmaz.
+  const c = M.bahce({days: {'2026-12-23': 7, '2026-12-21': 3}, badges: {gun1: '2026-12-01', yeni: '2026-12-02'}}, {ilaclar: [i], dozlar: kayitlar, adimlar}, simdi);
+  assert.deepEqual([c.puan, c.rozetler.gun1, c.rozetler.yeni], [68, '2026-12-01', '2026-12-02']);
+  assert.equal(M.bahce({days: {'2026-12-23': 7}}, null, simdi).puan, 7);
+  // Gerektiğinde alınan ilaç puan vermez.
+  assert.equal(M.bahce(null, {ilaclar: [{...i, a: {...a, asNeeded: true}}], dozlar: kayitlar, adimlar: new Map()}, simdi).puan, 0);
+  assert.deepEqual(M.bahceHaftasi([i], kayitlar, simdi), {tam: 5, dozlu: 6}); // Pazar; atlanan gün sayılmaz.
+  assert.deepEqual([5, 6, 7, 14].map(M.haftaHedefi), [4, 5, 6, 12]);
+});
+
+test('adım ortalaması, mesafe ve kalori', () => {
+  const simdi = new Date(2026, 11, 27, 12).getTime(), g = n => M.gunMetni(M.gununNo(simdi) - n);
+  const adimlar = new Map([[g(0), {steps: 99999}], ...[1, 2, 3, 4].map(n => [g(n), {steps: 6000}]), [g(5), {steps: 0}], ...[8, 9, 10, 11].map(n => [g(n), {steps: 5000}])]);
+  assert.deepEqual(M.adimOrtalamasi(adimlar, simdi, 7), {gun: 4, adim: 6000});
+  assert.equal(M.adimDegisimi(adimlar, simdi, 7), 'Önceki 7 günden %20 fazla');
+  assert.equal(M.adimDegisimi(adimlar, simdi, 30), '');
+  assert.equal(M.yuruyus(5000, 170, 70), '3,5 km, yaklaşık 120 kcal');
+  assert.deepEqual([M.yuruyus(5000, 0, 70), M.yuruyus(5000, 170, 0), M.yuruyus(50, 170, 70)], ['', 'Yaklaşık 3,5 km', "0 km, 10 kcal'den az"]);
+});

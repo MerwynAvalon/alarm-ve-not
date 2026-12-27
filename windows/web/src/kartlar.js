@@ -51,7 +51,7 @@ function tusla(t, {sutunlar, gizli}, id, yaz) {
 function tut(t, ekran, liste, id) {
   if (t.button !== 0 || t.target.closest('button.simge')) return;
   const kaynak = t.currentTarget, y = kaynak.getBoundingClientRect(), dx = t.clientX - y.left, dy = t.clientY - y.top;
-  let golge = null, sonX = t.clientX, sonY = t.clientY, kare = 0;
+  let basladi = false, sonX = t.clientX, sonY = t.clientY, kare = 0;
   const yerlestir = () => {
     const sutunlar = [...document.querySelectorAll('.duzenle > .sutun')];
     if (!sutunlar.length) return;
@@ -79,29 +79,31 @@ function tut(t, ekran, liste, id) {
   const oynat = e => {
     sonX = e.clientX;
     sonY = e.clientY;
-    if (!golge) {
+    if (!basladi) {
       if (Math.hypot(sonX - dx - y.left, sonY - dy - y.top) < 5) return; // Tıklama titremesi sürükleme sayılmaz.
-      tutulan = id;
-      golge = kaynak.cloneNode(true);
-      golge.classList.add('golge');
-      golge.style.width = y.width + 'px';
-      document.body.append(golge);
-      kaynak.classList.add('tutuldu');
+      basladi = true;
       kaydir();
     }
-    golge.style.transform = `translate(${sonX - dx}px, ${sonY - dy}px)`;
+    golge.style.translate = `${sonX - dx}px ${sonY - dy}px`;
     yerlestir();
   };
   const birak = () => {
     document.removeEventListener('pointermove', oynat);
     document.removeEventListener('pointerup', birak);
     document.removeEventListener('pointercancel', birak);
-    if (!golge) return;
     cancelAnimationFrame(kare);
     golge.remove();
     tutulan = null;
     yenile();
   };
+  // Basar basmaz kalkar ve şeffaflaşır: tutulduğu, daha oynamadan belli olsun.
+  tutulan = id;
+  const golge = kaynak.cloneNode(true);
+  golge.classList.add('golge');
+  golge.style.width = y.width + 'px';
+  golge.style.translate = `${y.left}px ${y.top}px`;
+  document.body.append(golge);
+  kaynak.classList.add('tutuldu');
   document.addEventListener('pointermove', oynat);
   document.addEventListener('pointerup', birak);
   document.addEventListener('pointercancel', birak);

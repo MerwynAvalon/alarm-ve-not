@@ -1,12 +1,13 @@
-import {h, simge, dugme, simgeDugme, acKapa, haber, pencere} from './arayuz.js';
+import {h, simge, dugme, simgeDugme, acKapa, secim, haber, pencere, sor} from './arayuz.js';
 import {karekod, INDIR} from './karekod.js';
 import {gonder, dinle} from './kabuk.js';
 import {denemeBildirimi} from './bildirim.js';
 import {hesapIcerigi} from './hesap.js';
 import {durum} from './bulut.js';
+import {bahceAcik, bahceAc} from './bahce.js';
+import * as T from './tema.js';
 
 const TEMALAR = [['', 'Bilgisayara uy', 'settings'], ['aydinlik', 'Aydınlık', 'sun'], ['karanlik', 'Karanlık', 'moon']];
-const koyu = matchMedia('(prefers-color-scheme: dark)');
 export const surum = {bu: '', yeni: null, durum: ''};
 let otomatik = false, otoGuncelleme = true, bildirimAcik = true, klasor = null;
 let cizer = () => {};
@@ -20,16 +21,9 @@ yenile.ekle = f => {
   return () => ekCizer.delete(f);
 };
 
-const uygula = () => {
-  const t = localStorage.getItem('tema') || '', k = t ? t === 'karanlik' : koyu.matches;
-  document.documentElement.classList.toggle('karanlik', k);
-  document.documentElement.classList.toggle('buyuk', localStorage.getItem('buyuk') === '1');
-  gonder('tema', {koyu: k});
-};
 export function gorunumUygula(ciz) {
   cizer = ciz;
-  koyu.addEventListener('change', uygula);
-  uygula();
+  T.basla(() => cizer());
 }
 export const ekleriCiz = () => ekCizer.forEach(f => f());
 
@@ -58,7 +52,7 @@ function telefonaIndir() {
 
 const KLASORLER = {
   hesap: ['Hesap', '', 'person', hesapIcerigi],
-  gorunum: ['Görünüm', 'Tema, büyük yazı', 'palette', gorunum],
+  gorunum: ['Görünüm', 'Tema, renkler, arka plan, bahçe', 'palette', gorunum],
   bildirim: ['Bildirimler', 'Başlangıçta açılma, deneme', 'bell', bildirimler],
   telefon: ['Telefon ve kısayol', 'Telefon uygulaması, masaüstü simgesi', 'phone', telefon],
   guncelleme: ['Güncelleme', '', 'download', guncelleme],
@@ -85,9 +79,39 @@ export function ayarEkrani() {
 }
 
 function gorunum() {
-  const tema = localStorage.getItem('tema') || '';
-  return [TEMALAR.map(([v, ad, ikon]) => h('button.ac', {style: 'width:100%', 'aria-pressed': v === tema, onclick: () => { localStorage.setItem('tema', v); uygula(); cizer(); }}, simge(ikon), h('span', ad), v === tema && h('b.accent', simge('check')))),
-    acKapa('Büyük yazı', localStorage.getItem('buyuk') === '1', v => { localStorage.setItem('buyuk', v ? '1' : ''); uygula(); })];
+  const tema = localStorage.getItem('tema') || '', g = T.gorunum();
+  const koy = (ad, deger) => { localStorage.setItem(ad, deger); T.uygula(); cizer(); };
+  const secici = (parca, ad) => [h('div.bolum', ad), h('div.renkler', {role: 'group', 'aria-label': ad}, T.RENKLER.map((r, i) => renkDugmesi(r, T.ornek(parca, i), g[parca] === i, () => koy('renk.' + parca, i))))];
+  return [TEMALAR.map(([v, ad, ikon]) => h('button.ac', {style: 'width:100%', 'aria-pressed': v === tema, onclick: () => koy('tema', v)}, simge(ikon), h('span', ad), v === tema && h('b.accent', simge('check')))),
+    acKapa('Büyük yazı', localStorage.getItem('buyuk') === '1', v => koy('buyuk', v ? '1' : '')),
+    acKapa('Ana ekranda bahçe', bahceAcik(), bahceAc),
+    h('div.bolum', 'Hazır temalar'), h('div.temalar', T.RENKLER.map((r, i) => h('button', {'aria-pressed': [g.arka, g.yazi, g.dugme].every(x => x === i), style: `background:${T.ornek('arka', i)};color:${T.ornek('yazi', i)}`,
+      onclick: () => { for (const p of ['arka', 'yazi', 'dugme']) localStorage.setItem('renk.' + p, i); T.uygula(); cizer(); }}, h('i', {style: `background:${T.ornek('dugme', i)}`}), r))),
+    h('div.bolum', 'Arka plan resmi'), secim([[T.DUZ, 'Düz'], [T.DESENLI, 'Desenli'], [T.FOTOGRAF, 'Fotoğrafım']], g.resim, v => v === T.FOTOGRAF && !T.fotoVar() ? (fotoSec(koy), cizer()) : koy('arkaplan', v), 'Arka plan resmi'),
+    g.resim === T.FOTOGRAF && [h('label.satir', {style: 'margin-top:.75rem'}, h('span.kucuk', 'Belirgin'),
+      h('input.esnek', {type: 'range', min: T.EN_AZ, max: T.EN_COK, value: g.soluk, 'aria-label': 'Fotoğrafın solukluğu', oninput: e => { localStorage.setItem('arkaplan.soluk', e.target.value); T.uygula(); }}), h('span.kucuk', 'Soluk')),
+    dugme('Fotoğrafı değiştir', () => fotoSec(koy), {ikon: 'image', style: 'margin-top:.5rem'}), h('p.kucuk', {style: 'margin-top:.5rem'}, 'Fotoğraf bu bilgisayardan çıkmaz.')],
+    secici('arka', 'Arka plan'), secici('yazi', 'Yazı'), secici('dugme', 'Düğmeler'),
+    h('p.muted.kucuk', {style: 'margin:.75rem 0'}, 'Renkler yalnızca bu bilgisayarda değişir.'),
+    dugme('Varsayılana dön', () => sor('Renkler ve arka plan ilk hâline dönsün mü? Seçtiğin fotoğraf da silinir.', 'Döndür', () => { T.varsayilan().catch(e => console.warn(e)); cizer(); }))];
+}
+
+function renkDugmesi(ad, renk, secili, is) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(renk.slice(i, i + 2), 16));
+  return h('button', {title: ad, 'aria-label': ad, 'aria-pressed': secili, onclick: is, style: `background:${renk};color:${0.3 * r + 0.59 * g + 0.11 * b > 140 ? '#000' : '#FFF'}`}, secili && simge('check'));
+}
+
+function fotoSec(koy) {
+  h('input', {type: 'file', accept: 'image/*', onchange: async e => {
+    if (!e.target.files[0]) return;
+    try {
+      await T.fotoKoy(e.target.files[0]);
+      koy('arkaplan', T.FOTOGRAF);
+    } catch (hata) {
+      console.warn(hata);
+      haber('Bu resim açılamadı. JPG ya da PNG bir resim seç.');
+    }
+  }}).click();
 }
 
 function bildirimler() {
