@@ -324,6 +324,77 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByRole('button', {name: 'Hesap'}).click();
+
+  // Önce 14 günlük bekleme: istek, iptal, süre.
+  await telefon(`users/${ben}`, {email: 'ben@ornek.com', name: 'Ahmet Yılmaz', helpers: ['anne@ornek.com']}, false);
+  await s.getByText('anne@ornek.com').first().waitFor();
+  const silDugmesi = s.getByRole('button', {name: 'Hesabı sil', exact: true}), istekPenceresi = s.getByRole('dialog', {name: 'Hesap silinsin mi?'});
+  const silmeIste = async yazi => {
+    await silDugmesi.click();
+    const evet = istekPenceresi.getByRole('button', {name: 'Hesabı sil'});
+    assert.ok(await evet.isDisabled(), 'SİL yazılmadan silinmez');
+    await istekPenceresi.getByLabel('Onay kutusu').fill('sill');
+    assert.ok(await evet.isDisabled());
+    await istekPenceresi.getByLabel('Onay kutusu').fill(yazi);
+    await cek('hesap-sil');
+    await evet.click();
+  };
+  await s.route('**/*:commit', y => y.abort());
+  await silmeIste('sil');
+  await s.getByText('Hesap silinmedi. İnternete ulaşılamadı.').waitFor();
+  await s.unroute('**/*:commit');
+  assert.equal(await oku(P + 's_sil'), null);
+  await silmeIste('SİL');
+  const bekleme = s.getByText('Hesabın 14 gün sonra silinecek'), iptal = s.getByRole('button', {name: 'Silmeyi iptal et'});
+  await bekleme.waitFor();
+  await cek('hesap-silinecek');
+  const sil1 = await oku(P + 's_sil');
+  assert.equal(sil1.x, false);
+  assert.deepEqual(JSON.parse(sil1.d), {helpers: 'anne@ornek.com'});
+  assert.deepEqual((await oku(`users/${ben}`)).helpers, {arrayValue: {}});
+  // Beklerken gelen kayıt görünmez, bildirim çıkmaz; yeniden açılınca da bekler.
+  const once = (await kabuk('bildirim')).length, sn = new Date();
+  await telefon(P + 'a_bekleyen', {d: alarm(sn.getHours(), sn.getMinutes(), {everyDays: 1, label: 'Beklerken gelen'}), u: Date.now(), x: false});
+  await s.waitForTimeout(6000);
+  assert.equal((await kabuk('bildirim')).length, once);
+  assert.equal(await s.getByText('Beklerken gelen').count(), 0);
+  await s.reload();
+  await bekleme.waitFor();
+  await iptal.click();
+  await s.getByText('Silme iptal edildi').waitFor();
+  await s.getByRole('button', {name: 'Alarmlar'}).click();
+  await s.getByText('Beklerken gelen').first().waitFor();
+  assert.equal((await oku(P + 's_sil')).x, true);
+  assert.deepEqual((await oku(`users/${ben}`)).helpers, {arrayValue: {values: [{stringValue: 'anne@ornek.com'}]}});
+  adim('hesap silme isteği ve iptal');
+
+  // İstek ve iptal telefondan gelir.
+  const silmeKoy = async (gunOnce, x = false) => {
+    const y = await fetch(`${FS}:commit`, {method: 'POST', headers: sahip, body: JSON.stringify({writes: [{update: {name: `projects/demo-dosely/databases/(default)/documents/${P}s_sil`,
+      fields: {d: deger('{"helpers":"anne@ornek.com"}'), u: deger(Date.now()), x: deger(x), s: {timestampValue: new Date(Date.now() - gunOnce * G).toISOString()}}}}]})});
+    assert.equal(y.status, 200);
+  };
+  await silmeKoy(4);
+  await s.getByText('Hesabın 10 gün sonra silinecek').waitFor();
+  await silmeKoy(0, true);
+  await s.getByRole('button', {name: 'Alarmlar'}).waitFor();
+  adim('telefondan gelen silme isteği ve iptal');
+
+  // Bilgisayardaki eski kopya bekliyor derken istek başka cihazda iptal edilmişse, süre dolmuş olsa da silinmez.
+  await silmeKoy(13.9999);
+  await s.getByText('Hesabın bugün silinecek').waitFor();
+  await s.goto('about:blank');
+  await silmeKoy(20, true);
+  await s.waitForTimeout(9000); // Kopyadaki isteğin de süresi dolsun.
+  await s.goto('http://localhost:8181/');
+  await s.getByRole('button', {name: 'Alarmlar'}).waitFor();
+  await s.waitForTimeout(1500);
+  assert.ok(await oku(P + 'a_su'), 'iptal edilen hesap silinmez');
+  adim('iptal edilmiş istek hesabı silmez');
+
+  await s.getByRole('button', {name: 'Hesap'}).click();
+  await silmeIste('SIL');
+  await bekleme.waitFor();
   const eskit = async yol => {
     const y = await yol.fetch(), o = await y.json(), [a, b, i] = o.id_token.split('.');
     const k = JSON.parse(Buffer.from(b, 'base64url'));
@@ -332,26 +403,29 @@ try {
     await yol.fulfill({response: y, json: o});
   };
   await s.route('**/securetoken.googleapis.com/**', eskit);
-  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  const hemen = s.getByRole('button', {name: 'Beklemeden hemen sil'});
+  await hemen.click();
   await s.getByRole('dialog', {name: 'Önce yeniden giriş yap'}).waitFor();
   await cek('hesap-yeniden-gir');
   await s.getByRole('button', {name: 'Vazgeç'}).click();
   await s.unroute('**/securetoken.googleapis.com/**', eskit);
-  await s.getByRole('button', {name: 'Hesabı sil'}).click();
-  const onay = s.getByRole('dialog', {name: 'Hesap silinsin mi?'});
+  await hemen.click();
+  const onay = s.getByRole('dialog', {name: 'Hesap hemen silinsin mi?'});
   await onay.waitFor();
-  await cek('hesap-sil');
+  await cek('hesap-hemen-sil');
   await onay.getByRole('button', {name: 'Vazgeç'}).click();
   assert.ok(await oku(`users/${ben}`), 'vazgeçince silinmez');
-  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  const onayla = async () => {
+    await hemen.click();
+    await onay.getByLabel('Onay kutusu').fill('SİL');
+    await onay.getByRole('button', {name: 'Hemen sil'}).click();
+  };
   // Sunucuya ulaşılamazsa hesap durur ve yeniden denenebilir.
   await s.route('**/*:commit', y => y.abort());
-  await onay.getByRole('button', {name: 'Hesabı sil'}).click();
+  await onayla();
   await s.getByText('Hesap silinemedi.').waitFor();
   await s.unroute('**/*:commit');
-  await s.getByRole('button', {name: 'Hesap'}).click();
-  await s.getByRole('button', {name: 'Hesabı sil'}).click();
-  await onay.getByRole('button', {name: 'Hesabı sil'}).click();
+  await onayla();
   await s.getByText('Hesabın ve buluttaki kayıtların silindi.').waitFor();
   await s.getByLabel('E-posta adresin').waitFor();
   await s.waitForTimeout(1500); // Silinen profil geri yazılmamalı.
@@ -362,7 +436,23 @@ try {
   assert.ok(await oku(`users/${anne}/medicines/m_an`));
   const kalan = await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-dosely/accounts:query`, {method: 'POST', headers: sahip, body: '{}'})).json();
   assert.deepEqual(kalan.userInfo.map(x => x.email), ['anne@ornek.com']);
-  adim('hesap silme');
+  adim('hesabı hemen silme');
+
+  // Süresi dolan hesap kendiliğinden silinir; girişi eski olunca giriş adresi kalabilir ama kayıt kalmaz.
+  const A = `users/${anne}/`;
+  await s.getByLabel('E-posta adresin').fill('anne@ornek.com');
+  await s.getByLabel('Parola').fill('parola1');
+  await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
+  await s.getByRole('button', {name: 'İlaçlar'}).waitFor();
+  const eskiIstek = await fetch(`${FS}:commit`, {method: 'POST', headers: sahip, body: JSON.stringify({writes: [{update: {name: `projects/demo-dosely/databases/(default)/documents/${A}private/s_sil`,
+    fields: {d: deger('{"helpers":""}'), u: deger(simdi), x: deger(false), s: {timestampValue: new Date(Date.now() - 14 * G - 1000).toISOString()}}}}]})});
+  assert.equal(eskiIstek.status, 200);
+  await s.getByLabel('E-posta adresin').waitFor();
+  await s.waitForTimeout(1500);
+  assert.equal(await oku(A + 'medicines/m_an'), null);
+  assert.equal(await oku(A + 'private/s_sil'), null);
+  assert.equal(await oku(`users/${anne}`), null);
+  adim('süresi dolan hesap');
   assert.deepEqual(hatalar, []);
   console.log('HEPSİ GEÇTİ');
 } catch (e) {

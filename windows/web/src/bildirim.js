@@ -19,7 +19,7 @@ const kaydet = () => {
 
 export function bildirimBak(simdi = Date.now()) {
   const d = B.durum;
-  if (d.oturum === 'yok' && duran.size) {
+  if ((d.oturum === 'yok' || d.oturum === 'silinecek') && duran.size) {
     for (const id of duran) gonder('bildirimSil', {id});
     duran.clear();
     kaydet();

@@ -7,8 +7,8 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, connectFirestoreEmulator, collection, doc, query, where, documentId,
-  onSnapshot, writeBatch, serverTimestamp, Bytes, getDoc, getDocs, getDocFromCache, setDoc, terminate,
-  clearIndexedDbPersistence, Timestamp,
+  onSnapshot, writeBatch, serverTimestamp, Bytes, getDoc, getDocs, getDocFromCache, getDocFromServer, setDoc,
+  terminate, clearIndexedDbPersistence, waitForPendingWrites, Timestamp,
 } from 'firebase/firestore';
 import {FIREBASE} from './ayar.js';
 import * as M from './model.js';
@@ -30,7 +30,8 @@ const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar
 
 /** Ekranların okuduğu her şey. */
 export const durum = {
-  oturum: 'bekle', // bekle | yok | dogrula | var
+  oturum: 'bekle', // bekle | yok | dogrula | var | silinecek
+  silinme: 0, // silinmesi istenen hesabın silineceği an
   ben: null, // kendi kişi kaydım
   yakinlar: [],
   gorenler: [], // ilaçlarımı görebilenlerin adresleri
@@ -43,31 +44,151 @@ export const durum = {
 
 let degisti = () => {};
 let bildir = () => {};
-export function basla(onDegisti, onHata) {
+let silindi = () => {};
+/** @param onSilindi süresi dolan hesap silinince; sunucu giriş adresini tuttuysa false ile çağrılır */
+export function basla(onDegisti, onHata, onSilindi) {
   degisti = onDegisti;
   bildir = onHata;
+  silindi = onSilindi;
   onAuthStateChanged(auth, oturumDegisti);
 }
 
 let kapat = [];
 const yakinKapat = new Map();
 
-function oturumDegisti(u) {
-  for (const f of kapat) f();
-  for (const f of yakinKapat.values()) f();
+/** Dinlemeleri bitirir. */
+function durdur() {
+  for (const f of [...kapat, ...yakinKapat.values()]) f();
   kapat = [];
   yakinKapat.clear();
+}
+
+function bosalt() {
+  durdur();
   Object.assign(durum, {ben: null, yakinlar: [], gorenler: [], alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(),
-    adlar: {}, alarmHazir: false, hata: ''});
+    adlar: {}, alarmHazir: false, hata: '', silinme: 0});
+}
+
+function oturumDegisti(u) {
+  silmeKapat();
+  bosalt();
   if (!u) durum.oturum = 'yok';
   // Paylaşım adrese göre yapılır: sahibi belli olmayan adres hiçbir şeye erişemez.
   else if (!u.emailVerified) durum.oturum = 'dogrula';
   else {
-    durum.oturum = 'var';
-    durum.ben = bosKisi(u.uid, u.displayName || u.email, u.email);
-    dinleBen();
+    durum.oturum = 'bekle';
+    silmeyiDinle(u);
   }
   degisti();
+}
+
+function baslat(u) {
+  bosalt();
+  durum.oturum = 'var';
+  durum.ben = bosKisi(u.uid, u.displayName || u.email, u.email);
+  dinleBen();
+  degisti();
+}
+
+// Hesap silme isteği: private/s_sil. Belge dururken hiçbir şey eşlenmez, yalnızca bu belgeye bakılır.
+
+const SILME_GUNU = 14;
+let silmeKapat = () => {};
+
+function silmeyiDinle(u) {
+  const ref = doc(db, 'users', u.uid, 'private', 's_sil');
+  let acik = true;
+  const dinlemeyiBirak = onSnapshot(ref, {includeMetadataChanges: true}, s => {
+    if (!acik) return;
+    if (bekliyor(s)) bekleyeGec(u, s);
+    else if (durum.oturum !== 'silinecek') {
+      if (durum.oturum === 'bekle') baslat(u);
+    } else if (s.exists()) baslat(u); // İptal edilmiş.
+    else if (!s.metadata.fromCache) {
+      silmeKapat();
+      silindi(true); // Süresi dolmuş, öbür cihaz silmiş.
+    }
+  }, e => {
+    if (!acik) return;
+    if (durum.oturum === 'bekle') baslat(u);
+    dinleHata(e);
+  });
+  const saat = setInterval(() => sureyeBak(u), M.SAAT);
+  silmeKapat = () => {
+    acik = false;
+    silmeKapat = () => {};
+    dinlemeyiBirak();
+    clearInterval(saat);
+  };
+  // İnternet yokken sunucu beklenmesin. İlk girişte kopya yoktur, o zaman sunucunun yanıtı beklenir.
+  Promise.all([getDocFromCache(ref).catch(() => null), getDocFromCache(doc(db, 'users', u.uid))]).then(([s]) => {
+    if (acik && durum.oturum === 'bekle' && !(s && bekliyor(s))) baslat(u);
+  }, () => {});
+}
+
+const bekliyor = s => s.exists() && s.data().x !== true && !!s.data().s;
+
+function bekleyeGec(u, s) {
+  const silinme = s.data().s.toMillis() + SILME_GUNU * M.GUN;
+  if (durum.oturum === 'silinecek' && durum.silinme === silinme) return;
+  bosalt();
+  Object.assign(durum, {oturum: 'silinecek', silinme, ben: bosKisi(u.uid, u.displayName || u.email, u.email)});
+  degisti();
+  sureyeBak(u);
+}
+
+/**
+ * Süre dolduysa hesabı siler. Belge de saat de o an sunucudan alınır: bu bilgisayardaki kopya, başka cihazda iptal
+ * edilmiş bir isteği hâlâ bekliyor gösterebilir, bilgisayarın saati de yanlış olabilir.
+ */
+async function sureyeBak(u) {
+  if (durum.oturum !== 'silinecek') return;
+  try {
+    const anahtar = await u.getIdToken();
+    const [y] = await istek(anahtar, `/users/${u.uid}:runQuery`, {structuredQuery: {from: [{collectionId: 'private'}], limit: 1,
+      where: {fieldFilter: {field: {fieldPath: '__name__'}, op: 'EQUAL', value: {referenceValue: `${KOK}/users/${u.uid}/private/s_sil`}}}}});
+    const f = y.document?.fields;
+    if (!f || f.x?.booleanValue === true || durum.oturum !== 'silinecek') return;
+    if (!(Date.parse(y.readTime) >= Date.parse(f.s.timestampValue) + SILME_GUNU * M.GUN)) return;
+    silmeKapat();
+    await belgeleriSil(anahtar, u.uid);
+  } catch (e) {
+    console.warn(e); // Yarıda kaldıysa istek yerinde durur, bir saat sonra yeniden denenir.
+    if (durum.oturum === 'silinecek' && auth.currentUser === u) {
+      silmeKapat();
+      silmeyiDinle(u);
+    }
+    return;
+  }
+  // Sunucu, girişi eski olan hesabın kendisini silmez; geriye yalnızca giriş adresi kalır.
+  silindi(await deleteUser(u).then(() => true, e => { console.warn(e); return false; }));
+}
+
+const metinAlani = s => ({stringValue: s});
+const silmeYazisi = (uid, d, x) => ({update: {name: `${KOK}/users/${uid}/private/s_sil`,
+  fields: {d: metinAlani(JSON.stringify(d)), u: {integerValue: String(Date.now())}, x: {booleanValue: x}}},
+updateTransforms: [{fieldPath: 's', setToServerValue: 'REQUEST_TIME'}]});
+const profilYazisi = (u, profil, helpers) => ({update: {name: `${KOK}/users/${u.uid}`, fields: {email: metinAlani(u.email),
+  name: metinAlani((profil?.name || u.displayName || u.email).slice(0, 100)), helpers: {arrayValue: {values: helpers.map(metinAlani)}}}}});
+
+/** Hesabı 14 gün sonra silinmek üzere işaretler; paylaşma ve eşleme durur. İnternet yoksa hata verir, sonraya kalmaz. */
+export async function silmeyiIste() {
+  const u = auth.currentUser;
+  // Son değişiklikler önce gitsin: iptal edilirse eksik kalmasın.
+  await Promise.race([waitForPendingWrites(db), new Promise((_, red) => setTimeout(() => red({code: 'unavailable'}), 10_000))]);
+  const [istekBelgesi, profil] = await Promise.all([getDocFromServer(doc(db, 'users', u.uid, 'private', 's_sil')), getDocFromServer(doc(db, 'users', u.uid))]);
+  if (bekliyor(istekBelgesi)) return; // Öbür cihaz az önce istemiş; yakınların listesi onda.
+  const helpers = profil.data()?.helpers || [];
+  await istek(await u.getIdToken(), ':commit', {writes: [silmeYazisi(u.uid, {helpers: helpers.join('\n')}, false), profilYazisi(u, profil.data(), [])]});
+}
+
+/** Silmeyi iptal eder; paylaşma eskisi gibi sürer. */
+export async function silmeyiGeriAl() {
+  const u = auth.currentUser;
+  const [istekBelgesi, profil] = await Promise.all([getDocFromServer(doc(db, 'users', u.uid, 'private', 's_sil')), getDocFromServer(doc(db, 'users', u.uid))]);
+  if (!bekliyor(istekBelgesi)) return;
+  const helpers = (icerik('s_sil', istekBelgesi.data())?.helpers || '').split('\n').filter(Boolean);
+  await istek(await u.getIdToken(), ':commit', {writes: [profilYazisi(u, profil.data(), helpers), silmeYazisi(u.uid, {}, true)]});
 }
 
 export const adres = () => auth.currentUser?.email || '';
@@ -208,6 +329,7 @@ class Yazi {
     return this;
   }
   bitir() {
+    if (durum.oturum !== 'var') return; // Silinmeyi bekleyen hesaba yazılmaz.
     this.b.commit().catch(e => {
       console.error(e);
       bildir(e.code === 'permission-denied' ? 'Kaydedilemedi: sunucu izin vermedi.' : 'Kaydedilemedi. Yeniden dene.');
@@ -394,9 +516,8 @@ export async function dogrulandiMi() {
 }
 /** Çıkar ve bu bilgisayardaki kopyayı siler. */
 export async function cik() {
-  for (const f of [...kapat, ...yakinKapat.values()]) f();
-  kapat = [];
-  yakinKapat.clear();
+  silmeKapat();
+  durdur();
   await signOut(auth);
   await terminate(db);
   await clearIndexedDbPersistence(db).catch(e => console.warn(e));
@@ -417,9 +538,13 @@ async function istek(anahtar, yol, govde) {
   if (!y.ok) throw new Error(`Firestore ${y.status} ${await y.text()}`);
   return y.json();
 }
-/** Hesabın buluttaki bütün belgelerini siler. Resimler inmesin diye yalnız belge adları istenir; SDK bunu yapamaz. */
+/**
+ * Hesabın buluttaki bütün belgelerini siler. Resimler inmesin diye yalnız belge adları istenir; SDK bunu yapamaz.
+ * Yarıda kalırsa silme isteği yerinde dursun: "private" en son, istek de onun içinde adıyla en sonda.
+ */
 async function belgeleriSil(anahtar, uid) {
-  for (const collectionId of ['private', 'notePhotos', 'medicines', 'medicinePhotos']) {
+  for (const collectionId of ['notePhotos', 'medicines', 'medicinePhotos', 'private']) {
+    if (collectionId === 'private') await istek(anahtar, ':commit', {writes: [{delete: `${KOK}/users/${uid}`}]});
     for (;;) {
       const s = await istek(anahtar, `/users/${uid}:runQuery`, {structuredQuery: {from: [{collectionId}], select: {fields: [{fieldPath: '__name__'}]}, limit: 300}});
       const writes = s.filter(x => x.document).map(x => ({delete: x.document.name}));
@@ -427,14 +552,12 @@ async function belgeleriSil(anahtar, uid) {
       await istek(anahtar, ':commit', {writes});
     }
   }
-  await istek(anahtar, ':commit', {writes: [{delete: `${KOK}/users/${uid}`}]});
 }
 /** Hesabı, buluttaki bütün kayıtları ve bu bilgisayardaki kopyayı siler. Başarılı olsun olmasın ardından sayfa yenilenmeli. */
 export async function hesabiSil() {
   const u = auth.currentUser, anahtar = await u.getIdToken();
-  for (const f of [...kapat, ...yakinKapat.values()]) f(); // Silinen profil yeniden yazılmasın.
-  kapat = [];
-  yakinKapat.clear();
+  silmeKapat();
+  durdur(); // Silinen profil yeniden yazılmasın.
   await terminate(db);
   // Önce kayıtlar: yarıda kalırsa hesap durur, silme yeniden denenebilir.
   await belgeleriSil(anahtar, u.uid);
@@ -444,6 +567,7 @@ export async function hesabiSil() {
 }
 
 export function hataMetni(e) {
+  if (e instanceof TypeError || e?.code === 'unavailable') return 'İnternete ulaşılamadı. Bağlantını kontrol edip yeniden dene.'; // fetch ve Firestore
   return {
     'auth/network-request-failed': 'İnternete ulaşılamadı. Bağlantını kontrol edip yeniden dene.',
     'auth/email-already-in-use': 'Bu adresle zaten bir hesap var. Giriş yapmayı ya da Google ile girmeyi dene.',

@@ -1,5 +1,5 @@
 import * as B from './bulut.js';
-import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, pencere} from './arayuz.js';
+import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, yazarakSor, pencere} from './arayuz.js';
 import {giris} from './parca.js';
 import {gonder, dinle} from './kabuk.js';
 import {kisiAdi} from './ilaclar.js';
@@ -86,10 +86,61 @@ async function cikVeYenile() {
 
 // Hesap
 
-async function hesapSilSor() {
+const GIRIS_YOK = 'Oturum kapanmış olabilir. Çıkış yapıp yeniden gir.';
+const gunAdi = an => new Date(an).toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'});
+
+function hesapSilSor() {
+  yazarakSor('Hesap silinsin mi?', [
+    h('p', 'Hesabın 14 gün sonra buluttaki bütün kayıtlarınla birlikte silinir. O zamana kadar buradan ya da telefonundan iptal edebilirsin.'),
+    h('p', 'Eşleme ve yakınlarınla paylaşma hemen durur, bu bilgisayarda bildirim çıkmaz. Telefonundaki kayıtların kalır, alarmların orada çalmaya devam eder.'),
+    h('p', 'Silmeyi süre dolunca Dosely yapar: o güne kadar telefonunda ya da bu bilgisayarda hesabın açık kalsın.'),
+  ], 'Hesabı sil', () => silmeIsi(B.silmeyiIste, 'Hesap silinmedi. ', ''));
+}
+
+let silmeMesgul = false;
+async function silmeIsi(is, olmadi, oldu) {
+  if (silmeMesgul) return;
+  silmeMesgul = true;
+  haber('Bekle…');
+  try {
+    await is();
+    oldu ? haber(oldu) : haberiKapat();
+  } catch (e) {
+    console.warn(e);
+    haber(olmadi + (/Firestore 40[13]/.test(e.message) ? GIRIS_YOK : B.hataMetni(e)));
+  } finally {
+    silmeMesgul = false;
+  }
+}
+
+/** Silinmeyi bekleyen hesap: kalan süre ve iptal. */
+export function silinecekEkrani(kok) {
+  const an = B.durum.silinme, gunBasi = x => new Date(x).setHours(0, 0, 0, 0);
+  const gun = Math.round((gunBasi(an) - gunBasi(Date.now())) / 864e5), ne = 'silinecek' + an + gun;
+  if (kok.firstElementChild?.classList.contains('giris') && cizilen === ne) return;
+  if (!cizilen.startsWith('silinecek')) document.getElementById('ust').replaceChildren(); // Açık kalan düzenleme kaydedilemez.
+  cizilen = ne;
+  kok.replaceChildren(h('div.giris', logo(), h('h1', gun > 0 ? `Hesabın ${gun} gün sonra silinecek` : 'Hesabın bugün silinecek'),
+    h('p.muted', B.durum.ben.email),
+    h('p', {style: 'margin-top:1rem'}, gunAdi(an) + ' günü buluttaki bütün kayıtların silinir. O zamana kadar eşleme, paylaşma ve bu bilgisayardaki bildirimler durur. Telefonundaki alarmlar çalmaya devam eder.'),
+    dugme('Silmeyi iptal et', () => silmeIsi(B.silmeyiGeriAl, 'İptal edilemedi. ', 'Silme iptal edildi, hesabın eskisi gibi çalışıyor.'), {tur: 'ana'}),
+    h('p.muted.kucuk', {style: 'margin-top:1.5rem'}, 'Silmeyi süre dolunca, hesabının açık olduğu bir telefon ya da bilgisayardaki Dosely yapar. Hepsinden çıkacaksan hemen sil.'),
+    dugme('Beklemeden hemen sil', hemenSilSor, {tur: 'sil'}),
+    dugme('Çıkış yap', () => sor('Çıkış yapılsın mı? Hesabın başka bir cihazda açık değilse süre dolunca silinemez.', 'Çıkış yap', cikVeYenile), {className: 'dugme duz accent'})));
+}
+
+/** Bekleyen hesap silinince; pencere gizli olabileceği için bildirim de çıkar. */
+export function hesapSilindi(hepsi) {
+  gonder('bildirim', {id: 'hesap', baslik: 'Hesabın silindi', kalici: true, tikla: 'ac/hesap', dugmeler: [],
+    metin: hepsi ? 'Buluttaki bütün kayıtların silindi. Telefonundakiler duruyor.'
+      : "Buluttaki bütün kayıtların silindi. Sunucuda yalnızca giriş adresin kaldı; onu da silmek için bir kez giriş yapıp Hesabı sil'e, sonra Beklemeden hemen sil'e bas."});
+  cikVeYenile();
+}
+
+async function hemenSilSor() {
   try {
     if (!await B.girisTaze()) {
-      pencere('Önce yeniden giriş yap', h('p', "Hesabı gerçekten sen mi siliyorsun diye son birkaç dakika içinde giriş yapmış olman gerekiyor. Çıkış yap, yeniden gir, sonra hemen Hesap ekranından Hesabı sil'e bas."),
+      pencere('Önce yeniden giriş yap', h('p', "Hesabı gerçekten sen mi siliyorsun diye son birkaç dakika içinde giriş yapmış olman gerekiyor. Çıkış yap, yeniden gir, sonra Beklemeden hemen sil'e bir daha bas."),
         [['Vazgeç'], ['Çıkış yap', cikVeYenile, 'ana']]);
       return;
     }
@@ -98,12 +149,10 @@ async function hesapSilSor() {
     haber(B.hataMetni(e));
     return;
   }
-  pencere('Hesap silinsin mi?', h('div', {style: 'display:grid;gap:.75rem'},
-    h('p', 'Hesabın ve buluttaki bütün kayıtların kalıcı olarak silinir, geri alınamaz. Bu bilgisayardaki kopya da silinir.'),
-    h('p', 'İlaçlarını paylaştığın kişiler onları artık göremez.'),
-    h('p', 'Telefonundaki kayıtlar telefonunda kalır ve alarmların orada çalmaya devam eder, ama artık eşlenmez.'),
-    h('p.kalin', 'Telefonunda Dosely hesabı açıksa önce oradan çıkış yap. Yoksa telefon bir saat kadar daha buluta kayıt gönderebilir.')),
-  [['Vazgeç'], ['Hesabı sil', hesapSil, 'kotu']]);
+  yazarakSor('Hesap hemen silinsin mi?', [
+    h('p', 'Hesabın ve buluttaki bütün kayıtların şimdi kalıcı olarak silinir, geri alınamaz. Bu bilgisayardaki kopya da silinir.'),
+    h('p', 'Telefonundaki kayıtlar telefonunda kalır ve alarmların orada çalmaya devam eder.'),
+  ], 'Hemen sil', () => { hesapSil(); });
 }
 
 let siliniyor = false;

@@ -1,7 +1,7 @@
 {
   "surum": "1.5",
-  "notlar": "İlaçta birim, aç ya da tok karnına ve her saat için ayrı miktar.\nAldım deyince kutudan o saatin miktarı düşer.\nAlarm grupları.",
+  "notlar": "İlaçta birim, aç ya da tok karnına ve her saat için ayrı miktar.\nAldım deyince kutudan o saatin miktarı düşer.\nAlarm grupları.\nHesap silme 14 gün bekler, bu sürede iptal edilebilir.",
   "dosya": "Dosely-Kurulum-1.5.exe",
   "zip": "Dosely-Kurulum-1.5.zip",
-  "sha256": "a9a018bfbd85fc103512d54f711cf951fe2a992d305c3369c507154340485676"
+  "sha256": "9d036c05ae0cc109a60caf71a3974fc016a232805fdf542ff45895387169ee04"
 }

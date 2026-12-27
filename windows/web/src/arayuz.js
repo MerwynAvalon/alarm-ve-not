@@ -126,6 +126,19 @@ export function yaziSor(baslik, ipucu, deger, is, {tur = 'text', yazi = 'Tamam',
   g.select();
 }
 
+/** Türkçe klavyesi olmayan da yazabilsin: SIL ve sil de olur. */
+export const silYazildi = s => s.trim().toLocaleUpperCase('tr').replace('İ', 'I') === 'SIL';
+
+/** Geri alınması zor işler için: düğme ancak SİL yazılınca açılır. */
+export function yazarakSor(baslik, icerik, yazi, is) {
+  const g = h('input', {type: 'text', placeholder: 'SİL', maxLength: 10, autocomplete: 'off', spellcheck: false, 'aria-label': 'Onay kutusu',
+    oninput: () => { onayla.disabled = !silYazildi(g.value); }});
+  const k = pencere(baslik, h('div', {style: 'display:grid;gap:.75rem'}, icerik, h('p.kalin', 'Onaylamak için SİL yaz'), g),
+    [['Vazgeç'], [yazi, () => silYazildi(g.value) && is(), 'kotu']]);
+  const onayla = k.p.querySelector('.dugme.kotu');
+  onayla.disabled = true;
+}
+
 export function menu(yanina, secenekler) {
   acikMenu?.();
   const m = h('div.menu', {role: 'menu'}, secenekler.filter(Boolean).map(([yazi, is, kotu]) =>

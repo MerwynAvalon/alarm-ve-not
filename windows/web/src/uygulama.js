@@ -6,7 +6,7 @@ import {bildirimBak, dugmeleriIsle, ekranAcici} from './bildirim.js';
 import {alarmEkrani, alarmDuzenle} from './alarmlar.js';
 import {ilacEkrani} from './ilaclar.js';
 import {notEkrani, notAc, notEkle, notTazele} from './notlar.js';
-import {hesapEkrani, girisEkrani} from './hesap.js';
+import {hesapEkrani, girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
 import {ayarEkrani, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
 
 const SEKMELER = [['alarmlar', 'Alarmlar', 'alarm'], ['ilaclar', 'İlaçlar', 'pill'], ['notlar', 'Notlar', 'note']];
@@ -36,6 +36,10 @@ function cizSoon() {
 
 function ciz() {
   const d = B.durum;
+  if (d.oturum === 'silinecek') {
+    silinecekEkrani(kok);
+    return;
+  }
   if (d.oturum !== 'var') {
     girisEkrani(kok);
     return;
@@ -92,7 +96,7 @@ let sonDakika = 0;
 function saat() {
   tik();
   const dk = Math.floor(Date.now() / M.DAKIKA);
-  if (dk !== sonDakika && !document.hidden && sekme !== 'notlar' && B.durum.oturum === 'var') cizSoon(); // "3 saat sonra" yazıları.
+  if (dk !== sonDakika && !document.hidden && sekme !== 'notlar' && ['var', 'silinecek'].includes(B.durum.oturum)) cizSoon(); // "3 saat sonra" yazıları.
   sonDakika = dk;
 }
 dinle('saat', saat);
@@ -102,7 +106,7 @@ gorunumUygula(cizSoon);
 B.basla(() => {
   cizSoon();
   tik();
-}, haber);
+}, haber, hesapSilindi);
 ciz();
 if (sessionStorage.getItem('haber')) haber(sessionStorage.getItem('haber'));
 sessionStorage.removeItem('haber');
