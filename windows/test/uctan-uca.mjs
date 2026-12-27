@@ -103,7 +103,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByText('Çiçekleri sula').waitFor();
-  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.2', otomatik: true}));
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.3', otomatik: true}));
   await cek('alarmlar');
   adim('giriş ve alarmlar');
 
