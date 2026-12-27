@@ -147,7 +147,8 @@ function dinleIlaclar(kisi) {
       const o = sil ? null : icerik(id, v);
       if (id.startsWith('d_')) {
         if (c.type === 'removed') continue; // Sorgunun süresinden çıktı; kayıt duruyor.
-        if (o) kisi.dozlar.set(id, dozOku(o, v));
+        const doz = dozOku(id, v);
+        if (doz) kisi.dozlar.set(id, doz);
       } else if (id.startsWith('m_')) {
         if (o?.start) {
           kisi.ilaclar.set(key, {key, u: sayiAl(v, 'u'), v: sayiAl(v, 'v'), a: {...M.yeniAlarm(true), ...o},
@@ -172,7 +173,11 @@ function dinleIlaclar(kisi) {
   return () => { a(); b(); };
 }
 
-const dozOku = (o, v) => ({used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u')});
+/** Geçmişten silinen doz da tutulur: unutulursa planlanan saati yeniden "bekliyor" görünür. */
+function dozOku(id, v) {
+  const silindi = v.x === true, o = icerik(id, v) || (silindi ? {} : null);
+  return o && {used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u'), silindi};
+}
 
 /** Üç aydan eski geçmişi de indirir. */
 export async function eskiGecmis(kisi) {
@@ -181,8 +186,8 @@ export async function eskiGecmis(kisi) {
   try {
     const s = await getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', 'd_'), where(documentId(), '<', 'e')));
     for (const d of s.docs) {
-      const o = !kisi.dozlar.has(d.id) && icerik(d.id, d.data());
-      if (o) kisi.dozlar.set(d.id, dozOku(o, d.data()));
+      const doz = !kisi.dozlar.has(d.id) && dozOku(d.id, d.data());
+      if (doz) kisi.dozlar.set(d.id, doz);
     }
     degisti();
   } catch (e) {
@@ -263,7 +268,7 @@ export function ilacAcKapa(kisi, kayitlar, acik) {
     y.koy(yer(kisi, 'm_' + k.key), ilacAlanlari(k, {...k.a, enabled: acik}));
     if (acik) continue;
     for (const [id, d] of kisi.dozlar) {
-      if (d.key === k.key && d.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...d, status: M.ALINMADI, until: 0});
+      if (!d.silindi && d.key === k.key && d.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...d, status: M.ALINMADI, until: 0});
     }
   }
   y.bitir();
@@ -275,15 +280,16 @@ export function adetYaz(kisi, key, adet) {
   new Yazi().koy(yer(kisi, 'm_' + key), adetAlanlari(kisi.ilaclar.get(key), adet)).bitir();
 }
 
-function dozKoy(y, kisi, id, {u, ...d}) {
-  y.koy(yer(kisi, id), {d: metin(d), u: an(u)});
+function dozKoy(y, kisi, id, {u, silindi, ...d}) {
+  y.koy(yer(kisi, id), {d: metin(d), u: an(u), x: false});
 }
 /** @param dozlar [{key, at, …}]; aynı ilacın birden çok dozu olabilir */
 export function dozCevapla(kisi, dozlar, alindi, alindigiAn = Date.now()) {
   const y = new Yazi(), adetler = new Map();
   for (const istek of dozlar) {
     const id = M.dozId(istek.key, istek.at), k = kisi.ilaclar.get(istek.key);
-    const doz = kisi.dozlar.get(id) || {key: istek.key, name: k?.a.label || istek.name || '', at: istek.at, status: M.BEKLIYOR, takenAt: 0, used: 0, until: 0};
+    const kayit = kisi.dozlar.get(id);
+    const doz = kayit && !kayit.silindi ? kayit : {u: kayit?.u, key: istek.key, name: k?.a.label || istek.name || '', at: istek.at, status: M.BEKLIYOR, takenAt: 0, used: 0, until: 0};
     const s = M.isaretle(doz, k?.a, adetler.get(istek.key) || k?.adet || M.yeniAdet(), alindi, alindigiAn);
     dozKoy(y, kisi, id, s.doz);
     if (k) adetler.set(istek.key, s.adet);

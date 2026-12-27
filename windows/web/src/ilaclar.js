@@ -52,7 +52,8 @@ function bugunKarti(k, simdi) {
   if (kaymaGunu !== bugun) kayma = 0;
   const no = bugun + kayma, bas = M.anOf(no, 0) - 1, son = M.anOf(no + 1, 0) - 1;
   const ilaclar = [...k.ilaclar.values()];
-  const yakin = k !== B.durum.ben, liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi, {yakin, hepsi: yakin && !kayma});
+  const yakin = k !== B.durum.ben, liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi, {yakin, hepsi: yakin && !kayma})
+    .filter(d => k.ilaclar.has(d.key)); // Silinen ilacın dozları yalnızca geçmişte durur.
   // Dünden kalan, hâlâ cevap bekleyen doz bugün de görünsün.
   const dunden = kayma ? [] : M.dozlar(ilaclar, k.dozlar, simdi - M.DOZ_OMRU, bas, simdi).filter(d => d.status === M.BEKLIYOR && ilaclar.some(i => i.key === d.key && i.a.enabled));
   const gunler = h('div.gunsec', {role: 'group', 'aria-label': 'Gün'}, [-1, 0, 1].map(g => h('button.cip', {'aria-pressed': g === kayma, onclick: () => { kayma = g; kaymaGunu = bugun; yenile(); }}, M.gunAdi(bugun + g, simdi))));

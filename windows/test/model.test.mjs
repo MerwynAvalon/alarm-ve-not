@@ -78,6 +78,16 @@ test('yakının kaydı gelmeyen dozları', () => {
   assert.deepEqual(bak(sonra), [M.SONRA]);
   assert.deepEqual(bak(sonra, {yakin: true, hepsi: true}, new Map([[M.dozId('x', at), {key: 'x', name: 'X', at, status: 1}]])), [1, M.SONRA]);
 });
+test('geçmişten silinen doz', () => {
+  const simdi = an('2026-12-27T08:01'), at = an('2026-12-27T08:00'), bas = M.anOf(M.gununNo(simdi), 0) - 1;
+  const ilaclar = [{key: 'x', u: 1, a: ilac({label: 'X'})}];
+  for (const status of [0, 1, undefined]) {
+    const dozlar = new Map([[M.dozId('x', at), {key: 'x', at, status, silindi: true}]]);
+    assert.deepEqual(M.dozlar(ilaclar, dozlar, bas, bas + M.GUN, simdi), []);
+    assert.deepEqual(M.dozlar(ilaclar, dozlar, bas, bas + M.GUN, simdi, {yakin: true, hepsi: true}), []);
+    assert.deepEqual(M.bildirimler({alarmlar: [], cevaplar: new Map(), ilaclar, dozlar}, simdi), []);
+  }
+});
 test('not listeleri', () => {
   assert.equal(M.listeYap('süt\nekmek', 0, 9, '☐').metin, '☐ süt\n☐ ekmek');
   assert.equal(M.listeYap('☐ süt\n☑ ekmek', 0, 13, '☐').metin, 'süt\nekmek');

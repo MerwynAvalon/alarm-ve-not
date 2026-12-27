@@ -103,7 +103,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByText('Çiçekleri sula').waitFor();
-  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.3', otomatik: true}));
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.4', otomatik: true}));
   await cek('alarmlar');
   adim('giriş ve alarmlar');
 
@@ -245,6 +245,22 @@ try {
   await s.getByRole('menuitem', {name: 'Almadım'}).click();
   const dunB12 = new Date(simdi - G).setHours(8, 0, 0, 0);
   await bekle(async () => JSON.parse((await oku(`${I}d_b12_${dunB12}`)).d).status === 2, 'dünün düzeltmesi');
+  assert.equal((await oku(`${I}d_b12_${dunB12}`)).x, false);
+  // Telefonda geçmişten silinen doz kaybolur, planlanan saati "kaçırıldı" diye geri gelmez; silinen ilacın dozu da görünmez.
+  const dunDvit = await oku(`${I}d_dvit_${dunB12}`);
+  await telefon(`${I}d_dvit_${dunB12}`, {x: true, u: Date.now() + 5});
+  await gunKarti.locator('.doz', {hasText: 'D vitamini'}).waitFor({state: 'detached'});
+  await telefon(`${I}d_dvit_${dunB12}`, {d: dunDvit.d, x: false, u: Date.now() + 10});
+  await gunKarti.locator('.doz', {hasText: 'D vitamini'}).getByText('Alındı').waitFor();
+  const dvit = await oku(I + 'm_dvit');
+  await telefon(I + 'm_dvit', {x: true, u: Date.now() + 5});
+  await gunKarti.locator('.doz', {hasText: 'D vitamini'}).waitFor({state: 'detached'});
+  await s.getByRole('button', {name: 'Geçmiş'}).click();
+  await s.getByRole('button', {name: new RegExp(`^${new Date(dunB12).getDate()}, `)}).click();
+  await s.locator('.cekmece .doz', {hasText: 'D vitamini'}).waitFor();
+  await s.keyboard.press('Escape');
+  await s.locator('.cekmece').waitFor({state: 'detached'});
+  await telefon(I + 'm_dvit', {d: dvit.d, x: false, u: Date.now() + 10});
   await gunler.getByRole('button', {name: 'Yarın'}).click();
   await gunKarti.getByText(/^\d+ doz$/).waitFor();
   assert.ok(await gunKarti.locator('.doz', {hasText: 'B12'}).count() === 1);

@@ -165,7 +165,7 @@ export function zamaniKopyala(a, kaynak) {
 
 /**
  * Bir kişinin (bas, son] aralığındaki dozları: kayıtlar ve telefonun henüz yazmadığı planlı anlar.
- * @param ilaclar [{key, a, u}]  @param dozlar Map(id → {key, name, at, status, …})
+ * @param ilaclar [{key, a, u}]  @param dozlar Map(id → {key, name, at, status, silindi, …})
  * @param yakin yakının dozları: kaydı olmayana "kaçırıldı" denmez, KAYIT_GELMEDI denir
  * @param hepsi ilacın son değişikliğinden önceki saatler de KAYIT_YOK olarak görünsün
  */
@@ -173,7 +173,7 @@ export function dozlar(ilaclar, dozlar, bas, son, simdi, {yakin = false, hepsi =
   const cikti = [], gorulen = new Set();
   for (const [id, d] of dozlar) {
     gorulen.add(id);
-    if (d.at <= bas || d.at > son) continue;
+    if (d.silindi || d.at <= bas || d.at > son) continue;
     cikti.push(d.status === BEKLIYOR && simdi - d.at > DOZ_OMRU && !(d.until > simdi) ? {...d, status: KACIRILDI} : d);
   }
   for (const {key, a, u} of ilaclar) {
@@ -319,7 +319,7 @@ export function bildirimler({alarmlar, cevaplar, ilaclar, dozlar: kayitlar}, sim
     if (at === undefined || at <= (a.skipUntil || 0)) continue;
     const d = kayitlar.get(dozId(key, at));
     if (!d && at < u) continue;
-    if (d && (d.status !== BEKLIYOR || d.until > simdi)) continue;
+    if (d && (d.silindi || d.status !== BEKLIYOR || d.until > simdi)) continue;
     const an = d && d.until ? d.until : at;
     const g = gruplar.get(an) || {tur: 'ilac', id: `m_${an}`, an, ilaclar: [], yeni: simdi - an <= 2 * SAAT};
     g.ilaclar.push({key, at, a});
