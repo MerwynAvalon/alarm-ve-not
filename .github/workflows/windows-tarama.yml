@@ -1,0 +1,29 @@
+# Yayındaki ve hazırlanan Dosely dosyalarını, koruması tam açık bir Windows'ta Defender ile tarar; sonucu dala yazar.
+name: windows-tarama
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['windows/test/tarama/**']
+permissions:
+  contents: write
+jobs:
+  tara:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tara
+        continue-on-error: true
+        working-directory: windows/test/tarama
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force sonuc | Out-Null
+          .\tara.ps1 *>&1 | Tee-Object sonuc\gunluk.txt
+      - name: Sonuçları yaz
+        shell: bash
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f windows/test/tarama/sonuc
+          git commit -m "Defender tarama sonucu [skip ci]"
+          git push
