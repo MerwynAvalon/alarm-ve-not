@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "notes": "İlaç grupları, kutucuklu \"aldım\" ekranı, aldım demezsen tekrar hatırlatma, ilaç geçmişi takvimi, kalan ilaç sayısı, yedekleme, ana ekran widget'ı. Notlarda sabitleme, tarihli hatırlatma ve tek Liste düğmesi.",
-  "apk": "RememberMe-1.5.apk",
-  "sha256": "329ee870522e7a5084c87f455b12320be75038aa320d2c8ac3269f20cddf0a6a"
+  "versionCode": 7,
+  "versionName": "1.6",
+  "notes": "Uygulamanın yeni adı Dosely ve yeni logosu var. İlaçta \"Sürekli kullanıyorum\" seçeneği, kutu bitmeden kaç gün önce haber vereceğini seçme ve \"Yeni kutu aldım\" düğmesi. Deneme alarmı menüye taşındı. Üç sürüm geride kalınca güncelleme hatırlatılır.",
+  "apk": "Dosely-1.6.apk",
+  "sha256": "fc41c794fb3520c214fe08bc91ebb368de4d032ecc38c905ae0a9ffba6abfd45"
 }
