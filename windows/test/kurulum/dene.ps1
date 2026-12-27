@@ -27,7 +27,7 @@ Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
 node dene.mjs
 Start-Sleep 25
 $v = (Get-Item $prog).VersionInfo.FileVersion
-Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.4*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
+Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.5*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
 Cek 'guncelleme'
 Get-StartApps | Where-Object Name -like 'Dosely*' | Format-List | Out-String
 Cek 'bildirim'
@@ -51,7 +51,7 @@ $p = Start-Process '..\..\indir\Dosely-Kurulum-1.1.exe' '--sessiz' -WorkingDirec
 "1.1 klasorun icinden: kod $($p.ExitCode) (kullanicinin gordugu hata; 1 beklenir)"
 Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
 $t = Start-Process cmd '/c ping -n 60 127.0.0.1' -WorkingDirectory $k -PassThru
-$p = Start-Process '..\..\indir\Dosely-Kurulum-1.4.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
+$p = Start-Process '..\..\indir\Dosely-Kurulum-1.5.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
 Bak "klasor kullanimdayken guncelleme (kod $($p.ExitCode))" ($p.ExitCode -eq 0 -and (Test-Path $prog) -and -not (Test-Path "$k.eski") -and -not (Test-Path "$k.yeni"))
 Stop-Process $t.Id; Stop-Process -Name PING -ErrorAction SilentlyContinue
 # WebView2 cokerse uygulama kendini yeniden baslatir
@@ -66,7 +66,7 @@ Start-Process $prog '--kapat' -Wait
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5
 Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
-Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.4')
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.5')
 $k = Start-Process $prog '--kaldir' -PassThru
 Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell

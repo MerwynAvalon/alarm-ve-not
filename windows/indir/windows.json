@@ -1,7 +1,7 @@
 {
-  "surum": "1.4",
-  "notlar": "Telefonda geçmişten silinen dozlar bilgisayarda da silinir.\nSilinen ilacın dozları Bugün kartında görünmez, geçmişte kalır.",
-  "dosya": "Dosely-Kurulum-1.4.exe",
-  "zip": "Dosely-Kurulum-1.4.zip",
-  "sha256": "0f57deb02c79149c4cf96274902e290d67a4a6c174aa398149d5d5acbe9303b9"
+  "surum": "1.5",
+  "notlar": "İlaçta birim, aç ya da tok karnına ve her saat için ayrı miktar.\nAldım deyince kutudan o saatin miktarı düşer.\nAlarm grupları.",
+  "dosya": "Dosely-Kurulum-1.5.exe",
+  "zip": "Dosely-Kurulum-1.5.zip",
+  "sha256": "14e8adcfda1f6b4def74c132854073cf1a9d9e737bf439265a1da3bfeedbb259"
 }

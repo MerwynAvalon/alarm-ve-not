@@ -151,7 +151,7 @@ function dinleIlaclar(kisi) {
         if (doz) kisi.dozlar.set(id, doz);
       } else if (id.startsWith('m_')) {
         if (o?.start) {
-          kisi.ilaclar.set(key, {key, u: sayiAl(v, 'u'), v: sayiAl(v, 'v'), a: {...M.yeniAlarm(true), ...o},
+          kisi.ilaclar.set(key, {key, u: sayiAl(v, 'u'), v: sayiAl(v, 'v'), a: M.dozuOku({...M.yeniAlarm(true), unit: undefined, note: undefined, ...o}),
             adet: {...M.yeniAdet(), ...(v.q ? icerik(id, v, 'q') : null)}});
         } else kisi.ilaclar.delete(key);
       } else if (id.startsWith('v_')) {
@@ -223,6 +223,12 @@ export function alarmYaz(key, a) {
   if (a.once) a.end = a.start; // Eski sürümler de yalnız bir kez çalsın.
   new Yazi().koy(ozel('a_' + key), {d: metin(a), u: an(durum.alarmlar.get(key)?.u), x: false}).bitir();
 }
+/** Birkaç alarmı birden değiştirir; gruptaki her alarm kendi saatinde ayrı çalar. */
+export function alarmlariDegistir(kayitlar, degistir) {
+  const y = new Yazi();
+  for (const k of kayitlar) y.koy(ozel('a_' + k.key), {d: metin(degistir({...k.a})), u: an(k.u), x: false});
+  y.bitir();
+}
 export function alarmSil(key) {
   new Yazi().koy(ozel('a_' + key), {d: '', u: an(durum.alarmlar.get(key)?.u), x: true}).bitir();
 }
@@ -241,7 +247,7 @@ export function notSil(key) {
   new Yazi().koy(ozel('n_' + key), {d: '', u: an(durum.notlar.get(key)?.u), x: true}).bitir();
 }
 
-const ilacAlanlari = (k, a) => ({d: metin(a), u: an(k?.u), x: false});
+const ilacAlanlari = (k, a) => ({d: metin({...a, dose: M.dozMetni(a)}), u: an(k?.u), x: false});
 const adetAlanlari = (k, adet) => ({q: metin(adet), v: an(k?.v)});
 
 /** İlacı kaydeder; gruptaysa zamanlaması bütün gruba uygulanır. @param adet değişmediyse null */

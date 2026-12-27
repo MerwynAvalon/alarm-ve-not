@@ -1,21 +1,44 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
-import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, secim, cekmece, menu, haber} from './arayuz.js';
+import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, secim, cekmece, menu, haber, yaziSor} from './arayuz.js';
 import {gunSeridi, giris, saatGiris, gunGiris, siklikSecimi, resim, resimAlani, ilkBaslangic, ERTELEME} from './parca.js';
 
 export function alarmEkrani() {
   const simdi = Date.now(), d = B.durum;
   const liste = [...d.alarmlar.values()].sort((x, y) => M.saatler(x.a)[0] - M.saatler(y.a)[0]);
+  const kartlar = [], gorulen = new Set();
+  for (const k of liste) {
+    if (!k.a.group) kartlar.push(h('article.kart', satir(k, simdi)));
+    else if (!gorulen.has(k.a.group)) {
+      gorulen.add(k.a.group);
+      kartlar.push(grupKarti(k.a.group, liste.filter(x => x.a.group === k.a.group), simdi));
+    }
+  }
   return [h('header.baslik', h('h1', 'Alarmlar'), dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', !d.alarmHazir ? h('p.bos', 'Alarmların geliyor…')
       : !liste.length ? h('p.bos', 'Henüz alarm yok.\nBuradan kurduğun alarm telefonunda çalar, bilgisayarda bildirim çıkar.')
-        : h('div.izgara', liste.map(k => kart(k, simdi))))];
+        : h('div.izgara', kartlar))];
 }
 
-function kart(k, simdi) {
+/** Aynı addaki alarmlar tek kutuda durur, ama her biri kendi saatinde ayrı çalar. */
+function grupKarti(grup, uyeler, simdi) {
+  const acik = uyeler.some(k => k.a.enabled);
+  return h('article.kart', h('div.satir', h('div.esnek.kalin' + (acik ? '' : '.muted'), {style: 'font-size:1.125rem'}, grup),
+      anahtar(grup + ' grubunun bütün alarmları', acik, v => B.alarmlariDegistir(uyeler.filter(k => k.a.enabled !== v), a => ({...a, enabled: v, skipUntil: 0}))),
+      simgeDugme('more', grup + ' seçenekleri', e => menu(e.currentTarget, [
+        ['Adını değiştir', () => yaziSor('Grubun adı', '', grup, ad => {
+          if (!ad) return false;
+          if (ad !== grup) B.alarmlariDegistir(uyeler, a => ({...a, group: ad}));
+        })],
+        ['Grubu dağıt', () => { B.alarmlariDegistir(uyeler, a => ({...a, group: ''})); haber('Grup dağıtıldı. Alarmlar duruyor.'); }],
+      ]))),
+    uyeler.map(k => h('div.uye', satir(k, simdi))));
+}
+
+function satir(k, simdi) {
   const {key, a} = k, an = M.sonraki(a, simdi), atlandi = a.enabled && a.skipUntil > simdi;
   const c = B.durum.cevaplar.get(key), ertelendi = a.enabled && c && c.until > simdi;
-  return h('article.kart', {onclick: e => { if (!e.target.closest('button, input')) alarmDuzenle(k); }, style: 'cursor:pointer'},
+  return h('div', {onclick: e => { if (!e.target.closest('button, input')) alarmDuzenle(k); }, style: 'cursor:pointer'},
     h('div.satir', a.photo && h('span.hap', {style: 'width:3.25rem;height:3.25rem;background:none'}, resim(B.durum.ben.uid, 'notePhotos', a.photo, a.label || 'Alarm resmi')),
       h('div.zaman.esnek' + (a.enabled ? '' : '.kapali'), M.saatler(a).map(M.saat).join(' · ')),
       anahtar(`${M.saat(M.saatler(a)[0])} alarmı`, a.enabled, acik => B.alarmYaz(key, {...a, enabled: acik})),
@@ -26,6 +49,7 @@ function kart(k, simdi) {
             B.alarmYaz(key, {...a, skipUntil: an});
             haber(`${M.gunSaat(an, simdi)} alarmı çalmayacak.`, 'Geri al', () => B.alarmYaz(key, {...a, skipUntil: a.skipUntil || 0}));
           }]),
+        a.group && ['Gruptan çıkar', () => B.alarmlariDegistir([k], x => ({...x, group: ''}))],
         ['Kopyala', () => { B.alarmYaz(B.yeniKey(), {...a, skipUntil: 0}); haber('Alarm kopyalandı.'); }],
         ['Sil', () => sil(k), true],
       ]))),
@@ -53,6 +77,13 @@ export function alarmDuzenle(k) {
     cizGun();
   }))));
   const etiket = giris({value: a.label, placeholder: 'ör. çiçekleri sula'});
+  const grupYeri = h('div'), gruplar = new Set([...B.durum.alarmlar.values()].map(x => x.a.group).filter(Boolean));
+  const cizGrup = () => grupYeri.replaceChildren(h('select.gir', {'aria-label': 'Grup', onchange: e => {
+    if (e.target.value === '+') yaziSor('Yeni grup', 'ör. Hafta içi', '', g => { if (!g) return false; gruplar.add(g); a.group = g; cizGrup(); });
+    else a.group = e.target.value;
+    cizGrup();
+  }}, [['', 'Grupsuz'], ...[...gruplar].sort((x, y) => x.localeCompare(y, 'tr')).map(g => [g, g]), ['+', 'Yeni grup…']].map(([v, n]) => h('option', {value: v, selected: v === a.group}, n))));
+  cizGrup();
   const siklik = h('div', siklikSecimi(a, {tekSefer: true}));
   siklik.addEventListener('click', cizGun);
   const res = resimAlani({uid: B.durum.ben.uid, klasor: 'notePhotos', ad: a.photo, etiket: 'Alarm resmi', yoksa: () => simge('image'), degis: ad => { a.photo = ad; }});
@@ -71,7 +102,7 @@ export function alarmDuzenle(k) {
     k2.kapat();
   };
   const form = h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }, onpaste: res.yapistir}, saatler, h('div.bolum', 'Ne sıklıkla çalsın?'), siklik, gun,
-    alan('Etiket', etiket), h('div.bolum', 'Resim'), res, ek,
+    alan('Etiket', etiket), h('div.bolum', 'Hangi grupta?'), grupYeri, h('div.bolum', 'Resim'), res, ek,
     k && dugme('Alarmı sil', () => { k2.kapat(); sil(k); }, {tur: 'sil', style: 'margin-top:1rem'}), h('button', {type: 'submit', hidden: true}));
   k2 = cekmece(k ? 'Alarmı düzenle' : 'Yeni alarm', form, [dugme('Vazgeç', () => k2.kapat()), dugme('Kaydet', kaydet, {tur: 'ana'})]);
 }

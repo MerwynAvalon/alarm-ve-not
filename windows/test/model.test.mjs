@@ -88,6 +88,44 @@ test('geçmişten silinen doz', () => {
     assert.deepEqual(M.bildirimler({alarmlar: [], cevaplar: new Map(), ilaclar, dozlar}, simdi), []);
   }
 });
+test('saatlere göre miktar ve eski sürümlerin değişikliği', () => {
+  const a = ilac({unit: 0, food: 2, moreTimes: [1200]});
+  M.miktarKoy(a, 1200, 2);
+  a.dose = M.dozMetni(a);
+  assert.deepEqual([a.perDose, a.amounts, a.dose], [1.5, {480: 1, 1200: 2}, '08:00: 1 tablet, 20:00: 2 tablet, tok karnına']);
+  assert.equal(M.dozMetni(a, an('2026-12-27T20:00')), '2 tablet, tok karnına');
+  assert.equal(M.miktar(a, 360), 1); // Başka saat dilimi: en yakın saat.
+  assert.deepEqual(M.dozuOku(JSON.parse(JSON.stringify(a))), a);
+  const eski = o => { const b = M.dozuOku({...a, ...o}); return [b.unit, b.food, b.perDose, b.amounts, b.note, M.dozMetni(b)]; };
+  assert.deepEqual(eski({unit: undefined, food: undefined, note: undefined, amounts: undefined}), [-1, 0, 1.5, {}, a.dose, a.dose]);
+  assert.deepEqual(eski({dose: '3 tablet', perDose: 3}), [-1, 0, 3, {}, '3 tablet', '3 tablet']);
+  assert.equal(eski({perDose: 2})[0], -1);
+  for (const bozuk of [{unit: 99}, {food: -3}, {amounts: {480: 0, 1200: 2}}, {amounts: {x: 1}}]) assert.equal(eski(bozuk)[0], -1);
+  // Doz alınınca o saatin miktarı düşer; geri alınınca aynısı döner.
+  const doz = {key: 'k', at: an('2026-12-27T20:00'), status: 0, takenAt: 0, used: 0}, adet = {stock: 6.5, boxSize: 0, lastTaken: 0};
+  const s = M.isaretle(doz, a, adet, true, 1);
+  assert.deepEqual([s.doz.used, s.adet.stock], [2, 4.5]);
+  assert.equal(M.isaretle(s.doz, a, s.adet, false, 0).adet.stock, 6.5);
+  // 4,5: 1 + 2 + 1 = 4 yeter, sonraki 2 yetmez.
+  assert.equal(M.biterAn(a, s.adet, an('2026-12-27T21:00')), an('2026-12-29T20:00'));
+});
+test('saat değişince miktarlar taşınır', () => {
+  const a = ilac({unit: 0, moreTimes: [1200]});
+  M.miktarKoy(a, 1200, 2);
+  M.saatleriKoy(a, [1260, 1200]);
+  assert.deepEqual(a.amounts, {1200: 2, 1260: 1});
+  M.saatleriKoy(a, [540, 1320]);
+  assert.equal(M.dozMetni(a), '09:00: 2 tablet, 22:00: 1 tablet');
+  M.saatleriKoy(a, [540]);
+  assert.deepEqual([a.perDose, a.amounts], [2, {}]);
+});
+test('eski not seçeneklere çevrilir', () => {
+  const cevir = (note, perDose = 1, stock = -1) => { const a = ilac({unit: -1, note, perDose}); M.notuCevir(a, {stock}); return [a.unit, a.food, a.perDose, a.note]; };
+  assert.deepEqual(cevir('Yarım tablet, tok karnına'), [0, 2, 0.5, '']);
+  assert.deepEqual(cevir('3 damla'), [2, 0, 3, '']);
+  assert.deepEqual(cevir('3 damla', 1, 20), [-1, 0, 1, '3 damla']);
+  assert.deepEqual(cevir('bol suyla'), [-1, 0, 1, 'bol suyla']);
+});
 test('not listeleri', () => {
   assert.equal(M.listeYap('süt\nekmek', 0, 9, '☐').metin, '☐ süt\n☐ ekmek');
   assert.equal(M.listeYap('☐ süt\n☑ ekmek', 0, 13, '☐').metin, 'süt\nekmek');

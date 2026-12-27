@@ -65,7 +65,7 @@ async function ilacGoster({id, an, ilaclar}) {
   const tek = ilaclar.length === 1, resim = tek ? await resimAl('medicinePhotos', ilaclar[0].a.photo) : null;
   if (!duran.has(id)) return;
   gonder('bildirim', {id, baslik: M.baslik(ilaclar.map(i => i.a)),
-    metin: tek ? ilaclar[0].a.dose || 'İlaç vakti' : ilaclar.map(i => i.a.label + (i.a.dose ? ': ' + i.a.dose : '')).join('\n'),
+    metin: ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).join('\n') || 'İlaç vakti',
     alt: M.anSaati(an), kalici: true, tikla: 'ac/ilaclar', resim,
     dugmeler: [{yazi: tek ? 'Aldım' : 'Hepsini aldım', is: 'aldim/' + ilaclar.map(i => `${i.key}.${i.at}`).join('_')}]});
 }

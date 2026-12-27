@@ -103,7 +103,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByText('Çiçekleri sula').waitFor();
-  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.4', otomatik: true}));
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.5', otomatik: true}));
   await cek('alarmlar');
   adim('giriş ve alarmlar');
 
@@ -195,6 +195,18 @@ try {
   await bekle(async () => !(await oku(P + 'a_kapali')).x, 'geri alma');
   adim('alarm düzenleme, silme, geri alma');
 
+  // Alarm grubu: telefonda kurulan grup tek kutuda, tek düğmeyle açılıp kapanır.
+  for (const [k, saat] of [['g1', 6], ['g2', 9]]) await telefon(P + 'a_' + k, {d: alarm(saat, 0, {label: 'Uyan ' + saat, group: 'Hafta içi'}), u, x: false});
+  const grup = s.locator('article.kart', {hasText: 'Hafta içi'});
+  await grup.getByText('Uyan 9').waitFor();
+  await cek('alarm-grubu');
+  await grup.getByRole('checkbox', {name: 'Hafta içi grubunun bütün alarmları'}).click();
+  await bekle(async () => (await Promise.all(['g1', 'g2'].map(k => oku(P + 'a_' + k)))).every(o => JSON.parse(o.d).enabled === false), 'grubu kapatma');
+  await grup.getByRole('button', {name: 'Seçenekler', exact: true}).last().click();
+  await s.getByRole('menuitem', {name: 'Gruptan çıkar'}).click();
+  await bekle(async () => JSON.parse((await oku(P + 'a_g2')).d).group === '', 'gruptan çıkarma');
+  adim('alarm grupları');
+
   await s.getByRole('button', {name: 'Notlar'}).click();
   await s.getByText('Alışveriş').click();
   const n = s.getByLabel('Not', {exact: true});
@@ -236,6 +248,18 @@ try {
   await cek('ayarlar');
   await s.getByRole('button', {name: 'İlaçlar'}).click();
   await cek('ilaclar-karanlik');
+  // Saatlere göre miktar.
+  await s.getByRole('button', {name: 'Tansiyon ilacı seçenekleri'}).click();
+  await s.getByRole('menuitem', {name: 'Düzenle'}).click();
+  await s.getByLabel('2. saatte alınan miktar').fill('2,5');
+  await s.getByRole('button', {name: 'Tok karnına'}).click();
+  await s.getByRole('group', {name: 'Birim'}).evaluate(e => e.scrollIntoView({block: 'center'}));
+  await cek('miktar');
+  await s.getByLabel('2. saatte alınan miktar').evaluate(e => e.scrollIntoView({block: 'center'}));
+  await cek('miktar-saat');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  const tan = await bekle(async () => { const o = JSON.parse((await oku(I + 'm_tan')).d); return o.food === 2 && o; }, 'miktar kaydı');
+  assert.deepEqual([tan.unit, tan.note, tan.perDose, tan.amounts, tan.dose], [0, '', 1.75, {540: 1, 1260: 2.5}, '09:00: 1 tablet, 21:00: 2,5 tablet, tok karnına']);
   const gunler = s.getByRole('group', {name: 'Gün'}), gunKarti = s.locator('section.kart').filter({has: gunler});
   await gunler.getByRole('button', {name: 'Dün'}).click();
   await gunKarti.locator('.doz', {hasText: 'B12'}).getByText('Alındı').waitFor(); // Dünkü kayıt.

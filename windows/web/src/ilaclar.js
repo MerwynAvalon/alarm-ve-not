@@ -89,7 +89,7 @@ function cevapla(k, dozlar, alindi, an) {
 function kart(k, i, simdi) {
   const {key, a} = i, son = i.adet.lastTaken;
   return h('article.kart', h('div.satir', {style: 'gap:.75rem'}, hap(k.uid, a, 4),
-      h('div.esnek', h('div.kalin' + (a.enabled ? '' : '.muted'), {style: 'font-size:1.125rem'}, a.label), a.dose && h('div.muted', a.dose)),
+      h('div.esnek', h('div.kalin' + (a.enabled ? '' : '.muted'), {style: 'font-size:1.125rem'}, a.label), M.dozMetni(a) && h('div.muted', M.dozMetni(a))),
       !a.asNeeded && anahtar(a.label + ' hatırlatıcısı', a.enabled, v => B.ilacAcKapa(k, [i], v)), secenekler(k, i, simdi)),
     a.asNeeded ? [h('p.muted.kucuk', {style: 'margin:.75rem 0'}, son ? 'Son alınan: ' + M.gunSaat(son, simdi) : 'Gerektiğinde alınır, hatırlatılmaz.'),
       dugme('Şimdi aldım', () => simdiAldim(k, i), {tur: 'cizgi', ikon: 'check'})] : zaman(a, simdi, () => ac(key), acik.has(key)),
@@ -179,7 +179,7 @@ function grupKarti(k, grup, uyeler, simdi) {
       ]))),
     zaman(bas.a, simdi),
     uyeler.map(i => h('div.uye', h('div.satir', {style: 'gap:.75rem'}, hap(k.uid, i.a, 3.25),
-        h('div.esnek', h('div.kalin' + (i.a.enabled ? '' : '.muted'), i.a.label), i.a.dose && h('div.muted.kucuk', i.a.dose),
+        h('div.esnek', h('div.kalin' + (i.a.enabled ? '' : '.muted'), i.a.label), M.dozMetni(i.a) && h('div.muted.kucuk', M.dozMetni(i.a)),
           M.sonraki(i.a, simdi) === null && h('div.muted.kucuk', M.durum(i.a, simdi))),
         simgeDugme(acik.has(i.key) ? 'up' : 'down', i.a.label + ' ayrıntıları', () => ac(i.key)), secenekler(k, i, simdi)),
       kutuUyarisi(k, i, simdi), acik.has(i.key) && ayrinti(k, i, simdi))));
@@ -192,11 +192,12 @@ function ilacDuzenle(k, i, grup = '') {
   if (a.asNeeded) a.end = '';
   const adet = i ? {...i.adet} : M.yeniAdet();
   const stokMetni = adet.stock < 0 ? '' : M.sayi(adet.stock);
-  let stok = stokMetni, herSefer = M.sayi(a.perDose), kutu = adet.boxSize > 0 ? M.sayi(adet.boxSize) : '', gunSecildi = !!i, c, yeniGrup = null;
+  M.notuCevir(a, adet);
+  let stok = stokMetni, kutu = adet.boxSize > 0 ? M.sayi(adet.boxSize) : '', gunSecildi = !!i, c, form, yeniGrup = null;
   const gruplar = [...new Set([...k.ilaclar.values()].map(x => x.a.group).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'tr'));
-  const ad = giris({value: a.label, placeholder: 'ör. Parol 500 mg'}), doz = giris({value: a.dose, placeholder: 'ör. 1 tablet, tok karnına'});
+  const ad = giris({value: a.label, placeholder: 'ör. Parol 500 mg'}), not = giris({value: a.note, placeholder: 'ör. bol suyla', maxLength: 200});
 
-  const gorunus = h('div'), saatler = h('div'), gun = h('div'), bitis = h('div'), duzenli = h('div'), grupYeri = h('div');
+  const gorunus = h('div'), saatler = h('div'), gun = h('div'), bitis = h('div'), birim = h('div'), duzenli = h('div'), grupYeri = h('div');
   const res = resimAlani({uid: k.uid, klasor: 'medicinePhotos', ad: a.photo, etiket: 'İlaç resmi', yoksa: () => hap(k.uid, {...a, photo: ''}, 7),
     ara: () => ad.value.trim() || 'ilaç kutusu', degis: v => { a.photo = v; cizGorunus(); }});
   const cizGorunus = () => gorunus.replaceChildren(...(a.photo ? [] : [h('p.muted.kucuk', {style: 'margin:.75rem 0 .5rem'}, 'Resim yoksa şekliyle ve rengiyle tanınsın:'),
@@ -208,9 +209,23 @@ function ilacDuzenle(k, i, grup = '') {
     if (!gunSecildi) ilkBaslangic(a);
     gun.replaceChildren(alan('Başlangıç günü', gunGiris(a.start, v => { a.start = v; gunSecildi = true; })));
   };
+  /** @param dk yoksa her seferinde aynı miktar */
+  const miktarGiris = (dk, ad) => giris({value: M.sayi(M.miktar(a, dk)), inputMode: 'decimal', maxLength: 8, 'aria-label': ad, style: 'width:6rem;flex:none', onchange: e => {
+    const n = M.sayiOku(e.target.value);
+    if (n > 0) {
+      if (a.unit < 0) { a.unit = M.BIRIMLER.length - 1; cizBirim(); } // Eski kayıt: birimi bilinmiyor, "adet" denir.
+      M.miktarKoy(a, dk, n);
+    }
+    e.target.value = M.sayi(M.miktar(a, dk));
+  }});
+  const birimAdi = () => h('span.muted.birim', M.BIRIMLER[a.unit] || 'adet');
+  const cizBirim = () => {
+    birim.replaceChildren(secim(M.BIRIMLER.map((b, x) => [x, b]), a.unit, v => { a.unit = v; cizBirim(); }, 'Birim'));
+    for (const e of form?.querySelectorAll('.birim') || []) e.textContent = M.BIRIMLER[a.unit] || 'adet';
+  };
   const cizSaat = () => {
     const s = M.saatler(a), koy = yeni => { M.saatleriKoy(a, yeni); cizSaat(); cizGun(); };
-    saatler.replaceChildren(...s.map((dk, x) => h('div.satir', {style: 'margin-top:.5rem'}, h('div.esnek', saatGiris(dk, v => koy(s.with(x, v)), `${x + 1}. saat`)),
+    saatler.replaceChildren(...s.map((dk, x) => h('div.satir', {style: 'margin-top:.5rem'}, h('div.esnek', saatGiris(dk, v => koy(s.with(x, v)), `${x + 1}. saat`)), miktarGiris(dk, `${x + 1}. saatte alınan miktar`), birimAdi(),
       s.length > 1 && simgeDugme('close', M.saat(dk) + ' saatini kaldır', () => koy(s.filter((_, y) => y !== x))))),
       dugme('Saat ekle', () => { let dk = (s.at(-1) + 240) % 1440; while (s.includes(dk)) dk = (dk + 60) % 1440; koy([...s, dk]); }, {tur: 'cizgi', ikon: 'plus', style: 'margin-top:.5rem'}));
   };
@@ -240,29 +255,27 @@ function ilacDuzenle(k, i, grup = '') {
   const cizDuzenli = () => {
     if (a.asNeeded) {
       duzenli.replaceChildren(h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Hatırlatılmaz. Aldıkça "Şimdi aldım" düğmesine basarsın.'),
+        h('div.satir', {style: 'margin-top:.75rem'}, h('span.esnek', 'Her seferinde'), miktarGiris(undefined, 'Her seferinde alınan miktar'), birimAdi()),
         sayiGiris('İki doz arası en az kaç saat olsun?', a.minHours ? M.sayi(a.minHours) : '', v => { a.minHours = Math.max(0, Math.round(M.sayiOku(v))); }, 'Uyarma'));
       return;
     }
     cizSaat(); cizGun(); cizBitis(); cizGrup();
     const siklik = h('div', siklikSecimi(a));
-    duzenli.replaceChildren(h('div.bolum', 'Hangi grupta?'), grupYeri, h('div.bolum', 'Hangi saatlerde?'), saatler, h('div.bolum', 'Ne sıklıkla?'), siklik, gun,
+    duzenli.replaceChildren(h('div.bolum', 'Hangi grupta?'), grupYeri, h('div.bolum', 'Hangi saatlerde, ne kadar?'), saatler, h('div.bolum', 'Ne sıklıkla?'), siklik, gun,
       h('div.bolum', 'Ne kadar kullanacaksın?'), bitis, h('div.bolum', 'Telefonda nasıl hatırlatsın?'),
       secim([[false, 'Alarm'], [true, 'Bildirim']], a.notifyOnly, v => { a.notifyOnly = v; }, 'Telefonda nasıl hatırlatsın'),
       alan('Erteleme süresi', secim(ERTELEME, a.snoozeMinutes, v => { a.snoozeMinutes = v; })),
       acKapa('Aldım demezsem 15 dakikada bir tekrar hatırlat', a.nag, v => { a.nag = v; }),
       acKapa('Ses giderek yükselsin', a.rising, v => { a.rising = v; }), acKapa('Titreşim', a.vibrate, v => { a.vibrate = v; }));
   };
-  if (grup && !i) grubaKatil(grup);
-  cizGorunus();
-  cizDuzenli();
 
   const kaydet = () => {
     a.label = ad.value.trim();
-    a.dose = doz.value.trim();
+    a.note = not.value.trim();
     if (!a.label) return haber('İlacın adını yaz.'), ad.focus();
     a.enabled = true;
     a.skipUntil = 0;
-    a.perDose = M.sayiOku(herSefer) > 0 ? M.sayiOku(herSefer) : 1;
+    if (a.asNeeded) a.amounts = {};
     const an = a.asNeeded ? 0 : M.sonraki(a, Date.now());
     if (an === null) return haber('Bitiş gününe kadar çalacağı gün kalmadı. Bitiş gününü ileri al.');
     // Adet yazısına dokunulmadıysa kayıttaki sayı kalır: pencere açıkken doz alınmış olabilir.
@@ -272,12 +285,17 @@ function ilacDuzenle(k, i, grup = '') {
     haber(k !== B.durum.ben ? 'Kaydedildi. Onun telefonuna gönderiliyor.' : a.asNeeded ? 'Kaydedildi.' : 'Hatırlatıcı kuruldu: ' + M.kalan(Date.now(), an));
     c.kapat();
   };
-  const form = h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }, onpaste: res.yapistir}, alan('İlacın adı', ad), alan('Doz ya da not', doz), h('div', {style: 'margin-top:.75rem'}, res), gorunus,
-    h('div.bolum', 'Nasıl kullanıyorsun?'), secim([[false, 'Düzenli'], [true, 'Gerektiğinde']], a.asNeeded, v => { a.asNeeded = v; cizDuzenli(); }, 'Nasıl kullanıyorsun'), duzenli,
+  form = h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }, onpaste: res.yapistir}, alan('İlacın adı', ad), h('div.bolum', 'Birimi'), birim,
+    h('div', {style: 'margin-top:.5rem'}, secim([[0, 'Fark etmez'], [1, 'Aç karnına'], [2, 'Tok karnına']], a.food, v => { a.food = v; }, 'Aç ya da tok')), alan('Not', not), h('div', {style: 'margin-top:.75rem'}, res), gorunus,
+    h('div.bolum', 'Nasıl kullanıyorsun?'), secim([[false, 'Düzenli'], [true, 'Gerektiğinde']], a.asNeeded, v => { a.asNeeded = v; if (v) M.miktarKoy(a, undefined, M.miktar({...a, asNeeded: false}, M.saatler(a)[0])); cizDuzenli(); }, 'Nasıl kullanıyorsun'), duzenli,
     h('div.bolum', 'Kutuda kaç tane kaldı?'), h('div.satir', {style: 'gap:.75rem;align-items:flex-end'}, h('div.esnek', sayiGiris('Kalan adet', stok, v => { stok = v; }, 'Sayılmıyor')),
-      h('div.esnek', sayiGiris('Her seferinde', herSefer, v => { herSefer = v; }, '1')), h('div.esnek', sayiGiris('Yeni kutudaki', kutu, v => { kutu = v; }, 'ör. 30'))),
+      h('div.esnek', sayiGiris('Yeni kutudaki', kutu, v => { kutu = v; }, 'ör. 30'))),
     alan('Bitmesine kaç gün kala haber versin?', h('select.gir', {onchange: e => { a.warnDays = Number(e.target.value); }}, Array.from({length: 30}, (_, x) => h('option', {value: x + 1, selected: a.warnDays === x + 1}, `${x + 1} gün`)))),
     i && dugme('İlacı sil', () => { c.kapat(); sil(k, i); }, {tur: 'sil', style: 'margin-top:1rem'}), h('button', {type: 'submit', hidden: true}));
+  cizBirim();
+  cizGorunus();
+  if (grup && !i) grubaKatil(grup);
+  else cizDuzenli();
   c = cekmece(i ? 'İlacı düzenle' : 'Yeni ilaç', form, [dugme('Vazgeç', () => c.kapat()), dugme('Kaydet', kaydet, {tur: 'ana'})]);
 }
 
@@ -320,7 +338,7 @@ function gecmis(k) {
 
 /** İlaçları yalnızca görsel olarak gösterir, örneğin doktora. */
 function goster(k) {
-  const kutu = i => h('div.kart', {style: 'background:var(--bg);text-align:left'}, hap(k.uid, i.a, 8), h('div.kalin', {style: 'margin-top:.625rem;font-size:1.125rem'}, i.a.label), i.a.dose && h('div.muted', i.a.dose),
+  const kutu = i => h('div.kart', {style: 'background:var(--bg);text-align:left'}, hap(k.uid, i.a, 8), h('div.kalin', {style: 'margin-top:.625rem;font-size:1.125rem'}, i.a.label), M.dozMetni(i.a) && h('div.muted', M.dozMetni(i.a)),
     !i.a.asNeeded && h('div.kalin', M.saatler(i.a).map(M.saat).join('  ·  ')), h('div.muted.kucuk', M.siklik(i.a)));
   const hepsi = [...k.ilaclar.values()], simdi = Date.now(), suan = i => i.a.asNeeded || i.a.enabled && M.sonraki(i.a, simdi) !== null;
   const bolum = l => h('div.izgara', {style: 'grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));width:min(60rem,86vw)'}, l.map(kutu));

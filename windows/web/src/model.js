@@ -37,7 +37,7 @@ export function yeniAlarm(ilac, simdi = Date.now()) {
     group: '', nag: true, perDose: 1, warnDays: 5, shape: 0, tint: 0, voice: '',
     days: 0, skipUntil: 0, snoozeMinutes: 10, rising: true, asNeeded: false, minHours: 0,
   };
-  return ilac ? ortak : {...ortak, once: false};
+  return ilac ? {...ortak, unit: 0, food: 0, amounts: {}, note: ''} : {...ortak, once: false};
 }
 
 export const yeniAdet = () => ({stock: -1, boxSize: 0, lastTaken: 0});
@@ -52,6 +52,78 @@ export function saatleriKoy(a, dakikalar) {
   a.hour = Math.floor(s[0] / 60);
   a.minute = s[0] % 60;
   a.moreTimes = s.slice(1);
+  miktarlariTasi(a);
+}
+
+// İlacın miktarı (Alarm.java: dose, readDose, setAmounts). "amounts" yalnızca saatlere göre değişiyorsa doludur.
+
+export const BIRIMLER = ['tablet', 'kapsül', 'damla', 'ml', 'ölçek', 'adet'];
+export const KARNINA = ['', 'aç karnına', 'tok karnına'];
+const dolu = o => Object.keys(o || {}).length > 0;
+
+/** Başka saat diliminde saat birebir bulunmaz: günün en yakın saatininki. */
+function enYakin(miktarlar, dakika) {
+  let en = Infinity, n = 0;
+  for (const [dk, m] of Object.entries(miktarlar)) {
+    const uzak = Math.abs(dk - dakika), fark = Math.min(uzak, 1440 - uzak);
+    if (fark < en) [en, n] = [fark, m];
+  }
+  return n;
+}
+/** Günün o dakikasında alınan miktar; dakika yoksa (saatsiz ilaç) her seferki. */
+export const miktar = (a, dakika) => a.asNeeded || dakika === undefined || !dolu(a.amounts) ? a.perDose : enYakin(a.amounts, dakika);
+const miktarAn = (a, an) => {
+  const t = new Date(an);
+  return miktar(a, t.getHours() * 60 + t.getMinutes());
+};
+/** @param hepsi [[dakika, miktar], …] */
+function miktarlariKoy(a, hepsi) {
+  const ayni = hepsi.every(([, n]) => n === hepsi[0][1]);
+  a.perDose = ayni ? hepsi[0][1] : hepsi.reduce((t, [, n]) => t + n, 0) / hepsi.length;
+  a.amounts = ayni ? {} : Object.fromEntries(hepsi);
+}
+/** @param dakika yoksa bütün saatler */
+export function miktarKoy(a, dakika, n) {
+  miktarlariKoy(a, saatler(a).map(dk => [dk, dakika === undefined || dk === dakika ? n : miktar(a, dk)]));
+}
+/** Saatler değişince: duran saat kendi miktarını korur, kalanlar sırayla eşleşir. */
+function miktarlariTasi(a) {
+  if (!dolu(a.amounts)) return;
+  const eski = a.amounts, s = saatler(a), acik = s.filter(dk => !(dk in eski)), kalan = Object.keys(eski).filter(dk => !s.includes(Number(dk))).map(dk => eski[dk]);
+  miktarlariKoy(a, s.map(dk => [dk, dk in eski ? eski[dk] : kalan.length === acik.length ? kalan[acik.indexOf(dk)] : enYakin(eski, dk)]));
+}
+
+const miktarMetni = (a, n) => `${sayi(n)} ${BIRIMLER[a.unit]}`;
+/** "08:00: 1 tablet, 20:00: 2 tablet, tok karnına" gibi. @param an verilirse yalnızca o dozda alınacak olan */
+export function dozMetni(a, an) {
+  const m = !(a.unit >= 0) ? '' : an !== undefined ? miktarMetni(a, miktarAn(a, an)) : a.asNeeded || !dolu(a.amounts) ? miktarMetni(a, a.perDose)
+    : saatler(a).map(dk => `${saat(dk)}: ${miktarMetni(a, miktar(a, dk))}`).join(', ');
+  return [m, KARNINA[a.food] || '', a.note || ''].filter(Boolean).join(', ');
+}
+/** Buluttan gelen ilacı okur. Kayıt 2.2 ya da öncesinde değiştirildiyse oradaki dose ve perDose geçerlidir, yeni alanlar bırakılır. */
+export function dozuOku(o) {
+  const a = {...o, unit: o.unit ?? -1, food: o.food ?? 0, amounts: {}, note: o.note || ''}, gelen = o.amounts || {}, s = saatler(a);
+  let gecerli = typeof o.note === 'string' && (a.unit === -1 || a.unit in BIRIMLER) && a.food in KARNINA;
+  if (gecerli && dolu(gelen)) {
+    gecerli = Object.keys(gelen).length === s.length && s.every(dk => gelen[dk] > 0);
+    if (gecerli) miktarlariKoy(a, s.map(dk => [dk, gelen[dk]]));
+  }
+  return gecerli && dozMetni(a) === (o.dose || '') && Math.abs(a.perDose - o.perDose) <= 0.01 ? a
+    : {...a, unit: -1, food: 0, amounts: {}, note: o.dose || '', perDose: o.perDose};
+}
+const YAZILAN = /^(?:(\d{1,3}(?:[.,]\d{1,2})?|yarım) (tablet|kapsül|damla|ml|ölçek|adet))?(?:,? ?(aç|tok) karnına)?$/;
+/** Elle yazılmış not baştan sona "1 tablet, tok karnına" biçimindeyse seçeneklere çevirir; belirsizse dokunmaz. */
+export function notuCevir(a, adet) {
+  const b = a.unit < 0 && a.note && YAZILAN.exec(a.note.trim().toLocaleLowerCase('tr'));
+  if (!b) return;
+  if (b[1]) {
+    const n = b[1] === 'yarım' ? 0.5 : sayiOku(b[1]);
+    if (!(n > 0) || adet.stock >= 0 && Math.abs(n - a.perDose) > 0.01) return; // Kutudan başka sayıda düşülüyormuş.
+    a.perDose = n;
+    a.unit = BIRIMLER.indexOf(b[2]);
+  }
+  if (b[3]) a.food = b[3] === 'aç' ? 1 : 2;
+  a.note = '';
 }
 
 const sonGun = a => a.once ? gunNo(a.start) : a.end ? gunNo(a.end) : Infinity;
@@ -111,26 +183,33 @@ export function planli(a, sonra, kadar) {
 /** Kutudakinin yetmeyeceği ilk dozun anı; sayılmıyorsa ya da bitişe kadar yetiyorsa null. */
 export function biterAn(a, adet, simdi) {
   if (adet.stock < 0 || a.asNeeded) return null;
-  const kalan = Math.floor(adet.stock / a.perDose + 1e-9);
-  let t = sonraki(a, simdi);
-  for (let i = 0; i < Math.min(kalan, 2000) && t !== null; i++) t = duzenliSonraki(a, t);
+  let t = sonraki(a, simdi), kalan = adet.stock;
+  for (let i = 0; i < 2000 && t !== null; i++) {
+    kalan -= miktarAn(a, t);
+    if (kalan < -1e-9) break;
+    t = duzenliSonraki(a, t);
+  }
   return t;
 }
 
-const yetmez = (a, adet) => adet.stock < a.perDose - 1e-9;
+/** Sıradaki doza yetmiyor mu? */
+function yetmez(a, adet, simdi) {
+  const t = a.asNeeded ? null : sonraki(a, simdi);
+  return adet.stock < (t === null ? a.perDose : miktarAn(a, t)) - 1e-9;
+}
 
 export function bitiyorMu(a, adet, simdi) {
   if (adet.stock < 0) return false;
-  if (a.asNeeded) return yetmez(a, adet);
+  if (a.asNeeded) return yetmez(a, adet, simdi);
   const an = biterAn(a, adet, simdi);
   if (an === null) return false;
-  return yetmez(a, adet) || gununNo(an) - gununNo(simdi) <= a.warnDays;
+  return yetmez(a, adet, simdi) || gununNo(an) - gununNo(simdi) <= a.warnDays;
 }
 
 export function kutuMetni(a, adet, simdi) {
   if (adet.stock < 0) return '';
   const an = biterAn(a, adet, simdi);
-  if (yetmez(a, adet) && (an !== null || a.asNeeded)) {
+  if (yetmez(a, adet, simdi) && (an !== null || a.asNeeded)) {
     return adet.stock > 0 ? `Bir doza yetmiyor, ${sayi(adet.stock)} adet kaldı` : 'Kutu bitti';
   }
   const s = `${sayi(adet.stock)} adet kaldı`;
@@ -145,7 +224,7 @@ export function isaretle(doz, a, adet, alindi, alindigiAn) {
   if (alindi && doz.status !== ALINDI) {
     d.used = 0;
     if (a && n.stock >= 0) {
-      d.used = Math.min(n.stock, a.perDose);
+      d.used = Math.min(n.stock, miktarAn(a, doz.at));
       n.stock -= d.used;
     }
   } else if (!alindi && doz.status === ALINDI) {
@@ -160,6 +239,7 @@ const ORTAK = ['hour', 'minute', 'moreTimes', 'everyDays', 'start', 'days', 'not
 export function zamaniKopyala(a, kaynak) {
   const y = {...a};
   for (const k of ORTAK) if (kaynak[k] !== undefined) y[k] = Array.isArray(kaynak[k]) ? [...kaynak[k]] : kaynak[k];
+  miktarlariTasi(y);
   return y;
 }
 
