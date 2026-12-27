@@ -75,3 +75,4 @@ Start-Sleep 8
 "Kalan:"; Get-ChildItem (Split-Path $prog), "$env:LOCALAPPDATA\Dosely" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 8 | ForEach-Object FullName; Get-Process Dosely, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Id)" }
 Cek 'kaldirildi'
 Bak 'kaldirma' (-not (Test-Path (Split-Path $prog)) -and -not (Test-Path "$env:LOCALAPPDATA\Dosely") -and -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk"))
+
