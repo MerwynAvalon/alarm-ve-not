@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "2.2",
-  "notes": "İlaç geçmişini silme: tek kayıt, bir ilacın geçmişi ya da hepsi.\nSilinen ilacın dozları Bugün kartından da kalkar, geçmişi durur.\nMenüler artık simgeli.\nWidget eklerken örnekleri görüp seçme.",
-  "apk": "Dosely-2.2.apk",
-  "sha256": "df42bf96bca949ddcb65ac07aa2003e7ddbe57e9590c4dd874a3b6581dac0f96"
+  "versionCode": 15,
+  "versionName": "2.3",
+  "notes": "Kutunun karekodunu çekince ilacın adı ve kutudaki adet dolar. Her saat için kaç tablet alınacağı, aç ya da tok karnına seçilir. Alarm, ilaç ve notlara basılı tutunca toplu silme, gruplama, açma ve kapatma.",
+  "apk": "Dosely-2.3.apk",
+  "sha256": "23de52ab4de9d3092b7c3f566522a9ab7ce1b6bc781dcd3f7037ff370ac52db7"
 }
