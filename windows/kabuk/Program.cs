@@ -40,8 +40,7 @@ namespace Dosely
                     AllowSetForegroundWindow(-1);
                     if (!Ilet(istek)) return 1;
                     // Kurulum dosyaları değiştirebilsin diye kapanması beklenir.
-                    if (istek == "--kapat") try { if (tek.WaitOne(15000)) tek.ReleaseMutex(); else return 1; } catch (AbandonedMutexException) { tek.ReleaseMutex(); }
-                    return 0;
+                    return istek != "--kapat" || KapanmayiBekle() ? 0 : 1;
                 }
                 try
                 {
@@ -56,6 +55,19 @@ namespace Dosely
                 finally { tek.ReleaseMutex(); }
                 return 0;
             }
+        }
+
+        /// <summary>Kilit bırakıldıktan sonra da program dosyaları kısa süre kullanımdadır: sürecin bitmesi beklenir.</summary>
+        static bool KapanmayiBekle()
+        {
+            var ben = Process.GetCurrentProcess();
+            foreach (var p in Process.GetProcessesByName(ben.ProcessName))
+            {
+                if (p.Id == ben.Id || p.SessionId != ben.SessionId) continue;
+                try { if (!p.WaitForExit(15000)) return false; }
+                catch (System.ComponentModel.Win32Exception) { } // Başka kullanıcının kopyası.
+            }
+            return true;
         }
 
         static bool Ilet(string istek)

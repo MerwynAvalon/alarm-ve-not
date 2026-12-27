@@ -33,9 +33,13 @@ Start-Sleep 4
 $d = Get-Process Dosely -ErrorAction SilentlyContinue
 Bak 'ikinci acilis pencereyi gosterir, tek kopya kalir' ($d.Count -eq 1 -and $d.MainWindowHandle -ne 0)
 Cek 'pencere'
-# Calisirken uzerine kurma (guncelleme)
-$p = Start-Process $kurulum '--sessiz' -PassThru -Wait
-Bak 'calisirken guncelleme' ($p.ExitCode -eq 0 -and -not (Get-Process Dosely -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:LOCALAPPDATA\Programs\Dosely.eski"))
+# Calisirken uzerine kurma (guncelleme); zamanlamaya bagli oldugu icin bes kez
+foreach ($i in 1..5) {
+  Start-Process $prog $(if ($i % 2) { '--arka' } else { 'ac' }); Start-Sleep 4
+  $p = Start-Process $kurulum '--sessiz' -PassThru -Wait
+  $kalan = @(Get-Process Dosely -ErrorAction SilentlyContinue).Count; $eski = Test-Path "$env:LOCALAPPDATA\Programs\Dosely.eski"
+  Bak "calisirken guncelleme $i (kod $($p.ExitCode), surec $kalan, eski $eski)" ($p.ExitCode -eq 0 -and $kalan -eq 0 -and -not $eski)
+}
 # Dugmeyle kapaliyken acilis
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5

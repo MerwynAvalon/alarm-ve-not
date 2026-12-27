@@ -80,7 +80,7 @@ namespace Dosely
             if (Directory.Exists(Yerler.Uygulama)) Tekrarla(() => Directory.Move(Yerler.Uygulama, eski));
             try { Tekrarla(() => Directory.Move(yeni, Yerler.Uygulama)); }
             catch (Exception) when (Directory.Exists(eski)) { Directory.Move(eski, Yerler.Uygulama); throw; }
-            try { Sil(eski); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } // Bir dahaki kurulumda silinir.
+            try { Tekrarla(() => Sil(eski), 6); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } // Bir dahaki kurulumda silinir.
 
             KisayolYaz(Yerler.Kisayol);
             if (ilk) KisayolYaz(Yerler.MasaustuKisayolu);
@@ -94,12 +94,12 @@ namespace Dosely
         }
 
         /// <summary>Virüs tarayıcı yeni dosyaları kısa süre tutabilir.</summary>
-        static void Tekrarla(Action is_)
+        static void Tekrarla(Action is_, int kez = 20)
         {
             for (int i = 0; ; i++)
             {
                 try { is_(); return; }
-                catch (Exception e) when (i < 20 && (e is IOException || e is UnauthorizedAccessException)) { Thread.Sleep(500); }
+                catch (Exception e) when (i < kez && (e is IOException || e is UnauthorizedAccessException)) { Thread.Sleep(500); }
             }
         }
 
