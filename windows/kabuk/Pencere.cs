@@ -190,6 +190,7 @@ namespace Dosely
                     if (Yazi(m, "adres").StartsWith("https://", StringComparison.Ordinal)) Ac(Yazi(m, "adres"));
                     break;
                 case "otomatik": Yerler.Otomatik = m.TryGetValue("acik", out object a) && a is true; break;
+                case "masaustu": Yolla(new { @is = "masaustu", oldu = MasaustuSimgesi() }); break;
                 case "google":
                     try { Ac(Giris.Baslat(Path.Combine(Application.StartupPath, "web"), t => BeginInvoke(new Action(() => GoogleGeldi(t))))); }
                     catch (Exception e) { MessageBox.Show(this, "Giriş sayfası açılamadı.\n\n" + e.Message, "Dosely"); }
@@ -197,6 +198,13 @@ namespace Dosely
                 case "guncellemeBak": sonBakis = DateTime.UtcNow; guncelleme.Bak(true); break;
                 case "guncelle": guncelleme.Kur(Cik); break;
             }
+        }
+
+        /// <summary>Başlat menüsündeki kısayolu kopyalar: uygulama kimliği de onunla gelir.</summary>
+        static bool MasaustuSimgesi()
+        {
+            try { File.Copy(Yerler.Kisayol, Yerler.MasaustuKisayolu, true); return true; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; }
         }
 
         void GoogleGeldi(string metin)

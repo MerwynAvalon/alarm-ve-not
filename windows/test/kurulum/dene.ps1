@@ -44,7 +44,7 @@ foreach ($i in 1..5) {
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5
 Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
-Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.0')
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.1')
 $k = Start-Process $prog '--kaldir' -PassThru
 Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell

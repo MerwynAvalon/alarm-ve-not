@@ -223,6 +223,10 @@ try {
   await cek('hesap');
   await s.getByRole('button', {name: 'Ayarlar'}).click();
   await s.getByRole('button', {name: 'Karanlık'}).click();
+  await s.getByRole('button', {name: 'Masaüstü simgesi oluştur'}).click();
+  assert.equal((await kabuk('masaustu')).length, 1);
+  await s.evaluate(() => kabuktan({is: 'masaustu', oldu: true}));
+  await s.getByText('Dosely simgesi masaüstünde.').waitFor();
   await cek('ayarlar');
   await s.getByRole('button', {name: 'İlaçlar'}).click();
   await cek('ilaclar-karanlik');

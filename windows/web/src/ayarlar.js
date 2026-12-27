@@ -36,6 +36,7 @@ dinle('bilgi', m => {
   bildirimAcik = m.bildirimAcik !== false;
   cizer();
 });
+dinle('masaustu', m => haber(m.oldu ? 'Dosely simgesi masaüstünde.' : 'Simge oluşturulamadı. Dosely\'yi yeniden kurunca masaüstüne gelir.'));
 dinle('guncelleme', m => {
   surum.yeni = m.yeni || null;
   surum.durum = m.durum || '';
@@ -53,6 +54,8 @@ export function ayarEkrani() {
     !bildirimAcik && h('div.uyari', 'Windows, Dosely bildirimlerini kapatmış. Hatırlatmalar görünmez.', h('div', dugme('Windows ayarını aç', () => gonder('bildirimAyari'), {tur: 'cizgi'}))),
     acKapa('Bilgisayar açılınca Dosely de başlasın', otomatik, v => { otomatik = v; gonder('otomatik', {acik: v}); }),
     dugme('Deneme bildirimi göster', () => { denemeBildirimi(); haber('Bildirim çıkmadıysa Windows Ayarlar > Sistem > Bildirimler bölümünde Dosely açık mı bak.'); }, {className: 'dugme genis'}),
+    h('h2.bolum', 'Kısayol'),
+    dugme('Masaüstü simgesi oluştur', () => gonder('masaustu'), {className: 'dugme genis', ikon: 'plus'}),
     h('h2.bolum', 'Sürüm'),
     h('div.kart', h('div.satir', h('div.esnek', h('div.kalin', 'Dosely ' + surum.bu), h('div.muted.kucuk', surum.durum || (surum.yeni ? 'Yeni sürüm var: ' + surum.yeni.ad : ''))),
       surum.yeni ? dugme('Güncelle', () => gonder('guncelle'), {tur: 'ana'}) : dugme('Güncelleme var mı?', () => gonder('guncellemeBak'), {tur: 'duz'})),

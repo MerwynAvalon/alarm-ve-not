@@ -1,6 +1,7 @@
 // Çalışan uygulamaya WebView2'nin hata ayıklama kapısından bağlanır.
 import {chromium} from 'playwright-core';
 import {execSync} from 'node:child_process';
+import {existsSync, rmSync} from 'node:fs';
 const bak = (ad, k, ek = '') => console.log((k ? 'GECTI  ' : 'KALDI  ') + ad, k ? '' : ek);
 const uyu = ms => new Promise(r => setTimeout(r, ms));
 let t;
@@ -37,6 +38,12 @@ await s.getByLabel('E-posta adresin').fill('yok@ornek.invalid');
 await s.getByLabel('Parola').fill('yanlis1');
 await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
 bak('sunucuya ulasiyor', await s.getByText('E-posta ya da parola yanlış.').waitFor({timeout: 15000}).then(() => true, () => false), await s.locator('#haber').innerText());
+
+const masaustu = execSync('powershell -NoProfile -Command "[Environment]::GetFolderPath(\'DesktopDirectory\')"').toString().trim() + '\\Dosely.lnk';
+rmSync(masaustu, {force: true});
+await yolla({is: 'masaustu'});
+await uyu(1500);
+bak('masaustu simgesi', existsSync(masaustu) && await s.evaluate(() => gelenler.some(m => m.is === 'masaustu' && m.oldu)));
 
 await yolla({is: 'google'});
 await uyu(5000);
