@@ -13,7 +13,11 @@ namespace Dosely
     /// <summary>Yeni sürümü Android uygulamasıyla aynı depodan bulur ve kurar.</summary>
     sealed class Guncelleme
     {
+#if DENEME // Yayınlamadan önce test/kurulum içindeki dosyalarla denenir.
+        const string Depo = "https://raw.githubusercontent.com/MerwynAvalon/alarm-ve-not/claude/project-thread-xsvl4d/windows/indir/";
+#else
         const string Depo = "https://raw.githubusercontent.com/MerwynAvalon/alarm-ve-not/main/";
+#endif
         static readonly HttpClient ag = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         public Action<object> Yolla = _ => { };
         string ad = "", notlar = "", dosya = "", ozet = "";

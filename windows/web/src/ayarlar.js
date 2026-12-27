@@ -1,4 +1,5 @@
-import {h, simge, dugme, acKapa, haber} from './arayuz.js';
+import {h, simge, dugme, acKapa, haber, pencere} from './arayuz.js';
+import {karekod, INDIR} from './karekod.js';
 import {gonder, dinle} from './kabuk.js';
 import {denemeBildirimi} from './bildirim.js';
 
@@ -43,6 +44,14 @@ dinle('guncelleme', m => {
   cizer();
 });
 
+function telefonaIndir() {
+  const kod = h('div.karekod');
+  kod.innerHTML = karekod(INDIR);
+  pencere('Telefon uygulamasını indir', h('div', {style: 'text-align:center'}, h('p', 'Android telefonunun kamerasını karekoda tut, çıkan bağlantıya dokun.'), kod,
+    h('p.muted.kucuk', 'Karekod okunmazsa telefonun tarayıcısına bu adresi yaz:'), h('p.kalin.kucuk', {style: 'user-select:text;overflow-wrap:anywhere'}, INDIR.replace('https://', ''))),
+  [['Bağlantıyı kopyala', () => { navigator.clipboard.writeText(INDIR).then(() => haber('Bağlantı kopyalandı.'), () => haber('Kopyalanamadı.')); return false; }], ['Kapat', null, 'ana']]);
+}
+
 export function ayarEkrani() {
   const tema = localStorage.getItem('tema') || '';
   return [h('header.baslik', h('h1', 'Ayarlar')), h('div.govde', h('div.dar',
@@ -54,6 +63,8 @@ export function ayarEkrani() {
     !bildirimAcik && h('div.uyari', 'Windows, Dosely bildirimlerini kapatmış. Hatırlatmalar görünmez.', h('div', dugme('Windows ayarını aç', () => gonder('bildirimAyari'), {tur: 'cizgi'}))),
     acKapa('Bilgisayar açılınca Dosely de başlasın', otomatik, v => { otomatik = v; gonder('otomatik', {acik: v}); }),
     dugme('Deneme bildirimi göster', () => { denemeBildirimi(); haber('Bildirim çıkmadıysa Windows Ayarlar > Sistem > Bildirimler bölümünde Dosely açık mı bak.'); }, {className: 'dugme genis'}),
+    h('h2.bolum', 'Telefon'),
+    dugme('Telefon uygulamasını indir', telefonaIndir, {className: 'dugme genis', ikon: 'download'}),
     h('h2.bolum', 'Kısayol'),
     dugme('Masaüstü simgesi oluştur', () => gonder('masaustu'), {className: 'dugme genis', ikon: 'plus'}),
     h('h2.bolum', 'Sürüm'),

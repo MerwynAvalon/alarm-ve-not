@@ -39,6 +39,8 @@ async function bekle(is, ne) {
   throw new Error('Olmadı: ' + ne);
 }
 
+// Çalma anı içinde bulunulan dakikadır; dakika bitmeden denensin diye gerekirse yenisi beklenir.
+if (Date.now() % 60_000 > 25_000) await new Promise(r => setTimeout(r, 60_500 - Date.now() % 60_000));
 const simdi = Date.now(), G = 864e5, dk = 60_000;
 const gun = n => { const t = new Date(simdi + n * G); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const suan = new Date(simdi), alarm = (hour, minute, o) => JSON.stringify({hour, minute, everyDays: 2, start: gun(0), label: '', vibrate: true, enabled: true, medicine: false, moreTimes: [], dose: '', photo: '',
@@ -78,7 +80,7 @@ const tarayici = await chromium.launch();
 const c = await tarayici.newContext({bypassCSP: true, viewport: {width: 1180, height: 760}, deviceScaleFactor: resim ? 2 : 1, locale: 'tr-TR'});
 const s = await c.newPage(), hatalar = [];
 s.on('pageerror', e => hatalar.push(e.stack));
-s.on('console', m => { if (m.type() === 'error' && !/400|404|INTERNET_DISCONNECTED/.test(m.text())) hatalar.push(m.text()); });
+s.on('console', m => { if (m.type() === 'error' && !/400|404|INTERNET_DISCONNECTED|ERR_FAILED/.test(m.text())) hatalar.push(m.text()); });
 await s.addInitScript(() => {
   globalThis.DOSELY_DENEME = true;
   globalThis.kabuk = [];
@@ -101,7 +103,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByText('Çiçekleri sula').waitFor();
-  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.0', otomatik: true}));
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.1', otomatik: true}));
   await cek('alarmlar');
   adim('giriş ve alarmlar');
 
@@ -223,6 +225,10 @@ try {
   await cek('hesap');
   await s.getByRole('button', {name: 'Ayarlar'}).click();
   await s.getByRole('button', {name: 'Karanlık'}).click();
+  await s.getByRole('button', {name: 'Telefon uygulamasını indir'}).click();
+  await s.locator('.karekod svg').screenshot({path: '/tmp/karekod.png'});
+  await cek('telefon');
+  await s.getByRole('button', {name: 'Kapat', exact: true}).click();
   await s.getByRole('button', {name: 'Masaüstü simgesi oluştur'}).click();
   assert.equal((await kabuk('masaustu')).length, 1);
   await s.evaluate(() => kabuktan({is: 'masaustu', oldu: true}));
@@ -237,6 +243,54 @@ try {
   await s.getByRole('button', {name: 'Çıkış yap'}).last().click();
   await s.getByLabel('E-posta adresin').waitFor();
   adim('paylaşım, ayarlar, çıkış');
+
+  // Hesap silme. 300'den çok belge de bitene kadar silinir, yakının kayıtlarına dokunulmaz.
+  await Promise.all(Array.from({length: 320}, (_, i) => telefon(`${I}d_eski_${i + 1}`, {d: '{}', u})));
+  await telefon(`users/${ben}/notePhotos/1_a.jpg`, {b: 'x'});
+  await telefon(`users/${ben}/medicinePhotos/1_b.jpg`, {b: 'x'});
+  await s.getByLabel('E-posta adresin').fill('ben@ornek.com');
+  await s.getByLabel('Parola').fill('parola1');
+  await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
+  await s.getByRole('button', {name: 'Hesap'}).click();
+  const eskit = async yol => {
+    const y = await yol.fetch(), o = await y.json(), [a, b, i] = o.id_token.split('.');
+    const k = JSON.parse(Buffer.from(b, 'base64url'));
+    k.auth_time -= 600;
+    o.id_token = o.access_token = [a, Buffer.from(JSON.stringify(k)).toString('base64url'), i].join('.');
+    await yol.fulfill({response: y, json: o});
+  };
+  await s.route('**/securetoken.googleapis.com/**', eskit);
+  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  await s.getByRole('dialog', {name: 'Önce yeniden giriş yap'}).waitFor();
+  await cek('hesap-yeniden-gir');
+  await s.getByRole('button', {name: 'Vazgeç'}).click();
+  await s.unroute('**/securetoken.googleapis.com/**', eskit);
+  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  const onay = s.getByRole('dialog', {name: 'Hesap silinsin mi?'});
+  await onay.waitFor();
+  await cek('hesap-sil');
+  await onay.getByRole('button', {name: 'Vazgeç'}).click();
+  assert.ok(await oku(`users/${ben}`), 'vazgeçince silinmez');
+  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  // Sunucuya ulaşılamazsa hesap durur ve yeniden denenebilir.
+  await s.route('**/*:commit', y => y.abort());
+  await onay.getByRole('button', {name: 'Hesabı sil'}).click();
+  await s.getByText('Hesap silinemedi.').waitFor();
+  await s.unroute('**/*:commit');
+  await s.getByRole('button', {name: 'Hesap'}).click();
+  await s.getByRole('button', {name: 'Hesabı sil'}).click();
+  await onay.getByRole('button', {name: 'Hesabı sil'}).click();
+  await s.getByText('Hesabın ve buluttaki kayıtların silindi.').waitFor();
+  await s.getByLabel('E-posta adresin').waitFor();
+  await s.waitForTimeout(1500); // Silinen profil geri yazılmamalı.
+  for (const k of ['private', 'notePhotos', 'medicines', 'medicinePhotos']) {
+    assert.deepEqual(await (await fetch(`${FS}/users/${ben}/${k}?pageSize=5`, {headers: sahip})).json(), {}, k);
+  }
+  assert.equal(await oku(`users/${ben}`), null);
+  assert.ok(await oku(`users/${anne}/medicines/m_an`));
+  const kalan = await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-dosely/accounts:query`, {method: 'POST', headers: sahip, body: '{}'})).json();
+  assert.deepEqual(kalan.userInfo.map(x => x.email), ['anne@ornek.com']);
+  adim('hesap silme');
   assert.deepEqual(hatalar, []);
   console.log('HEPSİ GEÇTİ');
 } catch (e) {

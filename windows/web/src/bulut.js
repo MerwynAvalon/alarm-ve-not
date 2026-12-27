@@ -3,7 +3,7 @@ import {initializeApp} from 'firebase/app';
 import {
   initializeAuth, indexedDBLocalPersistence, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signInWithCredential,
-  GoogleAuthProvider, signOut,
+  GoogleAuthProvider, signOut, deleteUser,
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, connectFirestoreEmulator, collection, doc, query, where, documentId,
@@ -387,6 +387,47 @@ export async function cik() {
   yakinKapat.clear();
   await signOut(auth);
   await terminate(db);
+  await clearIndexedDbPersistence(db).catch(e => console.warn(e));
+}
+
+/** Sunucu, girişin üstünden bu kadar geçince hesap silmez (sınır 5 dakika). */
+const TAZE = 4 * 60_000;
+/** @return hesap silinebilecek kadar yeni giriş yapılmışsa true */
+export async function girisTaze() {
+  const k = await auth.currentUser.getIdTokenResult(true);
+  return Date.parse(k.issuedAtTime) - Date.parse(k.authTime) <= TAZE;
+}
+
+const KOK = `projects/${app.options.projectId}/databases/(default)/documents`;
+async function istek(anahtar, yol, govde) {
+  const y = await fetch(`${deneme ? 'http://127.0.0.1:8085' : 'https://firestore.googleapis.com'}/v1/${KOK}${yol}`,
+    {method: 'POST', headers: {Authorization: 'Bearer ' + anahtar, 'Content-Type': 'application/json'}, body: JSON.stringify(govde)});
+  if (!y.ok) throw new Error(`Firestore ${y.status} ${await y.text()}`);
+  return y.json();
+}
+/** Hesabın buluttaki bütün belgelerini siler. Resimler inmesin diye yalnız belge adları istenir; SDK bunu yapamaz. */
+async function belgeleriSil(anahtar, uid) {
+  for (const collectionId of ['private', 'notePhotos', 'medicines', 'medicinePhotos']) {
+    for (;;) {
+      const s = await istek(anahtar, `/users/${uid}:runQuery`, {structuredQuery: {from: [{collectionId}], select: {fields: [{fieldPath: '__name__'}]}, limit: 300}});
+      const writes = s.filter(x => x.document).map(x => ({delete: x.document.name}));
+      if (!writes.length) break;
+      await istek(anahtar, ':commit', {writes});
+    }
+  }
+  await istek(anahtar, ':commit', {writes: [{delete: `${KOK}/users/${uid}`}]});
+}
+/** Hesabı, buluttaki bütün kayıtları ve bu bilgisayardaki kopyayı siler. Başarılı olsun olmasın ardından sayfa yenilenmeli. */
+export async function hesabiSil() {
+  const u = auth.currentUser, anahtar = await u.getIdToken();
+  for (const f of [...kapat, ...yakinKapat.values()]) f(); // Silinen profil yeniden yazılmasın.
+  kapat = [];
+  yakinKapat.clear();
+  await terminate(db);
+  // Önce kayıtlar: yarıda kalırsa hesap durur, silme yeniden denenebilir.
+  await belgeleriSil(anahtar, u.uid);
+  await deleteUser(u);
+  await belgeleriSil(anahtar, u.uid).catch(e => console.warn(e)); // Öbür cihaz tam o arada yazmış olabilir.
   await clearIndexedDbPersistence(db).catch(e => console.warn(e));
 }
 

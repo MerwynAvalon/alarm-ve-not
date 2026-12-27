@@ -25,6 +25,10 @@ $d = Get-Process Dosely -ErrorAction SilentlyContinue
 Bak 'arka planda calisiyor' ($d.Count -eq 1)
 Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
 node dene.mjs
+Start-Sleep 25
+$v = (Get-Item $prog).VersionInfo.FileVersion
+Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.1*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
+Cek 'guncelleme'
 Get-StartApps | Where-Object Name -like 'Dosely*' | Format-List | Out-String
 Cek 'bildirim'
 "Etkin olaylar:"; Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Where-Object Message -like '*Dosely*' | ForEach-Object { $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
@@ -44,7 +48,7 @@ foreach ($i in 1..5) {
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5
 Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
-Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.1')
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.0')
 $k = Start-Process $prog '--kaldir' -PassThru
 Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell

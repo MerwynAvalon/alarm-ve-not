@@ -1,5 +1,5 @@
 import * as B from './bulut.js';
-import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor} from './arayuz.js';
+import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, pencere} from './arayuz.js';
 import {giris} from './parca.js';
 import {gonder, dinle} from './kabuk.js';
 import {kisiAdi} from './ilaclar.js';
@@ -86,6 +86,42 @@ async function cikVeYenile() {
 
 // Hesap
 
+async function hesapSilSor() {
+  try {
+    if (!await B.girisTaze()) {
+      pencere('Önce yeniden giriş yap', h('p', "Hesabı gerçekten sen mi siliyorsun diye son birkaç dakika içinde giriş yapmış olman gerekiyor. Çıkış yap, yeniden gir, sonra hemen Hesap ekranından Hesabı sil'e bas."),
+        [['Vazgeç'], ['Çıkış yap', cikVeYenile, 'ana']]);
+      return;
+    }
+  } catch (e) {
+    console.warn(e);
+    haber(B.hataMetni(e));
+    return;
+  }
+  pencere('Hesap silinsin mi?', h('div', {style: 'display:grid;gap:.75rem'},
+    h('p', 'Hesabın ve buluttaki bütün kayıtların kalıcı olarak silinir, geri alınamaz. Bu bilgisayardaki kopya da silinir.'),
+    h('p', 'İlaçlarını paylaştığın kişiler onları artık göremez.'),
+    h('p', 'Telefonundaki kayıtlar telefonunda kalır ve alarmların orada çalmaya devam eder, ama artık eşlenmez.'),
+    h('p.kalin', 'Telefonunda Dosely hesabı açıksa önce oradan çıkış yap. Yoksa telefon bir saat kadar daha buluta kayıt gönderebilir.')),
+  [['Vazgeç'], ['Hesabı sil', hesapSil, 'kotu']]);
+}
+
+let siliniyor = false;
+async function hesapSil() {
+  if (siliniyor) return;
+  siliniyor = true;
+  pencere('Hesap siliniyor', h('p', 'Bitene kadar Dosely açık kalsın.'));
+  let soz = 'Hesabın ve buluttaki kayıtların silindi.';
+  try {
+    await B.hesabiSil();
+  } catch (e) {
+    console.warn(e);
+    soz = 'Hesap silinemedi. İnternetini kontrol edip yeniden dene.';
+  }
+  sessionStorage.setItem('haber', soz); // Yenilenen sayfada gösterilir.
+  location.reload();
+}
+
 export function hesapEkrani() {
   const d = B.durum;
   const paylas = async (liste, soz) => {
@@ -113,5 +149,6 @@ export function hesapEkrani() {
     d.yakinlar.length ? d.yakinlar.map(y => h('div.ac', {style: 'cursor:default'}, h('span', kisiAdi(y), h('div.muted.kucuk', y.email))))
       : h('p.muted.kucuk', 'Kimse yok. Yakının kendi telefonunda Hesap ekranından senin adresini ekleyince ilaçları, İlaçlar sekmesinde görünür.'),
     dugme('Çıkış yap', () => sor(d.cevrimici ? 'Çıkış yapılsın mı? Kayıtların hesabında ve telefonunda kalır, bu bilgisayardan silinir.'
-      : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:2rem', className: 'dugme genis'})))];
+      : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:2rem', className: 'dugme genis'}),
+    dugme('Hesabı sil', hesapSilSor, {style: 'margin-top:.625rem', className: 'dugme genis sil'})))];
 }

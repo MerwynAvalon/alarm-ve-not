@@ -104,4 +104,6 @@ B.basla(() => {
   tik();
 }, haber);
 ciz();
+if (sessionStorage.getItem('haber')) haber(sessionStorage.getItem('haber'));
+sessionStorage.removeItem('haber');
 gonder('hazir');

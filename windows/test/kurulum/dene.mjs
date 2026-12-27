@@ -59,5 +59,8 @@ if (satir) {
   await uyu(1500);
   bak('giris anahtari uygulamaya ulasti', await s.evaluate(() => gelenler.some(m => m.is === 'googleGiris' && m.idToken === 'x')));
 }
-await t.close();
+await yolla({is: 'guncellemeBak'});
+await uyu(5000);
+bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.1')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
+await yolla({is: 'guncelle'}); // Buradan sonrası dene.ps1 içinde denetlenir.
 process.exit(0);
