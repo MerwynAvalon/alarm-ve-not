@@ -1,7 +1,7 @@
 {
-  "versionCode": 21,
-  "versionName": "2.8",
-  "notes": "Tema renkleri: 8 renk; arka plan, yazı ve düğmeler ayrı ayrı seçilir. Arkaya desen ya da kendi fotoğrafın gelir. Adım sayacı bildirim çubuğunda durabilir, haftalık ve aylık ortalama ile yaklaşık mesafe ve kalori yazar. Basılı tutulan kart titreşimle kalkar ve altını gösterir.",
-  "apk": "Dosely-2.8.apk",
-  "sha256": "e6d98b88843185bf1400ea04fb5c8216efed7066153a51f868b309af8df0f324"
+  "versionCode": 22,
+  "versionName": "2.9",
+  "notes": "Uygulama artık turuncu, logosu da. Renk seçtiysen seçimin duruyor. Kolay mod: büyük yazı, yalnız sıradaki ilaç ve arama düğmesi (Ayarlar'da). Kutuların son kullanma tarihi karekoddan okunur, dolmadan haber verilir. Aynı etkin maddeyi içeren ilaçlar için uyarı. Reçete ve raporun bitiş günü hatırlatılır. Her randevunun kendi soru listesi var, cevapları da yazabilirsin. Ekranlar dikey sabit.",
+  "apk": "Dosely-2.9.apk",
+  "sha256": "df0ef21d64c81f2e563670355e39763b4c5123c2272411b4503e6d05f665ce6a"
 }
