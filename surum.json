@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "2.4.1",
-  "notes": "Karekod resmi seçilince uygulamanın kapanması düzeltildi. İlaç listesi inerken ilerleme görünüyor.",
-  "apk": "Dosely-2.4.1.apk",
-  "sha256": "6d52ae7f4e92b147f3cf9b83e233004c756cd183bcda227b26099fd276991539"
+  "versionCode": 18,
+  "versionName": "2.5",
+  "notes": "Sağlık sekmesi: tansiyon ve şeker ölçümleri, grafik, hatırlatma ve hedef aralık. Adımsayar, acil durum kartı, pazar akşamı haftalık özet, yakının ölçümü için uyarı. Seyrek kullanılan düğmeler sağ üstteki menüye taşındı, ekranlar sadeleşti. Hesap silme artık 14 gün bekler ve iptal edilebilir; geri alınamayan işler SİL yazarak onaylanır.",
+  "apk": "Dosely-2.5.apk",
+  "sha256": "90eeca7199d0889a551fd85a58dde3fb11200ae91e506c82beee684b2cf732ba"
 }
