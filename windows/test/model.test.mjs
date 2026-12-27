@@ -68,6 +68,16 @@ test('günün dozları', () => {
   const at = an('2026-12-27T08:00');
   assert.deepEqual(M.dozlar([i], new Map([[M.dozId('x', at), {key: 'x', name: 'X', at, status: 1}]]), bas, son, simdi).map(d => d.status), [1, M.SONRA]);
 });
+test('yakının kaydı gelmeyen dozları', () => {
+  const simdi = an('2026-12-27T12:00'), bas = M.anOf(M.gununNo(simdi), 0) - 1, son = bas + M.GUN, at = an('2026-12-27T08:00');
+  const i = {key: 'x', u: at, a: ilac({label: 'X', moreTimes: [20 * 60]})}, sonra = {...i, u: at + 1};
+  const bak = (i, o, d = new Map()) => M.dozlar([i], d, bas, son, simdi, o).map(d => d.status);
+  assert.deepEqual(bak(i, {yakin: true, hepsi: true}), [M.KAYIT_GELMEDI, M.SONRA]);
+  assert.deepEqual(bak(sonra, {yakin: true, hepsi: true}), [M.KAYIT_YOK, M.SONRA]);
+  assert.deepEqual(bak(sonra, {yakin: true}), [M.SONRA]); // Dün: o günkü saatler bilinemez.
+  assert.deepEqual(bak(sonra), [M.SONRA]);
+  assert.deepEqual(bak(sonra, {yakin: true, hepsi: true}, new Map([[M.dozId('x', at), {key: 'x', name: 'X', at, status: 1}]])), [1, M.SONRA]);
+});
 test('not listeleri', () => {
   assert.equal(M.listeYap('süt\nekmek', 0, 9, '☐').metin, '☐ süt\n☐ ekmek');
   assert.equal(M.listeYap('☐ süt\n☑ ekmek', 0, 13, '☐').metin, 'süt\nekmek');

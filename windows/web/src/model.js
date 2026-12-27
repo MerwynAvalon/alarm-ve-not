@@ -5,6 +5,8 @@ export const DAKIKA = 60_000, SAAT = 60 * DAKIKA, GUN = 24 * SAAT;
 export const BEKLIYOR = 0, ALINDI = 1, ALINMADI = 2, KACIRILDI = 3;
 /** Vakti henüz gelmemiş doz; yalnızca ekranda kullanılır. */
 export const SONRA = -1;
+/** Yakının vakti geçmiş dozu: telefonundan kayıt gelmedi ya da ilaç o saatten sonra eklendi/değişti. */
+export const KAYIT_GELMEDI = -4, KAYIT_YOK = -5;
 /** Cevaplanmayan doz bu süreden sonra kaçırılmış sayılır. */
 export const DOZ_OMRU = 12 * SAAT;
 
@@ -164,8 +166,10 @@ export function zamaniKopyala(a, kaynak) {
 /**
  * Bir kişinin (bas, son] aralığındaki dozları: kayıtlar ve telefonun henüz yazmadığı planlı anlar.
  * @param ilaclar [{key, a, u}]  @param dozlar Map(id → {key, name, at, status, …})
+ * @param yakin yakının dozları: kaydı olmayana "kaçırıldı" denmez, KAYIT_GELMEDI denir
+ * @param hepsi ilacın son değişikliğinden önceki saatler de KAYIT_YOK olarak görünsün
  */
-export function dozlar(ilaclar, dozlar, bas, son, simdi) {
+export function dozlar(ilaclar, dozlar, bas, son, simdi, {yakin = false, hepsi = false} = {}) {
   const cikti = [], gorulen = new Set();
   for (const [id, d] of dozlar) {
     gorulen.add(id);
@@ -175,10 +179,10 @@ export function dozlar(ilaclar, dozlar, bas, son, simdi) {
   for (const {key, a, u} of ilaclar) {
     if (!a.enabled || a.asNeeded) continue;
     // Ayar değiştiyse eski saatler artık bilinemez: yalnızca değişiklikten sonrası hesaplanır.
-    for (const at of planli(a, Math.max(bas, Math.min(u, son), simdi - 7 * GUN), son)) {
+    for (const at of planli(a, Math.max(bas, hepsi ? bas : Math.min(u - 1, son), simdi - 7 * GUN), son)) {
       if (gorulen.has(dozId(key, at))) continue;
       const status = at > simdi ? at <= (a.skipUntil || 0) ? ALINMADI : SONRA
-        : at <= (a.skipUntil || 0) ? ALINMADI : simdi - at > DOZ_OMRU ? KACIRILDI : BEKLIYOR;
+        : at <= (a.skipUntil || 0) ? ALINMADI : yakin ? at < u ? KAYIT_YOK : KAYIT_GELMEDI : simdi - at > DOZ_OMRU ? KACIRILDI : BEKLIYOR;
       cikti.push({key, name: a.label, at, status, takenAt: 0, used: 0, until: 0});
     }
   }

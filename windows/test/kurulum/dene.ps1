@@ -51,14 +51,14 @@ $p = Start-Process '..\..\indir\Dosely-Kurulum-1.1.exe' '--sessiz' -WorkingDirec
 "1.1 klasorun icinden: kod $($p.ExitCode) (kullanicinin gordugu hata; 1 beklenir)"
 Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
 $t = Start-Process cmd '/c ping -n 60 127.0.0.1' -WorkingDirectory $k -PassThru
-$p = Start-Process $kurulum '--sessiz' -WorkingDirectory $k -PassThru -Wait
+$p = Start-Process '..\..\indir\Dosely-Kurulum-1.2.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
 Bak "klasor kullanimdayken guncelleme (kod $($p.ExitCode))" ($p.ExitCode -eq 0 -and (Test-Path $prog) -and -not (Test-Path "$k.eski") -and -not (Test-Path "$k.yeni"))
 Stop-Process $t.Id
 # Dugmeyle kapaliyken acilis
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5
 Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
-Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.0')
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.2')
 $k = Start-Process $prog '--kaldir' -PassThru
 Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell

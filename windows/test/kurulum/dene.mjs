@@ -9,7 +9,7 @@ for (let i = 0; !t; i++) {
   try { t = await chromium.connectOverCDP('http://127.0.0.1:9222'); } catch (e) { if (i > 15) throw e; await uyu(1000); }
 }
 const s = t.contexts()[0].pages()[0];
-bak('giris ekrani', await s.getByRole('button', {name: 'Google ile giriş yap'}).count() === 1, s.url());
+bak('giris ekrani', await s.getByRole('button', {name: 'Google ile giriş yap'}).waitFor({timeout: 15000}).then(() => true, () => false), s.url());
 await s.evaluate(() => {
   globalThis.gelenler = [];
   chrome.webview.addEventListener('message', e => gelenler.push(e.data));

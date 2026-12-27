@@ -41,7 +41,8 @@ function adDegistir(y) {
 
 // Bugün
 
-const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', 'Alınmadı', 'bad'], [M.KACIRILDI]: ['close', 'Kaçırıldı', 'bad'], [M.BEKLIYOR]: [null, 'Bekliyor', 'accent'], [M.SONRA]: [null, '', 'muted']};
+const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', 'Alınmadı', 'bad'], [M.KACIRILDI]: ['close', 'Kaçırıldı', 'bad'], [M.BEKLIYOR]: [null, 'Bekliyor', 'accent'], [M.SONRA]: [null, '', 'muted'],
+  [M.KAYIT_GELMEDI]: [null, 'Kayıt gelmedi', 'muted'], [M.KAYIT_YOK]: [null, 'Kayıt yok', 'muted']};
 
 /** Karttaki gün: -1 dün, 0 bugün, 1 yarın. Gece yarısı kendiliğinden bugüne döner. */
 let kayma = 0, kaymaGunu = 0;
@@ -51,7 +52,7 @@ function bugunKarti(k, simdi) {
   if (kaymaGunu !== bugun) kayma = 0;
   const no = bugun + kayma, bas = M.anOf(no, 0) - 1, son = M.anOf(no + 1, 0) - 1;
   const ilaclar = [...k.ilaclar.values()];
-  const liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi);
+  const yakin = k !== B.durum.ben, liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi, {yakin, hepsi: yakin && !kayma});
   // Dünden kalan, hâlâ cevap bekleyen doz bugün de görünsün.
   const dunden = kayma ? [] : M.dozlar(ilaclar, k.dozlar, simdi - M.DOZ_OMRU, bas, simdi).filter(d => d.status === M.BEKLIYOR && ilaclar.some(i => i.key === d.key && i.a.enabled));
   const gunler = h('div.gunsec', {role: 'group', 'aria-label': 'Gün'}, [-1, 0, 1].map(g => h('button.cip', {'aria-pressed': g === kayma, onclick: () => { kayma = g; kaymaGunu = bugun; yenile(); }}, M.gunAdi(bugun + g, simdi))));
@@ -68,7 +69,7 @@ function bugunKarti(k, simdi) {
 function dozSatiri(k, d, on = '', gelecek = false) {
   const [ikon, yazi, renk] = IM[d.status];
   return h('div.doz', h(`span.im.d${d.status}`, ikon && simge(ikon)), h('time', on + M.anSaati(d.at)),
-    h('span.esnek' + (d.status === M.SONRA ? '.muted' : ''), d.name),
+    h('span.esnek' + (d.status < 0 ? '.muted' : ''), d.name),
     gelecek ? d.status === M.ALINMADI && h('span.kucuk.muted', 'Atlandı') : d.status === M.BEKLIYOR ? dugme('Aldım', () => cevapla(k, [d], true), {tur: 'cizgi', style: 'min-height:2rem;padding:.125rem .75rem'})
       : d.status !== M.SONRA && h('button.kucuk.' + renk, {title: 'Düzelt', style: 'padding:.25rem', onclick: e => duzelt(e, k, d)}, yazi));
 }

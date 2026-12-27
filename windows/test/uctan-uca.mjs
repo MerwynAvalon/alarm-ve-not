@@ -251,6 +251,13 @@ try {
   assert.equal(await gunKarti.locator('.doz button').count(), 0, 'yarının dozu cevaplanmaz');
   await cek('yarin');
   await gunler.getByRole('button', {name: 'Bugün'}).click();
+  // Annenin 22:00 ilacının dünkü dozunun kaydı yok.
+  await s.getByRole('button', {name: 'Annem'}).click();
+  await gunler.getByRole('button', {name: 'Dün'}).click();
+  await gunKarti.locator('.doz', {hasText: 'Kalp ilacı'}).getByText('Kayıt gelmedi').waitFor();
+  await cek('kayit-gelmedi');
+  await gunler.getByRole('button', {name: 'Bugün'}).click();
+  await s.getByRole('button', {name: 'Benim'}).click();
   adim('dün ve yarın');
   await s.setViewportSize({width: 760, height: 620});
   await cek('ilaclar-dar');

@@ -1,7 +1,7 @@
 {
   "surum": "1.2",
-  "notlar": "Güncellerken çıkan \"Dosely kurulamadı\" hatası düzeltildi.\nİlaçlar'daki Bugün kartında düne ve yarına bakma.",
+  "notlar": "Güncellerken çıkan \"Dosely kurulamadı\" hatası düzeltildi.\nİlaçlar'daki Bugün kartında düne ve yarına bakma.\nYakınının telefonundan kaydı gelmeyen dozlar da görünür.",
   "dosya": "Dosely-Kurulum-1.2.exe",
   "zip": "Dosely-Kurulum-1.2.zip",
-  "sha256": "0d3fbb8ad33cb2d5982b101371b16e9c4954c10d4fe526090e84db9d81da9256"
+  "sha256": "8363ebce2bf925d113437e87babea07cb6f216e7cd72a5ffdcf65ba667a1a51b"
 }
