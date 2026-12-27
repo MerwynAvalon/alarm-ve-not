@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "Uygulama içinden güncelleme ve yeni ad: Remember Me.",
-  "apk": "RememberMe-1.2.apk",
-  "sha256": "6b21570c4fecada3acaa6ec5b195d24ee7eafbb1c5d0e4ed7802e395f3bfaa5d"
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "İlaçlar sekmesi: resimli hatırlatıcı, alarm ya da bildirim. Soldan açılan panel ve karanlık/aydınlık görünüm.",
+  "apk": "RememberMe-1.3.apk",
+  "sha256": "7057221d88855526fa0bf4c24f2a9836b36b66e60cc93b7fd7da8abedfd622db"
 }
