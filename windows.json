@@ -1,7 +1,7 @@
 {
-  "surum": "1.5",
-  "notlar": "Ana ekran: bugünün dozları, son ölçümler, su, adımlar ve randevular bir arada. Alarmlar artık Hatırlatmalar'da.\nTansiyon, şeker ve kilo ölçümleri, su takibi.\nBelirti günlüğü, tahlil ve reçete arşivi, acil durum kartı.\nİlaçta birim, aç ya da tok karnına ve her saat için ayrı miktar.\nHesap silme 14 gün bekler, bu sürede iptal edilebilir.",
-  "dosya": "Dosely-Kurulum-1.5.exe",
-  "zip": "Dosely-Kurulum-1.5.zip",
-  "sha256": "4f7448d3847f9336f10c53ed592b51ca1e4f09e5d4c80c9d86a4cacdbda2c2fe"
+  "surum": "1.6",
+  "notlar": "Bahçe: ilaçlarını aldıkça ve yürüdükçe büyür. 8 tema rengi, arka plan desenleri ya da kendi fotoğrafın. Haftalık ve aylık adım ortalaması, yaklaşık mesafe ve kalori. Kartları sürükleyerek sıralama. Ayarlar klasörlere ayrıldı, Hesap da içinde. Bundan sonraki sürümler kendiliğinden kurulur.",
+  "dosya": "Dosely-Kurulum-1.6.exe",
+  "zip": "Dosely-Kurulum-1.6.zip",
+  "sha256": "f68fcf45f380fd1b31dd1f30a60a9dac1b9669ae62f0fde9317553ef214471ce"
 }
