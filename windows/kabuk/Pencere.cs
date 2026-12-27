@@ -94,7 +94,13 @@ namespace Dosely
             {
                 web.DefaultBackgroundColor = BackColor;
                 var ortam = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Yerler.Veri, "web"),
-                    new CoreWebView2EnvironmentOptions { Language = "tr" });
+                    new CoreWebView2EnvironmentOptions
+                    {
+                        Language = "tr",
+#if DENEME // Yalnızca test/kurulum için derlenen sürümde.
+                        AdditionalBrowserArguments = "--remote-debugging-port=9222",
+#endif
+                    });
                 await web.EnsureCoreWebView2Async(ortam);
             }
             catch (WebView2RuntimeNotFoundException)

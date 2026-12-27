@@ -231,7 +231,7 @@ function ilacDuzenle(k, i, grup = '') {
   const cizDuzenli = () => {
     if (a.asNeeded) {
       duzenli.replaceChildren(h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Hatırlatılmaz. Aldıkça "Şimdi aldım" düğmesine basarsın.'),
-        sayiGiris('İki doz arası en az kaç saat olsun?', a.minHours ? M.sayi(a.minHours) : '', v => { a.minHours = Math.max(0, M.sayiOku(v)); }, 'Uyarma'));
+        sayiGiris('İki doz arası en az kaç saat olsun?', a.minHours ? M.sayi(a.minHours) : '', v => { a.minHours = Math.max(0, Math.round(M.sayiOku(v))); }, 'Uyarma'));
       return;
     }
     cizSaat(); cizGun(); cizBitis(); cizGrup();

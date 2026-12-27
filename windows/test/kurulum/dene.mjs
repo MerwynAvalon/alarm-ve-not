@@ -3,7 +3,10 @@ import {chromium} from 'playwright-core';
 import {execSync} from 'node:child_process';
 const bak = (ad, k, ek = '') => console.log((k ? 'GECTI  ' : 'KALDI  ') + ad, k ? '' : ek);
 const uyu = ms => new Promise(r => setTimeout(r, ms));
-const t = await chromium.connectOverCDP('http://127.0.0.1:9222');
+let t;
+for (let i = 0; !t; i++) {
+  try { t = await chromium.connectOverCDP('http://127.0.0.1:9222'); } catch (e) { if (i > 15) throw e; await uyu(1000); }
+}
 const s = t.contexts()[0].pages()[0];
 bak('giris ekrani', await s.getByRole('button', {name: 'Google ile giriş yap'}).count() === 1, s.url());
 await s.evaluate(() => {

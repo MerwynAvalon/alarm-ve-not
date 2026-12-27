@@ -14,15 +14,18 @@ function Bak($ad, $kosul) { if ($kosul) { "GECTI  $ad" } else { "KALDI  $ad" } }
 $p = Start-Process $kurulum '--sessiz' -PassThru -Wait
 Bak 'kurulum' ($p.ExitCode -eq 0 -and (Test-Path $prog))
 Bak 'Baslat kisayolu' (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk")
-Bak 'kisayol kimligi' ((Get-StartApps | Where-Object Name -eq 'Dosely').AppID -eq 'Dosely.Windows')
+$sh = New-Object -ComObject Shell.Application
+$kis = $sh.NameSpace("$env:APPDATA\Microsoft\Windows\Start Menu\Programs").ParseName('Dosely.lnk')
+$kimlik = $kis.ExtendedProperty('System.AppUserModel.ID')
+Bak "kisayol kimligi ($kimlik)" ($kimlik -eq 'Dosely.Windows')
 Bak 'otomatik baslama' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Dosely -like '*--arka')
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
 Start-Process $prog '--arka'
 Start-Sleep 8
 $d = Get-Process Dosely -ErrorAction SilentlyContinue
 Bak 'arka planda calisiyor' ($d.Count -eq 1)
 Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
 node dene.mjs
+Get-StartApps | Where-Object Name -like 'Dosely*' | Format-List | Out-String
 Cek 'bildirim'
 "Etkin olaylar:"; Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Where-Object Message -like '*Dosely*' | ForEach-Object { $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
 Start-Process $prog
