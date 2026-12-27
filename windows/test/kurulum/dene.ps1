@@ -53,7 +53,7 @@ Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
 $t = Start-Process cmd '/c ping -n 60 127.0.0.1' -WorkingDirectory $k -PassThru
 $p = Start-Process '..\..\indir\Dosely-Kurulum-1.3.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
 Bak "klasor kullanimdayken guncelleme (kod $($p.ExitCode))" ($p.ExitCode -eq 0 -and (Test-Path $prog) -and -not (Test-Path "$k.eski") -and -not (Test-Path "$k.yeni"))
-Stop-Process $t.Id
+Stop-Process $t.Id; Stop-Process -Name PING -ErrorAction SilentlyContinue
 # WebView2 cokerse uygulama kendini yeniden baslatir
 Start-Process $prog; Start-Sleep 8
 $once = (Get-Process Dosely).Id
@@ -72,4 +72,6 @@ Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell
 $null = $w.AppActivate($k.Id); Start-Sleep 1; $w.SendKeys('%y'); Start-Sleep 4; $null = $w.AppActivate($k.Id); $w.SendKeys('{ENTER}'); Start-Sleep 7
 Start-Sleep 8
+"Kalan:"; Get-ChildItem (Split-Path $prog), "$env:LOCALAPPDATA\Dosely" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 8 | ForEach-Object FullName; Get-Process Dosely, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Id)" }
+Cek 'kaldirildi'
 Bak 'kaldirma' (-not (Test-Path (Split-Path $prog)) -and -not (Test-Path "$env:LOCALAPPDATA\Dosely") -and -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk"))
