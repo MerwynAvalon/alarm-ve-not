@@ -33,26 +33,38 @@ namespace Dosely
             if (soruldu) Bildir("Bakılıyor…");
             try
             {
-                using (var y = await ag.GetAsync(Depo + "windows.json"))
-                {
-                    if (y.StatusCode == System.Net.HttpStatusCode.NotFound) { if (soruldu) Bildir("Dosely güncel."); return; }
-                    y.EnsureSuccessStatusCode();
-                    var m = new JavaScriptSerializer().DeserializeObject(await y.Content.ReadAsStringAsync()) as Dictionary<string, object>;
-                    string s = m == null ? "" : Pencere.Yazi(m, "surum");
-                    if (!Version.TryParse(s, out var yeni)) throw new InvalidDataException();
-                    if (yeni <= Version.Parse(Program.Surum)) { ad = ""; if (soruldu) Bildir("Dosely güncel."); return; }
-                    if (!Regex.IsMatch(Pencere.Yazi(m, "dosya"), @"^[A-Za-z0-9._-]+\.exe$")) throw new InvalidDataException();
-                    ad = s;
-                    notlar = Pencere.Yazi(m, "notlar");
-                    dosya = Pencere.Yazi(m, "dosya");
-                    ozet = Pencere.Yazi(m, "sha256");
-                    Bildir();
-                }
+                await Oku();
+                if (ad != "") Bildir();
+                else if (soruldu) Bildir("Dosely güncel.");
             }
             catch (Exception e) when (Beklenen(e)) { if (soruldu) Bildir("Bakılamadı. İnternetini kontrol edip yeniden dene."); }
             finally { suruyor = false; }
         }
 
+        /// <summary>Yayındaki son sürümü okur; bu sürümden yeni değilse ad boş kalır.</summary>
+        async Task Oku()
+        {
+            using (var istek = new HttpRequestMessage(HttpMethod.Get, Depo + "windows.json"))
+            {
+                istek.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
+                using (var y = await ag.SendAsync(istek))
+                {
+                    if (y.StatusCode == System.Net.HttpStatusCode.NotFound) { ad = ""; return; }
+                    y.EnsureSuccessStatusCode();
+                    var m = new JavaScriptSerializer().DeserializeObject(await y.Content.ReadAsStringAsync()) as Dictionary<string, object>;
+                    string s = m == null ? "" : Pencere.Yazi(m, "surum");
+                    if (!Version.TryParse(s, out var yeni)) throw new InvalidDataException();
+                    if (yeni <= Version.Parse(Program.Surum)) { ad = ""; return; }
+                    if (!Regex.IsMatch(Pencere.Yazi(m, "dosya"), @"^[A-Za-z0-9._-]+\.exe$")) throw new InvalidDataException();
+                    ad = s;
+                    notlar = Pencere.Yazi(m, "notlar");
+                    dosya = Pencere.Yazi(m, "dosya");
+                    ozet = Pencere.Yazi(m, "sha256");
+                }
+            }
+        }
+
+        /// <summary>Uygulama günlerce açık kalabilir: bulunduğundan beri daha yenisi çıkmış olabileceği için önce yeniden okunur.</summary>
         public async void Kur(Action cik)
         {
             if (suruyor || ad == "") return;
@@ -60,10 +72,13 @@ namespace Dosely
             Bildir("İndiriliyor…");
             try
             {
+                await Oku();
+                if (ad == "") { Bildir("Dosely güncel."); return; }
                 byte[] b = await ag.GetByteArrayAsync(Depo + dosya);
                 using (var h = SHA256.Create())
                     if (!string.Equals(BitConverter.ToString(h.ComputeHash(b)).Replace("-", ""), ozet, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
-                string klasor = Path.Combine(Path.GetTempPath(), "Dosely-" + Guid.NewGuid().ToString("N"));
+                string klasor = Path.Combine(Yerler.Veri, "guncelleme"); // Tek yer; bir öncekinin dosyası birikmez.
+                if (Directory.Exists(klasor)) Directory.Delete(klasor, true);
                 Directory.CreateDirectory(klasor);
                 string yol = Path.Combine(klasor, dosya);
                 File.WriteAllBytes(yol, b);

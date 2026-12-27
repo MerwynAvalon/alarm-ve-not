@@ -19,7 +19,7 @@ namespace Dosely
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 
         /// <summary>
-        /// Dosely.exe [--arka | --kapat | --kaldir | dosely-pc:…]. Aynı anda tek kopya çalışır; ikincisi isteğini ona iletir.
+        /// Dosely.exe [ac | --arka | --kapat | --kaldir | dosely-pc:…] [--bekle]. Aynı anda tek kopya çalışır; ikincisi isteğini ona iletir.
         /// </summary>
         [STAThread]
         static int Main(string[] args)
@@ -31,6 +31,7 @@ namespace Dosely
             Application.SetCompatibleTextRenderingDefault(false);
             string istek = args.FirstOrDefault() ?? "ac";
             if (istek == "--kaldir") return Kaldir();
+            if (args.Contains("--bekle")) KapanmayiBekle(); // Yeniden başlatma: önceki kopya bitsin.
             using (var tek = new Mutex(false, @"Local\" + Boru))
             {
                 bool ilk;
@@ -108,17 +109,29 @@ namespace Dosely
             }
         }
 
+        /// <summary>WebView2 alt süreçleri dosyaları birkaç saniye daha tutabilir.</summary>
+        static void Sil(string klasor)
+        {
+            for (int i = 0; i < 20 && Directory.Exists(klasor); i++)
+            {
+                try { Directory.Delete(klasor, true); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Thread.Sleep(500); }
+            }
+        }
+
         static int Kaldir()
         {
             if (MessageBox.Show("Dosely bu bilgisayardan kaldırılsın mı?\n\nKayıtların hesabında ve telefonunda kalır.", "Dosely",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
             Ilet("--kapat");
-            Thread.Sleep(1500);
+            KapanmayiBekle();
             Bildirimler.HepsiniSil();
             Yerler.KaydiSil();
-            // Çalışan program kendini silemez: kapandıktan sonra silinir. Yollar sabittir, dışarıdan gelmez.
-            string sil = $"/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{Yerler.Uygulama}\" & rmdir /s /q \"{Yerler.Veri}\"";
-            Process.Start(new ProcessStartInfo("cmd.exe", sil) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+            // Çalışan program silinemez ama taşınabilir: Windows'un kendi temizlediği geçici klasöre alınır, gerisi silinir.
+            try { File.Move(Yerler.Program, Path.Combine(Path.GetTempPath(), "Dosely-kaldirilan-" + DateTime.Now.Ticks + ".exe")); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            Sil(Yerler.Uygulama);
+            Sil(Yerler.Veri);
             MessageBox.Show("Dosely kaldırıldı.", "Dosely");
             return 0;
         }

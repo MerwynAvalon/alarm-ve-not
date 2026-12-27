@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tara
+        timeout-minutes: 8
         continue-on-error: true
         working-directory: windows/test/tarama
         shell: powershell
@@ -21,6 +22,7 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tara.ps1 2>&1 | Out-File -Encoding utf8 sonuc\gunluk.txt
           exit 0
       - name: Sonuçları yaz
+        if: always()
         shell: bash
         run: |
           git config user.name github-actions

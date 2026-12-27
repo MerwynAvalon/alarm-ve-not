@@ -141,9 +141,7 @@ namespace Dosely
         void YenidenBaslat()
         {
             if (cikiliyor) return;
-            string arka = Visible ? "" : "--arka";
-            // Yeni kopya, bu kopya kapanana kadar açılmasın diye gecikmeli başlar.
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 3 127.0.0.1 >nul & start \"\" \"{Application.ExecutablePath}\" {arka}") { CreateNoWindow = true, UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(Application.ExecutablePath, (Visible ? "ac" : "--arka") + " --bekle") { UseShellExecute = false });
             Cik();
         }
 
