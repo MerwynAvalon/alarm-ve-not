@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "2.4",
-  "notes": "İlaç eklerken günde kaç kez alındığı soruluyor, saatler öneriliyor. Üst üste ilaçların hepsinin alındığı günler sayılıyor. Kutunun karekoduyla ilacın ne işe yaradığı görülüyor, istenirse sesli okunuyor. Kayıtları yalnızca telefonda tutma seçeneği geldi. Widget seçme ekranına önizleme eklendi.",
-  "apk": "Dosely-2.4.apk",
-  "sha256": "0ff2f7afd86814338b97fc3dd5120a5e1b43bc7720995107f700465e6164747e"
+  "versionCode": 17,
+  "versionName": "2.4.1",
+  "notes": "Karekod resmi seçilince uygulamanın kapanması düzeltildi. İlaç listesi inerken ilerleme görünüyor.",
+  "apk": "Dosely-2.4.1.apk",
+  "sha256": "6d52ae7f4e92b147f3cf9b83e233004c756cd183bcda227b26099fd276991539"
 }
