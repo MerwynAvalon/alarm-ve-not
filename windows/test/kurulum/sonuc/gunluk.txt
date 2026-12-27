@@ -1,0 +1,26 @@
+Windows: 10.0.26100.0
+GECTI  kurulum
+GECTI  Baslat kisayolu
+KALDI  kisayol kimligi
+GECTI  otomatik baslama
+GECTI  arka planda calisiyor
+GECTI  arka planda pencere yok
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+browserType.connectOverCDP: connect ECONNREFUSED 127.0.0.1:9222
+Call log:
+  - <ws preparing> retrieving websocket url from http://127.0.0.1:9222
+
+    at D:\a\alarm-ve-not\alarm-ve-not\windows\test\kurulum\dene.mjs:6:26 {
+  name: 'Error'
+}
+
+Node.js v22.24.0
+Etkin olaylar:
+GECTI  ikinci acilis pencereyi gosterir, tek kopya kalir
+GECTI  calisirken guncelleme
+GECTI  bildirim dugmesi kapali uygulamayi acar
+GECTI  kaldirma kaydi
+GECTI  kaldirma
