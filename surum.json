@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.6.1",
-  "notes": "1.6'nın açılmadan kapanma hatası düzeltildi.",
-  "apk": "Dosely-1.6.1.apk",
-  "sha256": "d6f8cbaa109bee85912fcdbc4410013e31551d9736a4de018a04bd84d5bc89d0"
+  "versionCode": 9,
+  "versionName": "1.7",
+  "notes": "Google hesabıyla giriş ve telefonlar arası eşleme. İlaçlarını bir yakınınla paylaşabilir, onun ilaçlarını kendi telefonundan görüp düzenleyebilirsin. Hesap ekranı soldaki menüde.",
+  "apk": "Dosely-1.7.apk",
+  "sha256": "43a590bd00ae67e3ac92d5ba06339b28debdf865ee8500e2b6979eb98e825ba3"
 }
