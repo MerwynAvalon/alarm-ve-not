@@ -1,7 +1,7 @@
 {
-  "surum": "1.2",
-  "notlar": "Güncellerken çıkan \"Dosely kurulamadı\" hatası düzeltildi.\nİlaçlar'daki Bugün kartında düne ve yarına bakma.\nYakınının telefonundan kaydı gelmeyen dozlar da görünür.",
-  "dosya": "Dosely-Kurulum-1.2.exe",
-  "zip": "Dosely-Kurulum-1.2.zip",
-  "sha256": "8363ebce2bf925d113437e87babea07cb6f216e7cd72a5ffdcf65ba667a1a51b"
+  "surum": "1.3",
+  "notlar": "Güncelle düğmesi her zaman en son sürümü kurar.\nWindows Defender'ı şüphelendirebilecek adımlar kaldırıldı.",
+  "dosya": "Dosely-Kurulum-1.3.exe",
+  "zip": "Dosely-Kurulum-1.3.zip",
+  "sha256": "a94a0c94e7433efab131c3248b1d548190535555db61037147e767727e70ce1f"
 }
