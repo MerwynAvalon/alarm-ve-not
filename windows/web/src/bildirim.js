@@ -109,11 +109,12 @@ function notlar(d, simdi) {
 
 function randevular(d, simdi) {
   let degisti = false;
-  for (const {key, r} of d.ben.randevular.values()) {
-    const an = r.at - M.GUN, id = `v_${key}`;
+  for (const {key, u, r} of d.ben.randevular.values()) {
+    // Telefondaki gibi: bir gün önceden; randevu daha geç eklendiyse iki saat önceden.
+    const id = `v_${key}`, an = r.at - M.GUN > u ? r.at - M.GUN : r.at - 2 * M.SAAT;
     if (!(an <= simdi && simdi < r.at) || gosterilen.has(id + '@' + an)) continue;
     gosterilen.set(id + '@' + an, an);
-    gonder('bildirim', {id, baslik: r.title || 'Doktor randevusu', metin: [M.gunSaat(r.at, simdi), r.place].filter(Boolean).join('\n'),
+    gonder('bildirim', {id, baslik: 'Randevu: ' + r.title, metin: [M.gunSaat(r.at, simdi), r.place].filter(Boolean).join('\n'),
       tikla: 'ac/ilaclar', dugmeler: []});
     degisti = true;
   }

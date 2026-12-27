@@ -253,6 +253,9 @@ namespace Dosely
         {
             if (boyAlindi) return;
             boyAlindi = true;
+            var ekran = Screen.FromControl(this).WorkingArea; // Küçük ekranda taşmasın.
+            if (Width > ekran.Width || Height > ekran.Height)
+                Bounds = new Rectangle(ekran.Location, new Size(Math.Min(Width, ekran.Width), Math.Min(Height, ekran.Height)));
             using (var k = Registry.CurrentUser.OpenSubKey(AyarAnahtari))
             {
                 int[] p = (k?.GetValue("Pencere") as string ?? "").Split(',').Select(x => int.TryParse(x, out int n) ? n : -99999).ToArray();
