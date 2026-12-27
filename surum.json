@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "notes": "İlaçlara bitiş tarihi, yeni takvim görünümü, notlara resim ve listeler, eksik izinleri açılışta isteme.",
-  "apk": "RememberMe-1.4.apk",
-  "sha256": "0e15285b844d72effc0496a2d14a1b5e2c035bb37268f9f9c115e20e8e9bd559"
+  "versionCode": 6,
+  "versionName": "1.5",
+  "notes": "İlaç grupları, kutucuklu \"aldım\" ekranı, aldım demezsen tekrar hatırlatma, ilaç geçmişi takvimi, kalan ilaç sayısı, yedekleme, ana ekran widget'ı. Notlarda sabitleme, tarihli hatırlatma ve tek Liste düğmesi.",
+  "apk": "RememberMe-1.5.apk",
+  "sha256": "329ee870522e7a5084c87f455b12320be75038aa320d2c8ac3269f20cddf0a6a"
 }
