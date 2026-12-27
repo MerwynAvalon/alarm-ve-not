@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "1.7",
-  "notes": "Google hesabıyla giriş ve telefonlar arası eşleme. İlaçlarını bir yakınınla paylaşabilir, onun ilaçlarını kendi telefonundan görüp düzenleyebilirsin. Hesap ekranı soldaki menüde.",
-  "apk": "Dosely-1.7.apk",
-  "sha256": "43a590bd00ae67e3ac92d5ba06339b28debdf865ee8500e2b6979eb98e825ba3"
+  "versionCode": 10,
+  "versionName": "1.8",
+  "notes": "E-posta ve parolayla üye olma ve giriş. Google hesabı artık şart değil.",
+  "apk": "Dosely-1.8.apk",
+  "sha256": "f54118949b611be5189d5e099277219ef04d3e130b472520fba6a15513dfabf6"
 }
