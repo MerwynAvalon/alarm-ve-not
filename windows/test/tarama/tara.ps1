@@ -6,11 +6,10 @@ $t = Get-MpPreference
 "Onceki dislamalar: $($t.ExclusionPath -join ', ')"
 foreach ($y in $t.ExclusionPath) { Remove-MpPreference -ExclusionPath $y }
 Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false -DisableArchiveScanning $false -DisableBlockAtFirstSeen $false -MAPSReporting Advanced -PUAProtection Enabled -CloudBlockLevel High
-Update-MpSignature
-Start-Sleep 5
-Get-MpComputerStatus | Format-List AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IoavProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String
 $mp = (Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1).FullName
 if (-not $mp) { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+"Imza guncelleme:"; & $mp -SignatureUpdate; Start-Sleep 5; & $mp -SignatureUpdate | Out-Null
+Get-MpComputerStatus | Format-List AMRunningMode, RealTimeProtectionEnabled, IoavProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String
 "Bulut baglantisi:"; & $mp -ValidateMapsConnection
 $k = "$env:USERPROFILE\Downloads\dosely"; New-Item -ItemType Directory -Force $k | Out-Null
 function Tara($yol) {

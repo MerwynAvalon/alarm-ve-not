@@ -18,7 +18,8 @@ jobs:
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force sonuc | Out-Null
-          .\tara.ps1 *>&1 | Tee-Object sonuc\gunluk.txt
+          powershell -NoProfile -ExecutionPolicy Bypass -File tara.ps1 2>&1 | Out-File -Encoding utf8 sonuc\gunluk.txt
+          exit 0
       - name: Sonuçları yaz
         shell: bash
         run: |
