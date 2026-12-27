@@ -109,6 +109,12 @@ test('saatlere göre miktar ve eski sürümlerin değişikliği', () => {
   // 4,5: 1 + 2 + 1 = 4 yeter, sonraki 2 yetmez.
   assert.equal(M.biterAn(a, s.adet, an('2026-12-27T21:00')), an('2026-12-29T20:00'));
 });
+test('elle cevaplanan doz atlanmış sayılmaz', () => {
+  for (const alindi of [true, false]) {
+    const {doz} = M.isaretle({key: 'k', at: 1, status: 2, takenAt: 0, used: 0, skip: true, yeni: 7}, ilac({}), M.yeniAdet(), alindi, 0);
+    assert.deepEqual(['skip' in doz, doz.yeni], [false, 7]);
+  }
+});
 test('saat değişince miktarlar taşınır', () => {
   const a = ilac({unit: 0, moreTimes: [1200]});
   M.miktarKoy(a, 1200, 2);

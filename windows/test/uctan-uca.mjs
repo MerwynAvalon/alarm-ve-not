@@ -260,6 +260,15 @@ try {
   await s.getByRole('button', {name: 'Kaydet'}).click();
   const tan = await bekle(async () => { const o = JSON.parse((await oku(I + 'm_tan')).d); return o.food === 2 && o; }, 'miktar kaydı');
   assert.deepEqual([tan.unit, tan.note, tan.perDose, tan.amounts, tan.dose], [0, '', 1.75, {540: 1, 1260: 2.5}, '09:00: 1 tablet, 21:00: 2,5 tablet, tok karnına']);
+  // İlaç kapatılınca bekleyen dozu "sorulmadı" (skip) diye kapanır; yazarken tanınmayan alanlar korunur.
+  const kapananAt = simdi - 3 * 36e5;
+  await telefon(I + 'm_kapanan', {d: ilac(new Date(kapananAt).getHours(), 0, {label: 'Kapanan', drug: 'Resmi ad', atc: 'N02', substance: 'x'}), u, x: false, q: JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0}), v: u});
+  await telefon(`${I}d_kapanan_${kapananAt}`, {d: JSON.stringify({key: 'kapanan', name: 'Kapanan', at: kapananAt, status: 0, takenAt: 0, used: 0}), u, x: false});
+  await s.getByRole('checkbox', {name: 'Kapanan hatırlatıcısı'}).click();
+  const kapanan = await bekle(async () => { const o = JSON.parse((await oku(`${I}d_kapanan_${kapananAt}`)).d); return o.status === 2 && o; }, 'kapanan doz');
+  assert.equal(kapanan.skip, true);
+  const kapananIlac = JSON.parse((await oku(I + 'm_kapanan')).d);
+  assert.deepEqual([kapananIlac.enabled, kapananIlac.drug, kapananIlac.atc, kapananIlac.substance], [false, 'Resmi ad', 'N02', 'x']);
   const gunler = s.getByRole('group', {name: 'Gün'}), gunKarti = s.locator('section.kart').filter({has: gunler});
   await gunler.getByRole('button', {name: 'Dün'}).click();
   await gunKarti.locator('.doz', {hasText: 'B12'}).getByText('Alındı').waitFor(); // Dünkü kayıt.

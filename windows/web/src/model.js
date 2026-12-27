@@ -219,6 +219,7 @@ export function kutuMetni(a, adet, simdi) {
 /** Dozu işaretler ve kutudaki adedi günceller; yeni doz ile yeni adedi verir. */
 export function isaretle(doz, a, adet, alindi, alindigiAn) {
   const d = {...doz, status: alindi ? ALINDI : ALINMADI, takenAt: alindi ? alindigiAn : 0, until: 0};
+  delete d.skip; // Sorulmadan atlanmış sayılmaz: artık kullanıcının kendi cevabı var.
   const n = {...adet};
   if (alindi && alindigiAn > 0) n.lastTaken = Math.max(n.lastTaken || 0, alindigiAn);
   if (alindi && doz.status !== ALINDI) {

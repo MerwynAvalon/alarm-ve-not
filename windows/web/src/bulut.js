@@ -274,7 +274,7 @@ export function ilacAcKapa(kisi, kayitlar, acik) {
     y.koy(yer(kisi, 'm_' + k.key), ilacAlanlari(k, {...k.a, enabled: acik}));
     if (acik) continue;
     for (const [id, d] of kisi.dozlar) {
-      if (!d.silindi && d.key === k.key && d.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...d, status: M.ALINMADI, until: 0});
+      if (!d.silindi && d.key === k.key && d.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...d, status: M.ALINMADI, until: 0, skip: true});
     }
   }
   y.bitir();
