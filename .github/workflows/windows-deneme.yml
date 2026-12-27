@@ -1,0 +1,32 @@
+# Dosely'nin kurulum dosyasını gerçek Windows'ta dener; sonuçları dala yazar.
+name: windows-deneme
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['windows/test/kurulum/**']
+permissions:
+  contents: write
+jobs:
+  dene:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Dene
+        continue-on-error: true
+        working-directory: windows/test/kurulum
+        env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'}
+        run: |
+          npm i --no-save playwright-core@1.56.1
+          New-Item -ItemType Directory -Force sonuc | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File dene.ps1 *>&1 | Tee-Object sonuc/gunluk.txt
+      - name: Sonuçları yaz
+        shell: bash
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f windows/test/kurulum/sonuc
+          git commit -m "Windows deneme sonucu [skip ci]"
+          git push

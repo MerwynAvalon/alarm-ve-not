@@ -1,0 +1,45 @@
+# Kurulum, arka planda açılış, bildirim, bildirim düğmesi, giriş sayfası, güncelleme ve kaldırma kaydı.
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$prog = "$env:LOCALAPPDATA\Programs\Dosely\Dosely.exe"
+$kurulum = (Get-ChildItem Dosely-Kurulum-*.exe | Select-Object -First 1).FullName
+function Cek($ad) {
+  $e = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $b = New-Object System.Drawing.Bitmap $e.Width, $e.Height
+  $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\sonuc\$ad.png"); $g.Dispose(); $b.Dispose()
+}
+function Bak($ad, $kosul) { if ($kosul) { "GECTI  $ad" } else { "KALDI  $ad" } }
+"Windows: $([Environment]::OSVersion.Version)"
+$p = Start-Process $kurulum '--sessiz' -PassThru -Wait
+Bak 'kurulum' ($p.ExitCode -eq 0 -and (Test-Path $prog))
+Bak 'Baslat kisayolu' (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk")
+Bak 'kisayol kimligi' ((Get-StartApps | Where-Object Name -eq 'Dosely').AppID -eq 'Dosely.Windows')
+Bak 'otomatik baslama' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Dosely -like '*--arka')
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+Start-Process $prog '--arka'
+Start-Sleep 8
+$d = Get-Process Dosely -ErrorAction SilentlyContinue
+Bak 'arka planda calisiyor' ($d.Count -eq 1)
+Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
+node dene.mjs
+Cek 'bildirim'
+"Etkin olaylar:"; Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Where-Object Message -like '*Dosely*' | ForEach-Object { $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
+Start-Process $prog
+Start-Sleep 4
+$d = Get-Process Dosely -ErrorAction SilentlyContinue
+Bak 'ikinci acilis pencereyi gosterir, tek kopya kalir' ($d.Count -eq 1 -and $d.MainWindowHandle -ne 0)
+Cek 'pencere'
+# Calisirken uzerine kurma (guncelleme)
+$p = Start-Process $kurulum '--sessiz' -PassThru -Wait
+Bak 'calisirken guncelleme' ($p.ExitCode -eq 0 -and -not (Get-Process Dosely -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:LOCALAPPDATA\Programs\Dosely.eski"))
+# Dugmeyle kapaliyken acilis
+Start-Process 'dosely-pc:kapat/yok.1'
+Start-Sleep 5
+Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.0')
+$k = Start-Process $prog '--kaldir' -PassThru
+Start-Sleep 2; Cek 'kaldir'
+$w = New-Object -ComObject WScript.Shell
+$null = $w.AppActivate($k.Id); Start-Sleep 1; $w.SendKeys('%y'); Start-Sleep 4; $null = $w.AppActivate($k.Id); $w.SendKeys('{ENTER}'); Start-Sleep 7
+Bak 'kaldirma' (-not (Test-Path $prog) -and -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk"))

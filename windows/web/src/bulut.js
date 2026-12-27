@@ -1,0 +1,406 @@
+// Firestore ile anlık eşleme. Kayıtlar bilgisayarda da saklanır; internet yokken yapılan değişiklik sonra gider.
+import {initializeApp} from 'firebase/app';
+import {
+  initializeAuth, indexedDBLocalPersistence, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signInWithCredential,
+  GoogleAuthProvider, signOut,
+} from 'firebase/auth';
+import {
+  initializeFirestore, persistentLocalCache, connectFirestoreEmulator, collection, doc, query, where, documentId,
+  onSnapshot, writeBatch, serverTimestamp, Bytes, getDoc, getDocs, getDocFromCache, setDoc, terminate,
+  clearIndexedDbPersistence, Timestamp,
+} from 'firebase/firestore';
+import {FIREBASE} from './ayar.js';
+import * as M from './model.js';
+
+const deneme = globalThis.DOSELY_DENEME;
+const app = initializeApp(deneme ? {...FIREBASE, projectId: 'demo-dosely'} : FIREBASE);
+const auth = initializeAuth(app, {persistence: indexedDBLocalPersistence});
+auth.languageCode = 'tr';
+const db = initializeFirestore(app, {localCache: persistentLocalCache()});
+if (deneme) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true});
+  connectFirestoreEmulator(db, '127.0.0.1', 8085);
+}
+
+/** Geçmişin kendiliğinden inen kısmı; eskisi istenince iner. */
+const GECMIS = 90 * M.GUN;
+
+const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(), hazir: false, eski: false});
+
+/** Ekranların okuduğu her şey. */
+export const durum = {
+  oturum: 'bekle', // bekle | yok | dogrula | var
+  ben: null, // kendi kişi kaydım
+  yakinlar: [],
+  gorenler: [], // ilaçlarımı görebilenlerin adresleri
+  alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(), adlar: {},
+  alarmHazir: false,
+  /** Son bilgi sunucudan mı geldi? Değilse internet yoktur ve bilgisayardaki kopya görünür. */
+  cevrimici: false,
+  hata: '',
+};
+
+let degisti = () => {};
+let bildir = () => {};
+export function basla(onDegisti, onHata) {
+  degisti = onDegisti;
+  bildir = onHata;
+  onAuthStateChanged(auth, oturumDegisti);
+}
+
+let kapat = [];
+const yakinKapat = new Map();
+
+function oturumDegisti(u) {
+  for (const f of kapat) f();
+  for (const f of yakinKapat.values()) f();
+  kapat = [];
+  yakinKapat.clear();
+  Object.assign(durum, {ben: null, yakinlar: [], gorenler: [], alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(),
+    adlar: {}, alarmHazir: false, hata: ''});
+  if (!u) durum.oturum = 'yok';
+  // Paylaşım adrese göre yapılır: sahibi belli olmayan adres hiçbir şeye erişemez.
+  else if (!u.emailVerified) durum.oturum = 'dogrula';
+  else {
+    durum.oturum = 'var';
+    durum.ben = bosKisi(u.uid, u.displayName || u.email, u.email);
+    dinleBen();
+  }
+  degisti();
+}
+
+export const adres = () => auth.currentUser?.email || '';
+
+const sayiAl = (v, k) => typeof v[k] === 'number' ? v[k] : 0;
+/** Belgenin JSON alanı; okunamıyorsa null. */
+function icerik(id, v, alan = 'd') {
+  try {
+    const o = JSON.parse(v[alan]);
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+  } catch {
+    console.warn('Okunamayan belge atlandı', id);
+    return null;
+  }
+}
+
+function dinleHata(e) {
+  console.warn(e);
+  durum.hata = e.code === 'permission-denied' ? 'Sunucu izin vermedi.'
+    : e.code === 'resource-exhausted' ? 'Günlük ücretsiz sınır doldu, yarın sürer.' : 'Eşleme durdu, uygulamayı yeniden aç.';
+  degisti();
+}
+
+function dinleBen() {
+  const {uid, email} = durum.ben;
+  kapat.push(onSnapshot(doc(db, 'users', uid), s => {
+    if (!s.exists()) {
+      if (!s.metadata.fromCache) profilYaz(durum.ben.ad, []);
+      return;
+    }
+    durum.gorenler = s.data().helpers || [];
+    durum.ben.ad = s.data().name || durum.ben.ad;
+    degisti();
+  }, dinleHata));
+
+  kapat.push(onSnapshot(collection(db, 'users', uid, 'private'), {includeMetadataChanges: true}, s => {
+    durum.cevrimici = !s.metadata.fromCache;
+    for (const c of s.docChanges()) {
+      const id = c.doc.id, key = id.slice(2), v = c.doc.data(), sil = c.type === 'removed' || v.x === true;
+      const hedef = {a_: durum.alarmlar, n_: durum.notlar, r_: durum.cevaplar}[id.slice(0, 2)];
+      if (id === 's_names') durum.adlar = sil ? {} : icerik(id, v) || {};
+      if (!hedef) continue;
+      const o = sil ? null : icerik(id, v);
+      if (!o) hedef.delete(key);
+      else if (hedef === durum.cevaplar) hedef.set(key, o);
+      else if (hedef === durum.notlar) {
+        hedef.set(key, {key, u: sayiAl(v, 'u'), n: {...o, title: o.title || '', body: o.body || '', photos: o.photos || []}});
+      } else if (o.start) hedef.set(key, {key, u: sayiAl(v, 'u'), a: {...M.yeniAlarm(false), ...o}});
+    }
+    durum.alarmHazir = true;
+    degisti();
+  }, dinleHata));
+
+  kapat.push(dinleIlaclar(durum.ben));
+
+  kapat.push(onSnapshot(query(collection(db, 'users'), where('helpers', 'array-contains', email)), s => {
+    const eski = new Map(durum.yakinlar.map(y => [y.uid, y]));
+    durum.yakinlar = s.docs.map(d => {
+      const v = d.data(), y = eski.get(d.id) || bosKisi(d.id, '', '');
+      y.ad = v.name || v.email;
+      y.email = v.email;
+      return y;
+    });
+    const uidler = new Set(durum.yakinlar.map(y => y.uid));
+    for (const [id, f] of yakinKapat) if (!uidler.has(id)) f(), yakinKapat.delete(id);
+    for (const y of durum.yakinlar) if (!yakinKapat.has(y.uid)) yakinKapat.set(y.uid, dinleIlaclar(y));
+    degisti();
+  }, dinleHata));
+}
+
+function dinleIlaclar(kisi) {
+  const yer = collection(db, 'users', kisi.uid, 'medicines');
+  let kalan = 2;
+  const al = (s) => {
+    for (const c of s.docChanges()) {
+      const id = c.doc.id, key = id.slice(2), v = c.doc.data(), sil = c.type === 'removed' || v.x === true;
+      const o = sil ? null : icerik(id, v);
+      if (id.startsWith('d_')) {
+        if (c.type === 'removed') continue; // Sorgunun süresinden çıktı; kayıt duruyor.
+        if (o) kisi.dozlar.set(id, dozOku(o, v));
+      } else if (id.startsWith('m_')) {
+        if (o?.start) {
+          kisi.ilaclar.set(key, {key, u: sayiAl(v, 'u'), v: sayiAl(v, 'v'), a: {...M.yeniAlarm(true), ...o},
+            adet: {...M.yeniAdet(), ...(v.q ? icerik(id, v, 'q') : null)}});
+        } else kisi.ilaclar.delete(key);
+      } else if (id.startsWith('v_')) {
+        if (o) kisi.randevular.set(key, {key, u: sayiAl(v, 'u'), r: {title: '', place: '', note: '', ...o}});
+        else kisi.randevular.delete(key);
+      }
+    }
+  };
+  const ilk = {};
+  const gelen = ad => s => {
+    al(s);
+    if (!ilk[ad]) ilk[ad] = true, kalan--;
+    kisi.hazir = kalan === 0;
+    degisti();
+  };
+  // "d_" dışındaki her şey: ilaçlar ve randevular.
+  const a = onSnapshot(query(yer, where(documentId(), '>=', 'e')), gelen('ilac'), dinleHata);
+  const b = onSnapshot(query(yer, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS))), gelen('doz'), dinleHata);
+  return () => { a(); b(); };
+}
+
+const dozOku = (o, v) => ({used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u')});
+
+/** Üç aydan eski geçmişi de indirir. */
+export async function eskiGecmis(kisi) {
+  if (kisi.eski) return;
+  kisi.eski = true;
+  try {
+    const s = await getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', 'd_'), where(documentId(), '<', 'e')));
+    for (const d of s.docs) {
+      const o = !kisi.dozlar.has(d.id) && icerik(d.id, d.data());
+      if (o) kisi.dozlar.set(d.id, dozOku(o, d.data()));
+    }
+    degisti();
+  } catch (e) {
+    kisi.eski = false;
+    throw e;
+  }
+}
+
+// Yazma. Söz beklenmez: internet yoksa sunucu onayı gecikir, kayıt ekranda hemen görünür.
+
+const an = eski => Math.max(Date.now(), (eski || 0) + 1);
+export const yeniKey = () => crypto.randomUUID().replace(/-/g, '');
+
+class Yazi {
+  constructor() { this.b = writeBatch(db); }
+  koy(yol, alanlar) {
+    this.b.set(doc(db, yol), {...alanlar, s: serverTimestamp()}, {merge: true});
+    return this;
+  }
+  bitir() {
+    this.b.commit().catch(e => {
+      console.error(e);
+      bildir(e.code === 'permission-denied' ? 'Kaydedilemedi: sunucu izin vermedi.' : 'Kaydedilemedi. Yeniden dene.');
+    });
+  }
+}
+const yer = (kisi, id) => `users/${kisi.uid}/medicines/${id}`;
+const ozel = id => `users/${durum.ben.uid}/private/${id}`;
+/** Ekran için eklenen varsayılanlar da yazılır; tanınmayan alanlar olduğu gibi kalır. */
+const metin = o => JSON.stringify(o);
+
+export function alarmYaz(key, a) {
+  if (a.once) a.end = a.start; // Eski sürümler de yalnız bir kez çalsın.
+  new Yazi().koy(ozel('a_' + key), {d: metin(a), u: an(durum.alarmlar.get(key)?.u), x: false}).bitir();
+}
+export function alarmSil(key) {
+  new Yazi().koy(ozel('a_' + key), {d: '', u: an(durum.alarmlar.get(key)?.u), x: true}).bitir();
+}
+/** Çalan normal alarmı bütün cihazlarda susturur. */
+export function alarmKapat(key, at) {
+  const y = new Yazi(), k = durum.alarmlar.get(key);
+  y.koy(ozel('r_' + key), {d: metin({at, until: 0}), u: Date.now(), x: false});
+  if (k?.a.once) y.koy(ozel('a_' + key), {d: '', u: an(k.u), x: true});
+  y.bitir();
+}
+
+export function notYaz(key, n) {
+  new Yazi().koy(ozel('n_' + key), {d: metin(n), u: an(durum.notlar.get(key)?.u), x: false}).bitir();
+}
+export function notSil(key) {
+  new Yazi().koy(ozel('n_' + key), {d: '', u: an(durum.notlar.get(key)?.u), x: true}).bitir();
+}
+
+const ilacAlanlari = (k, a) => ({d: metin(a), u: an(k?.u), x: false});
+const adetAlanlari = (k, adet) => ({q: metin(adet), v: an(k?.v)});
+
+/** İlacı kaydeder; gruptaysa zamanlaması bütün gruba uygulanır. @param adet değişmediyse null */
+export function ilacYaz(kisi, key, a, adet) {
+  const y = new Yazi(), eski = kisi.ilaclar.get(key);
+  if (a.asNeeded) a.end = '2000-01-01'; // Eski sürümler hatırlatmasın.
+  y.koy(yer(kisi, 'm_' + key), {...ilacAlanlari(eski, a), ...(adet || !eski ? adetAlanlari(eski, adet || M.yeniAdet()) : null)});
+  if (a.group && !a.asNeeded) {
+    for (const k of kisi.ilaclar.values()) {
+      if (k.key === key || k.a.group !== a.group || k.a.asNeeded) continue;
+      y.koy(yer(kisi, 'm_' + k.key), ilacAlanlari(k, {...M.zamaniKopyala(k.a, a), enabled: true}));
+    }
+  }
+  y.bitir();
+}
+export function ilaclariDegistir(kisi, kayitlar, degistir) {
+  const y = new Yazi();
+  for (const k of kayitlar) y.koy(yer(kisi, 'm_' + k.key), ilacAlanlari(k, degistir({...k.a})));
+  y.bitir();
+}
+export function ilacAcKapa(kisi, kayitlar, acik) {
+  const y = new Yazi();
+  for (const k of kayitlar) {
+    y.koy(yer(kisi, 'm_' + k.key), ilacAlanlari(k, {...k.a, enabled: acik}));
+    if (acik) continue;
+    for (const [id, d] of kisi.dozlar) {
+      if (d.key === k.key && d.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...d, status: M.ALINMADI, until: 0});
+    }
+  }
+  y.bitir();
+}
+export function ilacSil(kisi, key) {
+  new Yazi().koy(yer(kisi, 'm_' + key), {d: '', u: an(kisi.ilaclar.get(key)?.u), x: true}).bitir();
+}
+export function adetYaz(kisi, key, adet) {
+  new Yazi().koy(yer(kisi, 'm_' + key), adetAlanlari(kisi.ilaclar.get(key), adet)).bitir();
+}
+
+function dozKoy(y, kisi, id, {u, ...d}) {
+  y.koy(yer(kisi, id), {d: metin(d), u: an(u)});
+}
+/** @param dozlar [{key, at, …}]; aynı ilacın birden çok dozu olabilir */
+export function dozCevapla(kisi, dozlar, alindi, alindigiAn = Date.now()) {
+  const y = new Yazi(), adetler = new Map();
+  for (const istek of dozlar) {
+    const id = M.dozId(istek.key, istek.at), k = kisi.ilaclar.get(istek.key);
+    const doz = kisi.dozlar.get(id) || {key: istek.key, name: k?.a.label || istek.name || '', at: istek.at, status: M.BEKLIYOR, takenAt: 0, used: 0, until: 0};
+    const s = M.isaretle(doz, k?.a, adetler.get(istek.key) || k?.adet || M.yeniAdet(), alindi, alindigiAn);
+    dozKoy(y, kisi, id, s.doz);
+    if (k) adetler.set(istek.key, s.adet);
+  }
+  for (const [key, adet] of adetler) {
+    const k = kisi.ilaclar.get(key);
+    if (metin(adet) !== metin(k.adet)) y.koy(yer(kisi, 'm_' + key), adetAlanlari(k, adet));
+  }
+  y.bitir();
+}
+
+export function randevuYaz(kisi, key, r) {
+  new Yazi().koy(yer(kisi, 'v_' + key), {d: metin(r), u: an(kisi.randevular.get(key)?.u), x: false}).bitir();
+}
+export function randevuSil(kisi, key) {
+  new Yazi().koy(yer(kisi, 'v_' + key), {d: '', u: an(kisi.randevular.get(key)?.u), x: true}).bitir();
+}
+
+/** @param uid kendi adım için boş */
+export function adKoy(uid, ad) {
+  const adlar = {...durum.adlar};
+  if (ad) adlar[uid] = ad;
+  else delete adlar[uid];
+  new Yazi().koy(ozel('s_names'), {d: metin(adlar), u: Date.now(), x: false}).bitir();
+  if (!uid && ad) profilYaz(ad, durum.gorenler).catch(e => dinleHata(e));
+}
+
+function profilYaz(ad, gorenler) {
+  return setDoc(doc(db, 'users', durum.ben.uid), {email: durum.ben.email, name: ad.slice(0, 100), helpers: gorenler});
+}
+export const gorenleriYaz = gorenler => profilYaz(durum.ben.ad, gorenler);
+
+// Resimler ve ses kayıtları
+
+const adresler = new Map();
+const TURLER = {jpg: 'image/jpeg', png: 'image/png', m4a: 'audio/mp4'};
+/** @param klasor "medicinePhotos" ya da "notePhotos" @return blob adresi, dosya henüz bulutta değilse null */
+export function dosya(uid, klasor, ad) {
+  if (!ad || !M.guvenliDosya(ad)) return Promise.resolve(null);
+  const yol = `users/${uid}/${klasor}/${ad}`;
+  if (!adresler.has(yol)) {
+    adresler.set(yol, (async () => {
+      const ref = doc(db, yol);
+      const s = await getDocFromCache(ref).catch(() => getDoc(ref));
+      const b = s.data()?.b;
+      if (!b) throw new Error('yok');
+      return URL.createObjectURL(new Blob([b.toUint8Array()], {type: TURLER[ad.split('.').pop()]}));
+    })().catch(() => {
+      setTimeout(() => adresler.delete(yol), 30_000); // Telefon az sonra yükleyebilir.
+      return null;
+    }));
+  }
+  return adresler.get(yol);
+}
+
+/** Resmi küçültüp buluta koyar. @return dosya adı */
+export async function resimEkle(uid, klasor, kaynak) {
+  const resim = await createImageBitmap(kaynak);
+  let veri, enBuyuk = klasor === 'notePhotos' ? 1600 : 1024;
+  do {
+    const oran = Math.min(1, enBuyuk / Math.max(resim.width, resim.height));
+    const tuval = new OffscreenCanvas(Math.max(1, Math.round(resim.width * oran)), Math.max(1, Math.round(resim.height * oran)));
+    const c = tuval.getContext('2d');
+    c.fillStyle = '#FFF'; // JPEG saydamlık bilmez.
+    c.fillRect(0, 0, tuval.width, tuval.height);
+    c.drawImage(resim, 0, 0, tuval.width, tuval.height);
+    veri = await tuval.convertToBlob({type: 'image/jpeg', quality: 0.9});
+    enBuyuk = Math.round(enBuyuk * 0.75);
+  } while (veri.size > 700_000 && enBuyuk > 200);
+  const ad = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.jpg`, yol = `users/${uid}/${klasor}/${ad}`;
+  new Yazi().koy(yol, {b: Bytes.fromUint8Array(new Uint8Array(await veri.arrayBuffer()))}).bitir();
+  adresler.set(yol, Promise.resolve(URL.createObjectURL(veri)));
+  return ad;
+}
+
+// Hesap
+
+export async function girisYap(email, parola) {
+  await signInWithEmailAndPassword(auth, email, parola);
+}
+export async function uyeOl(ad, email, parola) {
+  const {user} = await createUserWithEmailAndPassword(auth, email, parola);
+  await updateProfile(user, {displayName: ad});
+  await sendEmailVerification(user);
+}
+export const googleGiris = (idToken, accessToken) => signInWithCredential(auth, GoogleAuthProvider.credential(idToken, accessToken));
+export const parolaYenile = email => sendPasswordResetEmail(auth, email);
+export const postaGonder = () => sendEmailVerification(auth.currentUser);
+/** @return adres doğrulandıysa true; oturum o zaman açılır */
+export async function dogrulandiMi() {
+  await auth.currentUser.reload();
+  if (!auth.currentUser.emailVerified) return false;
+  await auth.currentUser.getIdToken(true); // Kurallar kimlikteki "doğrulandı" bilgisine bakar.
+  oturumDegisti(auth.currentUser);
+  return true;
+}
+/** Çıkar ve bu bilgisayardaki kopyayı siler. */
+export async function cik() {
+  for (const f of [...kapat, ...yakinKapat.values()]) f();
+  kapat = [];
+  yakinKapat.clear();
+  await signOut(auth);
+  await terminate(db);
+  await clearIndexedDbPersistence(db).catch(e => console.warn(e));
+}
+
+export function hataMetni(e) {
+  return {
+    'auth/network-request-failed': 'İnternete ulaşılamadı. Bağlantını kontrol edip yeniden dene.',
+    'auth/email-already-in-use': 'Bu adresle zaten bir hesap var. Giriş yapmayı ya da Google ile girmeyi dene.',
+    'auth/invalid-credential': 'E-posta ya da parola yanlış.',
+    'auth/wrong-password': 'E-posta ya da parola yanlış.',
+    'auth/user-not-found': 'E-posta ya da parola yanlış.',
+    'auth/weak-password': 'Parola en az 6 karakter olmalı.',
+    'auth/invalid-email': 'E-posta adresi geçersiz.',
+    'auth/too-many-requests': 'Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.',
+    'auth/user-disabled': 'Bu hesap kapatılmış.',
+    'auth/admin-restricted-operation': 'Yeni üyelik kapalı.',
+  }[e?.code] || 'Sunucu isteği kabul etmedi. Daha sonra yeniden dene.';
+}

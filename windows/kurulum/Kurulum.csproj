@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Dosely-Kurulum</AssemblyName>
+    <RootNamespace>Dosely</RootNamespace>
+    <Version>$(Surum)</Version>
+    <Product>Dosely</Product>
+    <AssemblyTitle>Dosely kurulumu</AssemblyTitle>
+    <Company>Dosely</Company>
+    <LangVersion>12</LangVersion>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>../kabuk/dosely.ico</ApplicationIcon>
+    <ApplicationManifest>../kabuk/app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Compile Include="../kabuk/Yerler.cs" />
+    <EmbeddedResource Include="$(Paket)" LogicalName="paket.zip" />
+  </ItemGroup>
+</Project>

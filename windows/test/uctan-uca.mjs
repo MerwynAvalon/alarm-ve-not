@@ -1,0 +1,245 @@
+// Emülatörle uçtan uca deneme. Önce: npm run web; firebase emulators:start --only firestore,auth --project demo-dosely (test/ içinde)
+// Kullanım: node test/uctan-uca.mjs [ekran görüntüsü klasörü]
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const {chromium} = createRequire(import.meta.url)('playwright');
+const resim = process.argv[2];
+const FS = 'http://127.0.0.1:8085/v1/projects/demo-dosely/databases/(default)/documents', AUTH = 'http://127.0.0.1:9099';
+const sahip = {Authorization: 'Bearer owner', 'Content-Type': 'application/json'};
+await fetch(`http://127.0.0.1:8085/emulator/v1/projects/demo-dosely/databases/(default)/documents`, {method: 'DELETE'});
+await fetch(`${AUTH}/emulator/v1/projects/demo-dosely/accounts`, {method: 'DELETE'});
+async function hesap(email, ad) {
+  const y = await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-dosely/accounts`, {method: 'POST', headers: sahip,
+    body: JSON.stringify({email, password: 'parola1', displayName: ad, emailVerified: true})})).json();
+  return y.localId;
+}
+const deger = v => typeof v === 'number' ? {integerValue: String(v)} : typeof v === 'boolean' ? {booleanValue: v} : Array.isArray(v) ? {arrayValue: {values: v.map(deger)}} : {stringValue: v};
+/** Telefon gibi yazar: updateMask ve sunucu saati. */
+async function telefon(yol, alanlar, s = true) {
+  const f = Object.fromEntries(Object.entries(alanlar).map(([k, v]) => [k, deger(v)]));
+  const y = await fetch(FS + ':commit', {method: 'POST', headers: sahip, body: JSON.stringify({writes: [{update: {name: `projects/demo-dosely/databases/(default)/documents/${yol}`, fields: f},
+    updateMask: {fieldPaths: Object.keys(f)}, ...(s && {updateTransforms: [{fieldPath: 's', setToServerValue: 'REQUEST_TIME'}]})}]})});
+  assert.equal(y.status, 200, await y.clone().text());
+}
+async function oku(yol) {
+  const y = await fetch(`${FS}/${yol}`, {headers: sahip});
+  if (y.status === 404) return null;
+  const f = (await y.json()).fields, o = {};
+  for (const [k, v] of Object.entries(f)) o[k] = v.integerValue ? Number(v.integerValue) : v.stringValue ?? v.booleanValue ?? v;
+  return o;
+}
+async function bekle(is, ne) {
+  for (let i = 0; i < 80; i++) {
+    const s = await is();
+    if (s) return s;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  throw new Error('Olmadı: ' + ne);
+}
+
+const simdi = Date.now(), G = 864e5, dk = 60_000;
+const gun = n => { const t = new Date(simdi + n * G); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+const suan = new Date(simdi), alarm = (hour, minute, o) => JSON.stringify({hour, minute, everyDays: 2, start: gun(0), label: '', vibrate: true, enabled: true, medicine: false, moreTimes: [], dose: '', photo: '',
+  notifyOnly: false, end: '', group: '', nag: true, perDose: 1, warnDays: 5, shape: 0, tint: 0, voice: '', ...o});
+const ilac = (h, m, o) => alarm(h, m, {everyDays: 1, medicine: true, start: gun(-20), ...o});
+const ben = await hesap('ben@ornek.com', 'Ahmet Yılmaz'), anne = await hesap('anne@ornek.com', 'Fatma');
+await telefon(`users/${ben}`, {email: 'ben@ornek.com', name: 'Ahmet Yılmaz', helpers: []}, false);
+await telefon(`users/${anne}`, {email: 'anne@ornek.com', name: 'Fatma', helpers: ['ben@ornek.com']}, false);
+const P = `users/${ben}/private/`, I = `users/${ben}/medicines/`, u = simdi - 10 * G;
+await telefon(P + 'a_su', {d: alarm(7, 30, {label: 'Çiçekleri sula', gelecekteki: 'alan'}), u, x: false});
+await telefon(P + 'a_cop', {d: alarm(21, 0, {label: 'Çöpü çıkar', days: 18, everyDays: 1}), u, x: false});
+await telefon(P + 'a_kapali', {d: alarm(6, 45, {everyDays: 1, enabled: false}), u, x: false});
+await telefon(P + 'n_1', {d: JSON.stringify({title: 'Alışveriş', body: '☐ Süt\n☑ Ekmek\n☐ Peynir', updated: simdi - 3e6, photos: [], pinned: true, color: 1, remindAt: 0, icon: 'shopping'}), u, x: false});
+await telefon(P + 'n_2', {d: JSON.stringify({title: 'Araba', body: 'Muayene mart ayında bitiyor.', updated: simdi - 9e7, photos: [], pinned: false, color: 5, remindAt: simdi + 3 * G}), u, x: false});
+await telefon(P + 'n_3', {d: JSON.stringify({title: '', body: 'Kapı şifresi komşuda', updated: simdi - 3e8, photos: []}), u, x: false});
+await telefon(P + 'z_bilinmeyen', {d: '{}', u});
+await telefon(I + 'm_tan', {d: ilac(9, 0, {label: 'Tansiyon ilacı', dose: '1 tablet', moreTimes: [1260], tint: 1}), u, x: false, q: JSON.stringify({stock: 3, boxSize: 28, lastTaken: 0}), v: u});
+await telefon(I + 'm_b12', {d: ilac(8, 0, {label: 'B12', group: 'Sabah ilaçları', shape: 1, tint: 2}), u, x: false, q: JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0}), v: u});
+await telefon(I + 'm_dvit', {d: ilac(8, 0, {label: 'D vitamini', dose: '3 damla', group: 'Sabah ilaçları', shape: 2, tint: 6}), u, x: false, q: JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0}), v: u});
+await telefon(I + 'm_agri', {d: ilac(8, 0, {label: 'Ağrı kesici', asNeeded: true, minHours: 6, end: '2000-01-01', tint: 4}), u, x: false, q: JSON.stringify({stock: 10, boxSize: 20, lastTaken: simdi - 2 * 36e5}), v: u});
+for (let g = 1; g < 9; g++) {
+  const t = new Date(simdi - g * G); t.setHours(8, 0, 0, 0);
+  for (const k of ['b12', 'dvit']) await telefon(`${I}d_${k}_${t.getTime()}`, {d: JSON.stringify({key: k, name: k === 'b12' ? 'B12' : 'D vitamini', at: t.getTime(), status: g === 3 ? 3 : g === 5 && k === 'b12' ? 2 : 1, takenAt: 0, used: 0}), u});
+}
+await telefon(I + 'v_goz', {d: JSON.stringify({title: 'Göz doktoru', place: 'Devlet Hastanesi, 3. kat', note: '', at: simdi + 5 * G}), u, x: false});
+await telefon(`users/${anne}/medicines/m_an`, {d: ilac(22, 0, {label: 'Kalp ilacı', dose: '1 tablet', tint: 2}), u, x: false, q: JSON.stringify({stock: 40, boxSize: 40, lastTaken: 0}), v: u});
+
+const sunucu = createServer(async (q, y) => {
+  const ad = q.url.split('?')[0].slice(1) || 'index.html';
+  try {
+    const b = await readFile(new URL('../build/web/' + ad, import.meta.url));
+    y.setHeader('Content-Type', ad.endsWith('.js') ? 'text/javascript' : ad.endsWith('.css') ? 'text/css' : 'text/html');
+    y.end(b);
+  } catch { y.statusCode = 404; y.end(); }
+}).listen(8181);
+const tarayici = await chromium.launch();
+const c = await tarayici.newContext({bypassCSP: true, viewport: {width: 1180, height: 760}, deviceScaleFactor: resim ? 2 : 1, locale: 'tr-TR'});
+const s = await c.newPage(), hatalar = [];
+s.on('pageerror', e => hatalar.push(e.stack));
+s.on('console', m => { if (m.type() === 'error' && !/400|404|INTERNET_DISCONNECTED/.test(m.text())) hatalar.push(m.text()); });
+await s.addInitScript(() => {
+  globalThis.DOSELY_DENEME = true;
+  globalThis.kabuk = [];
+  globalThis.kabukDeneme = m => globalThis.kabuk.push(m);
+  const f = {};
+  globalThis.chrome = {...globalThis.chrome, webview: {postMessage: m => globalThis.kabuk.push(m), addEventListener: (_, g) => { f.g = g; }}};
+  globalThis.kabuktan = data => f.g({data});
+});
+const kabuk = is => s.evaluate(is => globalThis.kabuk.filter(m => m.is === is), is);
+const cek = async ad => { if (resim) { await s.waitForTimeout(350); await s.screenshot({path: `${resim}/${ad}.png`}); } };
+const adim = ad => console.log('✓', ad);
+try {
+  await s.goto('http://localhost:8181/');
+  await s.getByLabel('E-posta adresin').waitFor();
+  await cek('giris');
+  await s.getByLabel('E-posta adresin').fill('ben@ornek.com');
+  await s.getByLabel('Parola').fill('yanlis1');
+  await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
+  await s.getByText('E-posta ya da parola yanlış.').waitFor();
+  await s.getByLabel('Parola').fill('parola1');
+  await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
+  await s.getByText('Çiçekleri sula').waitFor();
+  await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.0', otomatik: true}));
+  await cek('alarmlar');
+  adim('giriş ve alarmlar');
+
+  // Çalan alarm: bildirim çıkar, "Kapat" telefonu susturacak belgeyi yazar.
+  const at = Math.floor(simdi / dk) * dk;
+  await telefon(P + 'a_calan', {d: alarm(suan.getHours(), suan.getMinutes(), {label: 'Ocağı kapat', everyDays: 1}), u, x: false});
+  const b = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `a_calan_${at}`), 'alarm bildirimi');
+  assert.equal(b.baslik, 'Ocağı kapat');
+  await s.evaluate(d => kabuktan({is: 'dugme', deger: d}), b.dugmeler[0].is);
+  const r = await bekle(() => oku(P + 'r_calan'), 'r_ belgesi');
+  assert.deepEqual(JSON.parse(r.d), {at, until: 0});
+  await bekle(async () => (await kabuk('bildirimSil')).some(m => m.id === b.id), 'bildirimin kalkması');
+  adim('bilgisayardan kapatma');
+
+  // Telefondan kapatılınca bilgisayardaki bildirim kalkar; tek seferlik alarm kapatılınca silinir.
+  await telefon(P + 'a_tek', {d: alarm(suan.getHours(), suan.getMinutes(), {label: 'Tek', once: true, end: gun(0)}), u, x: false});
+  const tek = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `a_tek_${at}`), 'tek seferlik');
+  await s.evaluate(d => kabuktan({is: 'dugme', deger: d}), tek.dugmeler[0].is);
+  await bekle(async () => (await oku(P + 'a_tek')).x === true, 'tek seferlik silinir');
+  await telefon(P + 'a_iki', {d: alarm(suan.getHours(), suan.getMinutes(), {label: 'İki', everyDays: 1}), u, x: false});
+  await bekle(async () => (await kabuk('bildirim')).some(m => m.id === `a_iki_${at}`), 'ikinci alarm');
+  await telefon(P + 'r_iki', {d: JSON.stringify({at, until: 0}), u: Date.now()});
+  await bekle(async () => (await kabuk('bildirimSil')).some(m => m.id === `a_iki_${at}`), 'telefondan kapatma');
+  adim('telefondan kapatma ve tek seferlik alarm');
+
+  // İlaç: "Aldım" dozu ve kutuyu yazar.
+  await telefon(I + 'm_simdi', {d: ilac(suan.getHours(), suan.getMinutes(), {label: 'Antibiyotik', dose: '1 tablet', perDose: 2}), u, x: false, q: JSON.stringify({stock: 9, boxSize: 20, lastTaken: 0}), v: u});
+  const ib = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `m_${at}`), 'ilaç bildirimi');
+  assert.equal(ib.dugmeler[0].yazi, 'Aldım');
+  await s.evaluate(d => { kabuktan({is: 'dugme', deger: d}); kabuktan({is: 'dugme', deger: d}); }, ib.dugmeler[0].is); // Çift basma iki kez düşmez.
+  const dz = await bekle(() => oku(`${I}d_simdi_${at}`), 'doz');
+  const doz = JSON.parse(dz.d);
+  assert.deepEqual([doz.status, doz.used, doz.key, doz.name, doz.at], [1, 2, 'simdi', 'Antibiyotik', at]);
+  assert.equal(JSON.parse((await oku(I + 'm_simdi')).q).stock, 7);
+  adim('Aldım: doz ve kutu');
+
+  await s.getByRole('button', {name: 'İlaçlar'}).click();
+  await s.getByText('Göz doktoru').waitFor();
+  await s.getByRole('button', {name: 'Ayrıntıları aç'}).first().click();
+  await cek('ilaclar');
+  await s.getByRole('button', {name: 'Fatma'}).click();
+  await s.getByText('Kalp ilacı').first().waitFor();
+  await s.getByRole('button', {name: 'Adı değiştir'}).click();
+  await s.getByRole('textbox').last().fill('Annem');
+  await s.getByRole('button', {name: 'Tamam'}).click();
+  await s.getByRole('button', {name: 'Annem'}).waitFor();
+  assert.equal(JSON.parse((await bekle(() => oku(P + 's_names'), 'adlar')).d)[anne], 'Annem');
+  await s.getByRole('button', {name: 'İlaç ekle'}).click();
+  await s.getByLabel('İlacın adı').fill('Vitamin');
+  await s.getByRole('button', {name: 'Hafta günleri'}).click();
+  await s.getByRole('button', {name: 'Şurup'}).click();
+  await s.locator('input[type=file]').first().setInputFiles({name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')});
+  await s.locator('.cekmece img').waitFor();
+  await cek('ilac-duzenle');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  await s.getByText('Kaydedildi. Onun telefonuna gönderiliyor.').waitFor();
+  const liste = await bekle(async () => {
+    const y = await (await fetch(`${FS}/users/${anne}/medicines?pageSize=50`, {headers: sahip})).json();
+    return y.documents.length > 1 && y.documents;
+  }, 'yakının ilacı');
+  const yeni = JSON.parse(liste.find(d => !d.name.endsWith('m_an')).fields.d.stringValue);
+  assert.equal(yeni.label, 'Vitamin');
+  assert.ok(yeni.days > 0);
+  assert.ok(yeni.photo && await oku(`users/${anne}/medicinePhotos/${yeni.photo}`), 'resim bulutta');
+  adim('yakının ilaçları, ad verme, resimli ilaç ekleme');
+  await s.getByRole('button', {name: 'Benim'}).click();
+  await s.getByRole('button', {name: 'Geçmiş'}).click();
+  await cek('gecmis');
+  await s.keyboard.press('Escape');
+  await s.getByRole('button', {name: 'Şimdi aldım'}).click();
+  await s.getByText('henüz geçmedi').waitFor();
+  await s.getByRole('button', {name: 'Vazgeç'}).click();
+  adim('geçmiş ve gerektiğinde alınan ilaç uyarısı');
+
+  // Alarm düzenleme tanınmayan alanı korur.
+  await s.getByRole('button', {name: 'Alarmlar'}).click();
+  await s.getByText('Çiçekleri sula').click();
+  await s.getByLabel('Etiket').fill('Çiçekleri sula!');
+  await cek('alarm-duzenle');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  const su = await bekle(async () => { const o = await oku(P + 'a_su'); return o.d.includes('sula!') && o; }, 'alarm kaydı');
+  assert.equal(JSON.parse(su.d).gelecekteki, 'alan');
+  assert.ok(su.u >= simdi);
+  // Silme ve geri alma.
+  await s.getByRole('button', {name: 'Seçenekler'}).first().click();
+  await s.getByRole('menuitem', {name: 'Sil'}).click();
+  await bekle(async () => (await oku(P + 'a_kapali')).x, 'silme');
+  await s.getByRole('button', {name: 'Geri al'}).click();
+  await bekle(async () => !(await oku(P + 'a_kapali')).x, 'geri alma');
+  adim('alarm düzenleme, silme, geri alma');
+
+  await s.getByRole('button', {name: 'Notlar'}).click();
+  await s.getByText('Alışveriş').click();
+  const n = s.getByLabel('Not', {exact: true});
+  await n.click();
+  await s.keyboard.press('Control+End');
+  await s.keyboard.press('Enter');
+  await s.keyboard.type('Zeytin');
+  await bekle(async () => JSON.parse((await oku(P + 'n_1')).d).body === '☐ Süt\n☑ Ekmek\n☐ Peynir\n☐ Zeytin', 'not kaydı');
+  await cek('notlar');
+  await telefon(P + 'n_1', {d: JSON.stringify({title: 'Alışveriş', body: 'telefondan', updated: Date.now(), photos: [], pinned: true, color: 1, remindAt: 0}), u: Date.now() + 5, x: false});
+  await bekle(async () => await n.inputValue() === 'telefondan', 'telefondaki değişiklik açık nota gelir');
+  adim('notlar iki yönde');
+
+  // İnternet yokken yapılan değişiklik sonra gider.
+  await c.setOffline(true);
+  await s.getByRole('button', {name: 'Not ekle'}).click();
+  await s.keyboard.type('Çevrimdışı not');
+  await s.waitForTimeout(1200);
+  await c.setOffline(false);
+  await bekle(async () => (await (await fetch(`${FS}/${P.slice(0, -1)}?pageSize=50`, {headers: sahip})).json()).documents.some(d => d.fields.d.stringValue.includes('Çevrimdışı not')), 'çevrimdışı not');
+  adim('çevrimdışı değişiklik');
+
+  await s.getByRole('button', {name: 'Hesap'}).click();
+  await s.getByRole('button', {name: 'Kişi ekle'}).click();
+  await s.getByRole('textbox').last().fill('kardes@ornek.com');
+  await s.getByRole('button', {name: 'Ekle', exact: true}).click();
+  await bekle(async () => (await oku(`users/${ben}`)).helpers.arrayValue.values?.length === 1, 'paylaşım');
+  await cek('hesap');
+  await s.getByRole('button', {name: 'Ayarlar'}).click();
+  await s.getByRole('button', {name: 'Karanlık'}).click();
+  await cek('ayarlar');
+  await s.getByRole('button', {name: 'İlaçlar'}).click();
+  await cek('ilaclar-karanlik');
+  await s.setViewportSize({width: 760, height: 620});
+  await cek('ilaclar-dar');
+  await s.getByRole('button', {name: 'Hesap'}).click();
+  await s.getByRole('button', {name: 'Çıkış yap'}).click();
+  await s.getByRole('button', {name: 'Çıkış yap'}).last().click();
+  await s.getByLabel('E-posta adresin').waitFor();
+  adim('paylaşım, ayarlar, çıkış');
+  assert.deepEqual(hatalar, []);
+  console.log('HEPSİ GEÇTİ');
+} catch (e) {
+  console.error(e.message, hatalar.slice(0, 5));
+  await s.screenshot({path: '/tmp/hata.png', timeout: 5000}).catch(() => {});
+  process.exitCode = 1;
+} finally {
+  await tarayici.close();
+  sunucu.close();
+}
