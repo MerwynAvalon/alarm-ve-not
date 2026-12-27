@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "1.9",
-  "notes": "Yeni görünüm: Bugün özeti, sade kartlar, simgeler ve renkli notlar.\nİlaç alarmına kendi sesini kaydetme.\nBütün ilaçları tek ekranda gösterme.\nFotoğrafsız ilaca şekil ve renk seçme, gruba doğrudan ilaç ekleme.\nAlarm, ilaç ve not için ayrı widget'lar.\nBüyük yazı seçeneği, yenilenen Hesap ve Ayarlar düğmeleri.",
-  "apk": "Dosely-1.9.apk",
-  "sha256": "adcccb1b70d53ade9c1491fba41c341326296d39985e8edfe8559582850a1936"
+  "versionCode": 12,
+  "versionName": "2.0",
+  "notes": "Haftanın günlerini seçme, tek seferlik alarm, erteleme süresi ve yavaşça yükselen ses.\nAlarm kartında ⋮ menüsü: ön izleme, sıradakini atlama, kopyalama, silme. Silineni geri alma.\nBir telefonda kapatılan alarm, aynı hesaptaki öbür telefonda da susar.\nGerektiğinde alınan ilaçlar, doktor randevuları ve doktora göndermek için PDF.\nYakının ilacını almazsa bildirim. Kişilerin adını değiştirme.\nAlarmlara resim, notlara simge ekleme.",
+  "apk": "Dosely-2.0.apk",
+  "sha256": "6e625a750f98d641cd8159150922ebae6b29ccae57315c3a5630e1d4d71be339"
 }
