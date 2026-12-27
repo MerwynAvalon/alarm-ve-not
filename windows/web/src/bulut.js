@@ -27,7 +27,8 @@ if (deneme) {
 const GECMIS = 90 * M.GUN;
 
 const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(),
-  olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(), hazir: false, eski: false});
+  olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(),
+  sular: new Map(), belirtiler: new Map(), belgeler: new Map(), hazir: false, eski: false});
 
 /** Ekranların okuduğu her şey. */
 export const durum = {
@@ -266,8 +267,6 @@ function dinleBen() {
 }
 
 function dinleIlaclar(kisi) {
-  const yer = collection(db, 'users', kisi.uid, 'medicines');
-  let kalan = 3;
   const al = (s) => {
     for (const c of s.docChanges()) {
       const id = c.doc.id, key = id.slice(2), v = c.doc.data(), sil = c.type === 'removed' || v.x === true;
@@ -284,27 +283,29 @@ function dinleIlaclar(kisi) {
       } else if (id.startsWith('v_')) {
         if (o) kisi.randevular.set(key, {key, u: sayiAl(v, 'u'), r: {title: '', place: '', note: '', ...o}});
         else kisi.randevular.delete(key);
+      } else if (id.startsWith('t_')) {
+        if (o?.day) kisi.belgeler.set(key, {key, u: sayiAl(v, 'u'), o: {title: '', note: '', ...o, photos: Array.isArray(o.photos) ? o.photos : []}});
+        else kisi.belgeler.delete(key);
       } else if (id === 'h_plan') {
         kisi.plan = o || {};
         kisi.planU = sayiAl(v, 'u');
-      } else if (c.type !== 'removed') olcumAl(kisi, id, v);
+      } else if (c.type !== 'removed') birikenAl(kisi, id, v);
     }
   };
-  const ilk = {};
-  const gelen = ad => s => {
+  const tum = collection(db, 'users', kisi.uid, 'medicines'), aralik = (bas, son) => query(tum, where(documentId(), '>=', bas), where(documentId(), '<', son));
+  // Hedefler, ilaçlar, belgeler ve randevular tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
+  const sorgular = [aralik('h_', 'i_'), aralik('m_', 'o_'), aralik('t_', 'w_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
+  const gelmeyen = new Set(sorgular);
+  const birak = sorgular.map(sorgu => onSnapshot(sorgu, s => {
     al(s);
-    if (!ilk[ad]) ilk[ad] = true, kalan--;
-    kisi.hazir = kalan === 0;
+    gelmeyen.delete(sorgu);
+    kisi.hazir = !gelmeyen.size;
     degisti();
-  };
-  // Hedefler ve ilaçlar, sonra randevular. Biriken kayıtlar (doz, ölçüm, adım) son sorgudan, yalnızca yenileri iner.
-  const a = onSnapshot(query(yer, where(documentId(), '>=', 'e'), where(documentId(), '<', 'o_')), gelen('ilac'), dinleHata);
-  const r = onSnapshot(query(yer, where(documentId(), '>=', 'v_'), where(documentId(), '<', 'w_')), gelen('randevu'), dinleHata);
-  const b = onSnapshot(query(yer, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS))), gelen('doz'), dinleHata);
-  return () => { a(); r(); b(); };
+  }, dinleHata));
+  return () => birak.forEach(f => f());
 }
 
-function olcumAl(kisi, id, v) {
+function birikenAl(kisi, id, v) {
   const o = v.x === true ? null : icerik(id, v), key = id.slice(2);
   if (id.startsWith('o_')) {
     if (M.olcumMu(o)) kisi.olcumler.set(key, {key, u: sayiAl(v, 'u'), o});
@@ -312,6 +313,12 @@ function olcumAl(kisi, id, v) {
   } else if (id.startsWith('w_')) {
     if (o?.steps >= 0) kisi.adimlar.set(key, o);
     else kisi.adimlar.delete(key);
+  } else if (id.startsWith('i_')) {
+    if (o?.glasses >= 0) kisi.sular.set(key, {u: sayiAl(v, 'u'), o});
+    else kisi.sular.delete(key);
+  } else if (id.startsWith('b_')) {
+    if (o?.text && o.at) kisi.belirtiler.set(key, {key, u: sayiAl(v, 'u'), o});
+    else kisi.belirtiler.delete(key);
   }
 }
 
@@ -321,14 +328,14 @@ function dozOku(id, v) {
   return o && {used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u'), silindi};
 }
 
-/** Üç aydan eski dozları ve ölçümleri de indirir. */
+/** Üç aydan eski dozları, ölçümleri ve belirtileri de indirir. */
 export async function eskiGecmis(kisi) {
   if (kisi.eski) return;
   kisi.eski = true;
   try {
     const iste = (bas, son) => getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', bas), where(documentId(), '<', son)));
-    const [s, olcumler] = await Promise.all([iste('d_', 'e'), iste('o_', 'p')]);
-    for (const d of olcumler.docs) if (!kisi.olcumler.has(d.id.slice(2))) olcumAl(kisi, d.id, d.data());
+    const [s, ...oburleri] = await Promise.all([iste('d_', 'e'), iste('o_', 'p'), iste('b_', 'c')]);
+    for (const d of oburleri.flatMap(x => x.docs)) if (!(d.id.startsWith('o_') ? kisi.olcumler : kisi.belirtiler).has(d.id.slice(2))) birikenAl(kisi, d.id, d.data());
     for (const d of s.docs) {
       const doz = !kisi.dozlar.has(d.id) && dozOku(d.id, d.data());
       if (doz) kisi.dozlar.set(d.id, doz);
@@ -465,6 +472,22 @@ export function olcumYaz(kisi, key, o) {
 export function olcumSil(kisi, key) {
   new Yazi().koy(yer(kisi, 'o_' + key), {d: '', u: an(kisi.olcumler.get(key)?.u), x: true}).bitir();
 }
+export function suYaz(kisi, gun, o) {
+  new Yazi().koy(yer(kisi, 'i_' + gun), {d: metin(o), u: an(kisi.sular.get(gun)?.u), x: false}).bitir();
+}
+export function belirtiYaz(kisi, key, o) {
+  new Yazi().koy(yer(kisi, 'b_' + key), {d: metin(o), u: an(kisi.belirtiler.get(key)?.u), x: false}).bitir();
+}
+export function belirtiSil(kisi, key) {
+  new Yazi().koy(yer(kisi, 'b_' + key), {d: '', u: an(kisi.belirtiler.get(key)?.u), x: true}).bitir();
+}
+export function belgeYaz(kisi, key, o) {
+  new Yazi().koy(yer(kisi, 't_' + key), {d: metin(o), u: an(kisi.belgeler.get(key)?.u), x: false}).bitir();
+}
+/** Resimleri durur ki "Geri al" çalışsın. */
+export function belgeSil(kisi, key) {
+  new Yazi().koy(yer(kisi, 't_' + key), {d: '', u: an(kisi.belgeler.get(key)?.u), x: true}).bitir();
+}
 export function planYaz(kisi, plan) {
   new Yazi().koy(yer(kisi, 'h_plan'), {d: metin(plan), u: an(kisi.planU), x: false}).bitir();
 }
@@ -509,10 +532,10 @@ export function dosya(uid, klasor, ad) {
   return adresler.get(yol);
 }
 
-/** Resmi küçültüp buluta koyar. @return dosya adı */
-export async function resimEkle(uid, klasor, kaynak) {
+/** Resmi küçültüp buluta koyar. @param enBuyuk uzun kenarı; yazı okunacaksa 1600 @return dosya adı */
+export async function resimEkle(uid, klasor, kaynak, enBuyuk = klasor === 'notePhotos' ? 1600 : 1024) {
   const resim = await createImageBitmap(kaynak);
-  let veri, enBuyuk = klasor === 'notePhotos' ? 1600 : 1024;
+  let veri;
   do {
     const oran = Math.min(1, enBuyuk / Math.max(resim.width, resim.height));
     const tuval = new OffscreenCanvas(Math.max(1, Math.round(resim.width * oran)), Math.max(1, Math.round(resim.height * oran)));

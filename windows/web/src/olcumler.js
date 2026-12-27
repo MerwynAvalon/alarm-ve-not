@@ -1,14 +1,14 @@
-// Tansiyon, şeker ve adımlar. Adımı telefon sayar, burada yalnızca görünür.
+// Tansiyon, şeker, kilo, su ve adımlar. Adımı telefon sayar, burada yalnızca görünür.
 import * as M from './model.js';
 import * as B from './bulut.js';
-import {h, dugme, simgeDugme, alan, secim, cekmece, haber} from './arayuz.js';
+import {h, simge, dugme, simgeDugme, alan, secim, cekmece, pencere, haber} from './arayuz.js';
 import {giris, saatGiris, gunGiris} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiler} from './kisi.js';
 
-const TURLER = [M.TANSIYON, M.SEKER], ADIM = 10;
+const TURLER = [M.TANSIYON, M.SEKER, M.KILO], ADIM = 10;
 let sure = 30, ogun = '';
-const satirSayisi = {[M.TANSIYON]: ADIM, [M.SEKER]: ADIM};
+const satirSayisi = {[M.TANSIYON]: ADIM, [M.SEKER]: ADIM, [M.KILO]: ADIM};
 
 /** Bir türün ölçümleri, en yenisi önce. */
 const olcumler = (k, tur) => [...k.olcumler.values()].filter(x => x.o.kind === tur).sort((x, y) => y.o.at - x.o.at);
@@ -18,7 +18,7 @@ export function olcumEkrani() {
   return [h('header.baslik', h('h1', 'Ölçümler')),
     h('div.govde', kisiler(), !k.hazir ? h('p.bos', 'Ölçümler geliyor…') : [
       h('div', {style: 'max-width:24rem;margin-bottom:.75rem'}, secim([[7, '7 gün'], [30, '30 gün'], [90, '3 ay']], sure, v => { sure = v; yenile(); }, 'Süre')),
-      h('div.olcumler', TURLER.map(tur => bolum(k, tur, simdi)), adimKarti(k, simdi, true))])];
+      h('div.olcumler', TURLER.map(tur => bolum(k, tur, simdi)), suKarti(k, simdi), adimKarti(k, simdi, true))])];
 }
 
 function bolum(k, tur, simdi) {
@@ -27,12 +27,12 @@ function bolum(k, tur, simdi) {
   const bas = simdi - sure * M.GUN, liste = hepsi.map(x => x.o).filter(o => o.at >= bas && o.at <= simdi && (tur !== M.SEKER || o.meal === ogun));
   const disi = liste.filter(o => M.hedefDisi(k.plan, o)).length, n = satirSayisi[tur];
   return h('section.kart', {'aria-label': M.OLCUM_ADI[tur]}, h('div.satir', h('h2.altbaslik.esnek', M.OLCUM_ADI[tur]),
-      simgeDugme('settings', M.OLCUM_ADI[tur] + ' hedefi ve hatırlatması', () => planDuzenle(k, tur)), dugme('Ölçüm ekle', () => olcumDuzenle(k, tur), {tur: 'cizgi', ikon: 'plus'})),
+      tur !== M.KILO && simgeDugme('settings', M.OLCUM_ADI[tur] + ' hedefi ve hatırlatması', () => planDuzenle(k, tur)), dugme('Ölçüm ekle', () => olcumDuzenle(k, tur), {tur: 'cizgi', ikon: 'plus'})),
     !hepsi.length ? h('p.muted', {style: 'margin-top:.5rem'}, 'Henüz ölçüm yok.') : [
       tur === M.SEKER && h('div', {style: 'margin-top:.75rem'}, h('div.kartsecim', secim(M.OGUNLER, ogun, v => { ogun = v; yenile(); }, 'Ne zaman ölçüldü'))),
       !liste.length ? h('p.muted', {style: 'margin:.75rem 0'}, 'Bu sürede ölçüm yok.') : [
-        h('div.muted.kucuk', {style: 'margin-top:.75rem'}, 'Ortalama'), h('div.buyuksayi', M.ortalama(liste)),
-        h('div.muted.kucuk', `${liste.length} ölçüm${disi ? `, ${disi} tanesi hedefin dışında` : ''}`), grafik(liste, k.plan, bas, simdi)],
+        h('div.muted.kucuk', {style: 'margin-top:.75rem'}, tur === M.KILO ? 'Son ölçüm' : 'Ortalama'), h('div.buyuksayi', tur === M.KILO ? M.olcumSayisi(liste[0]) + ' kg' : M.ortalama(liste)),
+        h('div.muted.kucuk', `${liste.length} ölçüm${disi ? `, ${disi} tanesi hedefin dışında` : ''}${tur === M.KILO && liste.length > 1 ? ', ' + M.kiloFarki(liste) : ''}`), grafik(liste, k.plan, bas, simdi)],
       hepsi.slice(0, n).map(x => satir(k, x, simdi)),
       (hepsi.length > n || !k.eski) && dugme('Daha eskiler', () => {
         satirSayisi[tur] += 3 * ADIM;
@@ -54,16 +54,22 @@ const EN = 520, BOY = 210;
 /** Zamana göre çizgi; hedef girildiyse aralığı arkada gölgedir. Aynı bilgiler alttaki listede de var. */
 function grafik(yeniden, plan, bas, son) {
   const n = yeniden.toReversed(), bp = n[0].kind === M.TANSIYON;
-  const seriler = bp ? [['Büyük', o => o.high, M.aralik(plan, 'high')], ['Küçük', o => o.low, M.aralik(plan, 'low')]] : [['', o => o.value, M.aralik(plan, n[0].meal)]];
+  const seriler = bp ? [['Büyük', o => o.high, M.aralik(plan, 'high')], ['Küçük', o => o.low, M.aralik(plan, 'low')]] : [['', o => o.value, n[0].kind === M.KILO ? [0, 0] : M.aralik(plan, n[0].meal)]];
   const degerler = seriler.flatMap(([, f, a]) => [...n.map(f), ...a.filter(v => v > 0)]);
-  const alt = Math.max(0, Math.floor((Math.min(...degerler) - 5) / 20) * 20), ust = Math.floor((Math.max(...degerler) + 24) / 20) * 20;
+  let alt = Math.max(0, Math.floor((Math.min(...degerler) - 5) / 20) * 20), ust = Math.floor((Math.max(...degerler) + 24) / 20) * 20, adim = ust - alt <= 80 ? 20 : ust - alt <= 200 ? 40 : 100;
+  if (n[0].kind === M.KILO) { // Kilo az değişir: ölçek de dar olmalı.
+    const en = Math.min(...degerler), cok = Math.max(...degerler);
+    adim = [1, 2, 5, 10, 20, 50].find(x => (cok - en) / x <= 3) || 100;
+    alt = (Math.ceil(en / adim) - 1) * adim;
+    ust = (Math.floor(cok / adim) + 1) * adim;
+  }
   const sol = 34, sag = EN - (bp ? 54 : 10), x = an => sol + (sag - sol) * (an - bas) / (son - bas), y = v => BOY - 24 - (BOY - 34) * (v - alt) / (ust - alt);
-  const adim = ust - alt <= 80 ? 20 : ust - alt <= 200 ? 40 : 100, cizgi = [];
+  const cizgi = [];
   for (let v = Math.ceil(alt / adim) * adim; v <= ust; v += adim) cizgi.push(`<path class="izgaracizgi" d="M${sol},${y(v)}H${sag}"/><text x="${sol - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
   // Büyük ve küçüğün son noktaları yakınsa adları üst üste binmesin.
   const ad = seriler.map(([, f]) => y(f(n.at(-1))));
   if (bp && ad[1] - ad[0] < 15) ad[1] = ad[0] + 15;
-  const svg = h('div.grafik', {role: 'img', 'aria-label': `${M.OLCUM_ADI[n[0].kind]} grafiği, ${n.length} ölçüm, ortalama ${M.ortalama(n)}`});
+  const svg = h('div.grafik', {role: 'img', 'aria-label': `${M.OLCUM_ADI[n[0].kind]} grafiği, ${n.length} ölçüm, ${n[0].kind === M.KILO ? 'son ölçüm ' + M.olcumSayisi(n.at(-1)) : 'ortalama ' + M.ortalama(n)}`});
   svg.innerHTML = `<svg viewBox="0 0 ${EN} ${BOY}">${seriler.map(([, , [az, cok]], i) => az || cok
     ? `<rect class="c${i} hedef" x="${sol}" width="${sag - sol}" y="${y(cok || ust)}" height="${y(az || alt) - y(cok || ust)}"/>` : '').join('')}${cizgi.join('')}
     <text x="${sol}" y="${BOY - 5}">${M.gunAdi(M.gununNo(bas), son)}</text><text x="${sag}" y="${BOY - 5}" text-anchor="end">Bugün</text><path class="imlec" d=""/>
@@ -86,9 +92,30 @@ function grafik(yeniden, plan, bas, son) {
 export function sonOlcumler(k, simdi) {
   return h('section.kart', h('h2.altbaslik', 'Ölçümler'), TURLER.map(tur => {
     const x = olcumler(k, tur)[0], disi = x && M.hedefDisi(k.plan, x.o);
-    return h('div.uye.olcum', h('span.esnek', h('span.kalin', M.OLCUM_ADI[tur]), h('span.muted.kucuk', x ? M.gunSaat(x.o.at, simdi) + (disi ? ', hedefin dışında' : '') : 'Henüz ölçüm yok')),
+    return h('div.uye.olcum', h('span.esnek', h('span.kalin', M.OLCUM_ADI[tur]), h('span.muted.kucuk', x ? M.gunSaat(x.o.at, simdi) + (tur === M.KILO ? '  ·  kg' : '') + (disi ? ', hedefin dışında' : '') : 'Henüz ölçüm yok')),
       x && h('b' + (disi ? '.bad' : ''), M.olcumSayisi(x.o)), simgeDugme('plus', M.OLCUM_ADI[tur] + ' ölçümü ekle', () => olcumDuzenle(k, tur)));
   }));
+}
+
+export function suKarti(k, simdi) {
+  const gun = M.gunMetni(M.gununNo(simdi)), o = M.gununSuyu(k.sular, gun);
+  const koy = degisen => B.suYaz(k, gun, {...M.gununSuyu(k.sular, gun), ...degisen});
+  return h('section.kart', {'aria-label': 'Su'}, h('div.satir', h('h2.altbaslik.esnek', 'Su'), simgeDugme('settings', 'Su hedefi ve bardak boyu', () => suHedefi(o, koy))),
+    h('div.satir', h('div.esnek', h('div.buyuksayi', `${M.sayi(o.glasses)} / ${M.sayi(o.goal)} bardak`),
+        h('div.muted.kucuk', `${M.sayi(o.glasses * o.ml / 1000)} litre${o.glasses >= o.goal ? ', hedef tamamlandı' : ''}`)),
+      h('button.simge', {title: 'Bir bardak sil', 'aria-label': 'Bir bardak sil', disabled: o.glasses < 1, onclick: () => koy({glasses: Math.max(0, o.glasses - 1)})}, simge('minus')),
+      dugme('Bardak ekle', () => koy({glasses: o.glasses + 1}), {tur: 'cizgi', ikon: 'plus'})),
+    h('div.cubuk', h('i', {style: `width:${Math.min(100, 100 * o.glasses / o.goal)}%;background:var(--su)`})));
+}
+
+function suHedefi(o, koy) {
+  const hedef = sayiAlani(o.goal, {maxLength: 2}), ml = sayiAlani(o.ml);
+  pencere('Su hedefi', h('div', alan('Günde kaç bardak?', hedef), alan('Bardağın kaç mililitre?', ml)), [['Vazgeç'], ['Kaydet', () => {
+    const goal = tamSayi(hedef.value), boy = tamSayi(ml.value);
+    if (!(goal >= 1 && goal <= 30)) return haber('Hedefi 1 ile 30 bardak arasında yaz.'), false;
+    if (!(boy >= 50)) return haber('Bardağın boyunu yaz, ör. 200.'), false;
+    koy({goal, ml: boy});
+  }, 'ana']]);
 }
 
 /** Telefon adım paylaşmıyorsa hiçbir şey göstermez. @param gunler son iki haftanın çubukları da görünsün */
@@ -105,6 +132,13 @@ export function adimKarti(k, simdi, gunler) {
     })));
 }
 
+/** Geçmiş takviminde seçili günün ölçümleri. */
+export function gunOlcumleri(k, gun) {
+  const liste = [...k.olcumler.values()].filter(x => M.gununNo(x.o.at) === gun).sort((x, y) => x.o.at - y.o.at);
+  return liste.length > 0 && [h('div.bolum', 'Ölçümler'), h('div.kart', liste.map(({o}) => h('div.doz', h('time', M.anSaati(o.at)), h('span.esnek', M.OLCUM_ADI[o.kind]),
+    h('b' + (M.hedefDisi(k.plan, o) ? '.bad' : ''), M.olcumSayisi(o)), h('span.muted.kucuk', M.olcumEki(o)))))];
+}
+
 // Düzenleme
 
 const tamSayi = s => /^\d{1,3}$/.test(s.trim()) ? Number(s) : s.trim() ? -1 : 0;
@@ -113,18 +147,18 @@ const sayiAlani = (deger, ek) => giris({value: deger || '', inputMode: 'numeric'
 function olcumDuzenle(k, tur, x) {
   const bp = tur === M.TANSIYON, eski = x?.o || {}, t = new Date(eski.at || Date.now());
   let gun = M.gunMetni(M.gununNo(t)), dk = t.getHours() * 60 + t.getMinutes(), meal = eski.meal || '', c;
-  const alanlar = bp ? [['Büyük', 'high'], ['Küçük', 'low'], ['Nabız', 'pulse']] : [['Şeker (mg/dL)', 'value']];
-  const girisler = alanlar.map(([, ad]) => sayiAlani(eski[ad], {className: 'gir sayi'})), not = giris({value: eski.note || '', maxLength: 500});
+  const alanlar = bp ? [['Büyük', 'high'], ['Küçük', 'low'], ['Nabız', 'pulse']] : [[tur === M.KILO ? 'Kilo (kg)' : 'Şeker (mg/dL)', 'value']];
+  const girisler = alanlar.map(([, ad]) => sayiAlani(tur === M.KILO && eski[ad] ? M.sayi(eski[ad]) : eski[ad], {className: 'gir sayi', ...(tur === M.KILO && {inputMode: 'decimal', maxLength: 6})})), not = giris({value: eski.note || '', maxLength: 500});
   const kaydet = () => {
     const o = {...eski, kind: tur, note: not.value.trim()};
     // Dakikaya dokunulmadıysa ölçümün anı aynen kalsın.
     const an = M.anOf(M.gunNo(gun), dk);
     o.at = x && an === Math.floor(eski.at / M.DAKIKA) * M.DAKIKA ? eski.at : an;
-    alanlar.forEach(([, ad], i) => { o[ad] = tamSayi(girisler[i].value); });
-    if (!bp) o.meal = meal;
+    alanlar.forEach(([, ad], i) => { o[ad] = tur === M.KILO ? Math.round(M.sayiOku(girisler[i].value) * 10) / 10 : tamSayi(girisler[i].value); });
+    if (tur === M.SEKER) o.meal = meal;
     const hata = M.olcumHatasi(o, Date.now());
     if (hata) return haber(hata);
-    if (!bp) ogun = meal;
+    if (tur === M.SEKER) ogun = meal;
     B.olcumYaz(k, x?.key || B.yeniKey(), o);
     haber('Ölçüm kaydedildi.');
     c.kapat();
@@ -133,7 +167,7 @@ function olcumDuzenle(k, tur, x) {
   c = cekmece((x ? '' : 'Yeni ölçüm: ') + M.OLCUM_ADI[tur], h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }},
     h('div.satir', {style: 'gap:.75rem'}, alanlar.map(([ad], i) => h('div.esnek', alan(ad, girisler[i])))),
     bp ? h('p.muted.kucuk', {style: 'margin-top:.375rem'}, 'Aletteki sayıları aynen yaz. Nabzı boş bırakabilirsin.')
-      : h('div', {style: 'margin-top:.75rem'}, secim(M.OGUNLER, meal, v => { meal = v; }, 'Ne zaman ölçüldü')),
+      : tur === M.SEKER && h('div', {style: 'margin-top:.75rem'}, secim(M.OGUNLER, meal, v => { meal = v; }, 'Ne zaman ölçüldü')),
     h('div.satir', {style: 'gap:.75rem'}, h('div.esnek', alan('Gün', gunGiris(gun, v => { gun = v; }, {max: M.gunMetni(M.gununNo(Date.now()))}))), h('div.esnek', alan('Saat', saatGiris(dk, v => { dk = v; })))),
     alan('Not', not),
     x && dugme('Ölçümü sil', () => { c.kapat(); B.olcumSil(k, x.key); haber('Ölçüm silindi.', 'Geri al', () => B.olcumYaz(k, x.key, x.o)); }, {tur: 'sil', style: 'margin-top:1rem'}),

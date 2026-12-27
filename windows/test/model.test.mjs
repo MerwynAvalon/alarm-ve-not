@@ -177,3 +177,18 @@ test('ölçümler', () => {
   assert.match(M.olcumHatasi({...t, at: 9}, 5), /henüz/);
   assert.match(M.olcumHatasi({...s, meal: ''}, 5), /Aç, tok/);
 });
+
+test('kilo, su, belirti ve belge', () => {
+  const k = (gun, value) => ({kind: 'weight', at: new Date(2026, 11, gun, 9).getTime(), value, note: ''});
+  assert.ok(M.olcumMu(k(1, 72.4)));
+  assert.deepEqual([M.olcumSayisi(k(1, 72.4)), M.olcumEki(k(1, 72.4)), M.hedefDisi({fasting: [80, 90]}, k(1, 72.4))], ['72,4', 'kg', false]);
+  assert.match(M.olcumHatasi(k(1, -0.1), Infinity), /Kiloyu/);
+  assert.equal(M.kiloFarki([k(20, 71.2), k(5, 73), k(1, 72.4)]), '19 günde 1,2 kg azaldı');
+  assert.equal(M.kiloFarki([k(3, 72), k(1, 72)]), '2 günde değişmedi');
+  const sular = new Map([['2026-12-20', {o: {glasses: 3, goal: 10, ml: 250}}], ['2026-12-18', {o: {glasses: 9, goal: 6, ml: 100}}]]);
+  assert.deepEqual(M.gununSuyu(sular, '2026-12-27'), {glasses: 0, goal: 10, ml: 250});
+  assert.equal(M.gununSuyu(sular, '2026-12-20').glasses, 3);
+  assert.deepEqual(M.gununSuyu(new Map(), '2026-12-27'), {glasses: 0, goal: 8, ml: 200});
+  assert.deepEqual(M.sikBelirtiler([{text: 'Bulantı'}, {text: 'İshal'}, {text: 'ishal'}], 1), ['İshal']);
+  assert.deepEqual([M.belgeAdi({kind: 'lab', title: ''}), M.belgeAdi({kind: 'yeni', title: ''}), M.belgeAdi({kind: 'lab', title: 'Kan'})], ['Tahlil', 'Diğer', 'Kan']);
+});

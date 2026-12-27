@@ -299,18 +299,18 @@ export function seri(ilaclar, kayitlar, simdi) {
 
 // Ölçümler (Measure.java, Plan.java)
 
-export const TANSIYON = 'bp', SEKER = 'sugar';
-export const OLCUM_ADI = {bp: 'Tansiyon', sugar: 'Şeker'};
+export const TANSIYON = 'bp', SEKER = 'sugar', KILO = 'weight';
+export const OLCUM_ADI = {bp: 'Tansiyon', sugar: 'Şeker', weight: 'Kilo'};
 /** Şekerin ne zaman ölçüldüğü. */
 export const OGUNLER = [['fasting', 'Aç'], ['after', 'Tok'], ['bed', 'Yatmadan']];
 const ogunAdi = m => (OGUNLER.find(([v]) => v === m.meal) || OGUNLER[0])[1];
 
 /** Bu sürümün tanıdığı bir ölçüm mü? */
-export const olcumMu = o => Number.isFinite(o?.at) && (o.kind === TANSIYON ? o.high > 0 && o.low > 0 : o.kind === SEKER && o.value > 0);
+export const olcumMu = o => Number.isFinite(o?.at) && (o.kind === TANSIYON ? o.high > 0 && o.low > 0 : (o.kind === SEKER || o.kind === KILO) && o.value > 0);
 /** "128/79" ya da "110". */
-export const olcumSayisi = o => o.kind === TANSIYON ? `${o.high}/${o.low}` : String(o.value);
+export const olcumSayisi = o => o.kind === TANSIYON ? `${o.high}/${o.low}` : sayi(o.value);
 /** Sayının yanına: "Nabız 70" ya da "mg/dL, aç". */
-export const olcumEki = o => o.kind === SEKER ? 'mg/dL, ' + kucuk(ogunAdi(o)) : o.pulse > 0 ? 'Nabız ' + o.pulse : '';
+export const olcumEki = o => o.kind === KILO ? 'kg' : o.kind === SEKER ? 'mg/dL, ' + kucuk(ogunAdi(o)) : o.pulse > 0 ? 'Nabız ' + o.pulse : '';
 export function ortalama(liste) {
   if (!liste.length) return '';
   const ort = f => Math.round(liste.reduce((t, o) => t + f(o), 0) / liste.length);
@@ -321,11 +321,13 @@ export function ortalama(liste) {
 export const aralik = (plan, ad) => Array.isArray(plan[ad]) ? [plan[ad][0] || 0, plan[ad][1] || 0] : [0, 0];
 export const aralikDisi = ([az, cok], n) => az > 0 && n < az || cok > 0 && n > cok;
 export const hedefDisi = (plan, o) => o.kind === TANSIYON ? aralikDisi(aralik(plan, 'high'), o.high) || aralikDisi(aralik(plan, 'low'), o.low)
-  : aralikDisi(aralik(plan, OGUNLER.some(([v]) => v === o.meal) ? o.meal : 'fasting'), o.value);
+  : o.kind === KILO ? false : aralikDisi(aralik(plan, OGUNLER.some(([v]) => v === o.meal) ? o.meal : 'fasting'), o.value);
 
 /** Yalnızca yazım hatasını yakalar; değer hakkında yorum yapmaz. @return sorun yoksa boş */
 export function olcumHatasi(o, simdi) {
-  if (o.kind === SEKER) {
+  if (o.kind === KILO) {
+    if (!(o.value >= 2 && o.value <= 400)) return 'Kiloyu yaz, ör. 72,4.';
+  } else if (o.kind === SEKER) {
     if (!(o.value >= 20 && o.value <= 900)) return 'Şekeri mg/dL olarak yaz, ör. 110.';
     if (!OGUNLER.some(([v]) => v === o.meal)) return 'Aç, tok ya da yatmadan seç.';
   } else {
@@ -337,6 +339,40 @@ export function olcumHatasi(o, simdi) {
   }
   return o.at > simdi ? 'Bu saat henüz gelmedi.' : '';
 }
+
+/** Kilonun dönem içindeki değişimi, ör. "30 günde 1,2 kg azaldı"; tek ölçümde boş. @param liste en yenisi önce */
+export function kiloFarki(liste) {
+  if (liste.length < 2) return '';
+  const fark = Math.round((liste[0].value - liste.at(-1).value) * 10) / 10, gun = Math.max(1, gununNo(liste[0].at) - gununNo(liste.at(-1).at));
+  return `${gun} günde ${fark ? `${sayi(Math.abs(fark))} kg ${fark < 0 ? 'azaldı' : 'arttı'}` : 'değişmedi'}`;
+}
+
+// Su, belirtiler, belgeler
+
+/** Günün suyu; o gün kayıt yoksa hedef ve bardak boyu en yeni günden sürer. @param sular Map("2026-12-27" → {o}) */
+export function gununSuyu(sular, gun) {
+  const o = sular.get(gun)?.o;
+  if (o) return o;
+  const son = [...sular.keys()].filter(g => g < gun).sort().at(-1), s = son ? sular.get(son).o : {};
+  return {glasses: 0, goal: s.goal || 8, ml: s.ml || 200};
+}
+
+export const SIDDET = [[1, 'Hafif'], [2, 'Orta'], [3, 'Şiddetli']];
+export const siddetAdi = n => (SIDDET.find(([v]) => v === n) || SIDDET[0])[1];
+/** Sık yazılan belirtiler, en çok yazılandan aza; yazım büyük küçük harfe bakmadan birleşir. */
+export function sikBelirtiler(liste, kac) {
+  const say = new Map();
+  for (const {text} of liste) {
+    const k = kucuk(text), v = say.get(k) || {text, n: 0};
+    v.n++;
+    say.set(k, v);
+  }
+  return [...say.values()].sort((x, y) => y.n - x.n).slice(0, kac).map(v => v.text);
+}
+
+export const BELGELER = [['lab', 'Tahlil'], ['prescription', 'Reçete'], ['other', 'Diğer']];
+export const belgeTuru = b => BELGELER.some(([v]) => v === b.kind) ? b.kind : 'other';
+export const belgeAdi = b => b.title || BELGELER.find(([v]) => v === belgeTuru(b))[1];
 
 // Metinler
 

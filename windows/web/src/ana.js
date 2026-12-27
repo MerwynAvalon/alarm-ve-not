@@ -4,7 +4,8 @@ import * as B from './bulut.js';
 import {h, simge, dugme} from './arayuz.js';
 import {kisi, kisiler} from './kisi.js';
 import {bugunKarti, randevuKarti, kutuUyarisi} from './ilaclar.js';
-import {sonOlcumler, adimKarti} from './olcumler.js';
+import {sonOlcumler, suKarti, adimKarti} from './olcumler.js';
+import {sonBelirtiler} from './belirtiler.js';
 import {acilKart} from './kart.js';
 
 export function anaEkran() {
@@ -14,7 +15,7 @@ export function anaEkran() {
   return [h('header.baslik', h('h1', 'Ana ekran'), ben && dugme('Acil durum kartı', acilKart, {ikon: 'sos'})),
     h('div.govde', kisiler(), h('div.anaduzen', h('div.sutun', seri(k, simdi), bugunKarti(k, simdi),
         biten.length > 0 && h('section.kart', h('h2.altbaslik', 'Biten ilaçlar'), biten.map(i => h('div.uye', h('div.kalin', i.a.label), kutuUyarisi(k, i, simdi))))),
-      h('div.sutun', sonOlcumler(k, simdi), adimKarti(k, simdi), randevuKarti(k, simdi), ben && siradakiAlarm(simdi))))];
+      h('div.sutun', sonOlcumler(k, simdi), suKarti(k, simdi), adimKarti(k, simdi), randevuKarti(k, simdi), sonBelirtiler(k, simdi), ben && siradakiAlarm(simdi))))];
 }
 
 /** Bütün dozların alındığı günler; iki günden kısası söylenmez. */

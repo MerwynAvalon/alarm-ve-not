@@ -4,6 +4,8 @@ import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, secim, cekmece, penc
 import {gunSeridi, giris, saatGiris, gunGiris, sayiGiris, siklikSecimi, hap, resimAlani, ilkBaslangic, ERTELEME, SEKILLER, RENKLER} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiAdi, kisiler} from './kisi.js';
+import {gunBelirtileri} from './belirtiler.js';
+import {gunOlcumleri} from './olcumler.js';
 
 const acik = new Set();
 
@@ -314,7 +316,8 @@ function gecmis(k) {
         })),
       biten.length > 0 && h('p', {style: 'margin-top:.75rem'}, `Bu ay alınan doz: ${alinan} / ${biten.length}`)),
     h('div.bolum', M.gunAdi(secili, simdi)), !liste.length ? h('p.muted', 'Bu gün için kayıt yok.')
-      : h('div.kart', liste.map(d => dozSatiri(k, d)), h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Yanlış işaretlediysen sağdaki yazıya tıklayıp düzelt.')));
+      : h('div.kart', liste.map(d => dozSatiri(k, d)), h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Yanlış işaretlediysen sağdaki yazıya tıklayıp düzelt.')),
+    h('div', gunOlcumleri(k, secili), gunBelirtileri(k, secili)));
   };
   const eskiMi = () => {
     if (Date.now() - new Date(y, ay, 1) > 85 * M.GUN) B.eskiGecmis(k).catch(() => haber('Eski kayıtlar indirilemedi. İnterneti kontrol et.'));

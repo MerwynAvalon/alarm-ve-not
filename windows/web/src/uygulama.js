@@ -7,13 +7,16 @@ import {alarmEkrani, alarmDuzenle} from './alarmlar.js';
 import {anaEkran} from './ana.js';
 import {ilacEkrani} from './ilaclar.js';
 import {olcumEkrani} from './olcumler.js';
+import {belirtiEkrani} from './belirtiler.js';
+import {belgeEkrani} from './belgeler.js';
 import {notEkrani, notAc, notEkle, notTazele} from './notlar.js';
 import {hesapEkrani, girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
 import {ayarEkrani, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
 
-const SEKMELER = [['ana', 'Ana ekran', 'home'], ['ilaclar', 'İlaçlar', 'pill'], ['olcumler', 'Ölçümler', 'heart'], ['notlar', 'Notlar', 'note']];
+const SEKMELER = [['ana', 'Ana ekran', 'home'], ['ilaclar', 'İlaçlar', 'pill'], ['olcumler', 'Ölçümler', 'heart'],
+  ['belirtiler', 'Belirtiler', 'smile'], ['belgeler', 'Belgeler', 'folder'], ['notlar', 'Notlar', 'note']];
 const ALT = [['alarmlar', 'Hatırlatmalar', 'alarm'], ['hesap', 'Hesap', 'person'], ['ayarlar', 'Ayarlar', 'settings']];
-const EKRANLAR = {ana: anaEkran, olcumler: olcumEkrani, alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, hesap: hesapEkrani, ayarlar: ayarEkrani};
+const EKRANLAR = {ana: anaEkran, olcumler: olcumEkrani, belirtiler: belirtiEkrani, belgeler: belgeEkrani, alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, hesap: hesapEkrani, ayarlar: ayarEkrani};
 let sekme = 'ana';
 const kok = document.getElementById('kok');
 let bekleyen = false;
