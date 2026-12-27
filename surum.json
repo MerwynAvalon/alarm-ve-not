@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "2.9",
-  "notes": "Uygulama artık turuncu, logosu da. Renk seçtiysen seçimin duruyor. Kolay mod: büyük yazı, yalnız sıradaki ilaç ve arama düğmesi (Ayarlar'da). Kutuların son kullanma tarihi karekoddan okunur, dolmadan haber verilir. Aynı etkin maddeyi içeren ilaçlar için uyarı. Reçete ve raporun bitiş günü hatırlatılır. Her randevunun kendi soru listesi var, cevapları da yazabilirsin. Ekranlar dikey sabit.",
-  "apk": "Dosely-2.9.apk",
-  "sha256": "df0ef21d64c81f2e563670355e39763b4c5123c2272411b4503e6d05f665ce6a"
+  "versionCode": 23,
+  "versionName": "3.0",
+  "notes": "Yeni Tedavi sekmesi: ilaçlar, randevular, doktora sorulacaklar, reçeteler, tahliller ve belirtiler bir arada. Notlar soldaki menüye taşındı.\nKartlar ekranın kendisinde düzenlenir: sağ üstteki kaleme dokun, kartları aç, kapat, ekle ya da taşı.\nUyku takibi: yattığın ve kalktığın saati yaz, haftalık ve aylık ortalamanı gör.\nBütün grafiklerde \"Tüm zamanlar\".\nYolculukta saat dilimi değişince ilaç saatlerinin nasıl süreceği sorulur.",
+  "apk": "Dosely-3.0.apk",
+  "sha256": "79e4b812832d46af091eefe296073be2f17dcbea317d8680b970af0f7317375b"
 }
