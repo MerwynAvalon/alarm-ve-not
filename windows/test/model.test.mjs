@@ -151,3 +151,29 @@ test('metinler', () => {
   assert.equal(M.sayiOku('x'), -1);
   assert.equal(M.sayiOku(''), -1);
 });
+
+test('seri: tamamlanan günler sayılır, atlanan bozmaz, eksik bozar, bugün bozmaz', () => {
+  const simdi = new Date(2026, 11, 27, 12).getTime(), an = g => new Date(2026, 11, 27 - g, 8).getTime();
+  const a = {...M.yeniAlarm(true), start: '2026-12-01'}, ilaclar = [{key: 'x', a, u: 0}];
+  const kur = durumlar => new Map(durumlar.map(([g, status, ek]) => [M.dozId('x', an(g)), {key: 'x', at: an(g), status, ...ek}]));
+  assert.equal(M.seri(ilaclar, kur([[3, 1], [2, 1], [1, 1], [0, 1]]), simdi), 4);
+  assert.equal(M.seri(ilaclar, kur([[3, 1], [2, 2, {skip: true}], [1, 1]]), simdi), 2);
+  assert.equal(M.seri(ilaclar, kur([[3, 1], [2, 2], [1, 1], [0, 2]]), simdi), 1);
+  assert.equal(M.seri(ilaclar, kur([[2, 1], [1, 0]]), simdi), 0); // 12 saati geçen bekleyen doz kaçırılmıştır.
+  assert.equal(M.seri([{key: 'x', a: {...a, asNeeded: true}, u: 0}], kur([[1, 1]]), simdi), 0);
+});
+
+test('ölçümler', () => {
+  const t = {kind: 'bp', at: 1, high: 128, low: 79, pulse: 70, note: ''}, s = {kind: 'sugar', at: 1, value: 110, meal: 'fasting', note: ''};
+  assert.ok(M.olcumMu(t) && M.olcumMu(s) && !M.olcumMu({kind: 'yeni', at: 1}) && !M.olcumMu({kind: 'bp', at: 1}));
+  assert.deepEqual([M.olcumSayisi(t), M.olcumEki(t), M.olcumSayisi(s), M.olcumEki(s)], ['128/79', 'Nabız 70', '110', 'mg/dL, aç']);
+  assert.equal(M.ortalama([t, {...t, high: 131, low: 80}]), '130/80');
+  assert.ok(!M.hedefDisi({}, t) && M.hedefDisi({high: [0, 125]}, t) && !M.hedefDisi({high: [0, 128], low: [60, 0]}, t));
+  assert.ok(M.hedefDisi({fasting: [70, 100]}, s) && !M.hedefDisi({after: [70, 100]}, s));
+  assert.equal(M.olcumHatasi(t, 5), '');
+  assert.match(M.olcumHatasi({...t, high: 12, low: 8}, 5), /üç haneli/);
+  assert.match(M.olcumHatasi({...t, low: 130}, 5), /küçük olmalı/);
+  assert.match(M.olcumHatasi({...t, pulse: -1}, 5), /Nabzı/);
+  assert.match(M.olcumHatasi({...t, at: 9}, 5), /henüz/);
+  assert.match(M.olcumHatasi({...s, meal: ''}, 5), /Aç, tok/);
+});

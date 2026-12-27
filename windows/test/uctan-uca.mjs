@@ -102,6 +102,8 @@ try {
   await s.getByText('E-posta ya da parola yanlış.').waitFor();
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
+  await s.getByRole('heading', {name: 'Ana ekran'}).waitFor();
+  await s.getByRole('button', {name: 'Hatırlatmalar'}).click();
   await s.getByText('Çiçekleri sula').waitFor();
   await s.evaluate(() => kabuktan({is: 'bilgi', surum: '1.5', otomatik: true}));
   await cek('alarmlar');
@@ -140,8 +142,9 @@ try {
   assert.equal(JSON.parse((await oku(I + 'm_simdi')).q).stock, 7);
   adim('Aldım: doz ve kutu');
 
-  await s.getByRole('button', {name: 'İlaçlar'}).click();
+  await s.getByRole('button', {name: 'Ana ekran'}).click();
   await s.getByText('Göz doktoru').waitFor();
+  await s.getByRole('button', {name: 'İlaçlar'}).click();
   await s.getByRole('button', {name: 'Ayrıntıları aç'}).first().click();
   await cek('ilaclar');
   await s.getByRole('button', {name: 'Fatma'}).click();
@@ -179,7 +182,7 @@ try {
   adim('geçmiş ve gerektiğinde alınan ilaç uyarısı');
 
   // Alarm düzenleme tanınmayan alanı korur.
-  await s.getByRole('button', {name: 'Alarmlar'}).click();
+  await s.getByRole('button', {name: 'Hatırlatmalar'}).click();
   await s.getByText('Çiçekleri sula').click();
   await s.getByLabel('Etiket').fill('Çiçekleri sula!');
   await cek('alarm-duzenle');
@@ -269,6 +272,7 @@ try {
   assert.equal(kapanan.skip, true);
   const kapananIlac = JSON.parse((await oku(I + 'm_kapanan')).d);
   assert.deepEqual([kapananIlac.enabled, kapananIlac.drug, kapananIlac.atc, kapananIlac.substance], [false, 'Resmi ad', 'N02', 'x']);
+  await s.getByRole('button', {name: 'Ana ekran'}).click();
   const gunler = s.getByRole('group', {name: 'Gün'}), gunKarti = s.locator('section.kart').filter({has: gunler});
   await gunler.getByRole('button', {name: 'Dün'}).click();
   await gunKarti.locator('.doz', {hasText: 'B12'}).getByText('Alındı').waitFor(); // Dünkü kayıt.
@@ -288,11 +292,13 @@ try {
   const dvit = await oku(I + 'm_dvit');
   await telefon(I + 'm_dvit', {x: true, u: Date.now() + 5});
   await gunKarti.locator('.doz', {hasText: 'D vitamini'}).waitFor({state: 'detached'});
+  await s.getByRole('button', {name: 'İlaçlar'}).click();
   await s.getByRole('button', {name: 'Geçmiş'}).click();
   await s.getByRole('button', {name: new RegExp(`^${new Date(dunB12).getDate()}, `)}).click();
   await s.locator('.cekmece .doz', {hasText: 'D vitamini'}).waitFor();
   await s.keyboard.press('Escape');
   await s.locator('.cekmece').waitFor({state: 'detached'});
+  await s.getByRole('button', {name: 'Ana ekran'}).click();
   await telefon(I + 'm_dvit', {d: dvit.d, x: false, u: Date.now() + 10});
   await gunler.getByRole('button', {name: 'Yarın'}).click();
   await gunKarti.getByText(/^\d+ doz$/).waitFor();
@@ -308,7 +314,72 @@ try {
   await gunler.getByRole('button', {name: 'Bugün'}).click();
   await s.getByRole('button', {name: 'Benim'}).click();
   adim('dün ve yarın');
+
+  // Ölçümler, hedefler, adımlar ve acil durum kartı.
+  for (let g = 40; g >= 1; g -= 2) await telefon(`${I}o_t${g}`, {d: JSON.stringify({kind: 'bp', at: simdi - g * G, high: 124 + g * 7 % 23, low: 76 + g * 5 % 13, pulse: 70, note: ''}), u, x: false});
+  for (let g = 21; g >= 1; g -= 3) await telefon(`${I}o_s${g}`, {d: JSON.stringify({kind: 'sugar', at: simdi - g * G, value: 98 + g * 11 % 31, meal: g % 2 ? 'fasting' : 'after', note: ''}), u, x: false});
+  await telefon(I + 'o_yeni', {d: '{"kind":"bilinmeyen","at":5}', u, x: false});
+  await telefon(I + 'h_plan', {d: JSON.stringify({high: [0, 135], remind_bp: {every: 2, start: gun(0), times: [540]}, gelecekteki: 'alan'}), u, x: false});
+  for (let g = 0; g < 14; g++) await telefon(`${I}w_${gun(-g)}`, {d: JSON.stringify({steps: 2100 + g * 1700 % 6100, goal: 6000}), u, x: false});
+  await s.getByRole('button', {name: 'Ölçümler'}).click();
+  const bp = s.getByRole('region', {name: 'Tansiyon'}), seker = s.getByRole('region', {name: 'Şeker'});
+  await bp.getByText(/^14 ölçüm/).waitFor();
+  await bp.getByText('Hedefin dışında', {exact: true}).first().waitFor();
+  await s.getByRole('region', {name: 'Adımlar'}).getByText('2.100').waitFor();
+  await bp.locator('.grafik').hover();
+  await bp.locator('p b').waitFor();
+  await cek('olcumler');
+  await bp.getByRole('button', {name: 'Ölçüm ekle'}).click();
+  await s.getByLabel('Büyük').fill('12');
+  await s.getByLabel('Küçük', {exact: true}).fill('8');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  await s.getByText('Sayıları üç haneli yaz').waitFor();
+  await s.getByLabel('Büyük').fill('128');
+  await s.getByLabel('Küçük', {exact: true}).fill('79');
+  await cek('olcum-ekle');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  await bp.getByText('128/79').first().waitFor();
+  const olcumBelgeleri = async () => (await (await fetch(`${FS}/${I.slice(0, -1)}?pageSize=300`, {headers: sahip})).json()).documents.filter(d => /\/o_[0-9a-f]{32}$/.test(d.name));
+  const [yb] = await bekle(async () => { const l = await olcumBelgeleri(); return l.length && l; }, 'ölçüm kaydı'), yo = JSON.parse(yb.fields.d.stringValue);
+  assert.deepEqual([yo.kind, yo.high, yo.low, yo.pulse, yo.note], ['bp', 128, 79, 0, '']);
+  await bp.getByRole('button', {name: /128\/79/}).first().click();
+  await s.getByRole('button', {name: 'Ölçümü sil'}).click();
+  await bekle(async () => (await olcumBelgeleri())[0].fields.x.booleanValue, 'ölçüm silme');
+  await s.getByRole('button', {name: 'Geri al'}).click();
+  await bekle(async () => !(await olcumBelgeleri())[0].fields.x.booleanValue, 'ölçümü geri alma');
+  await bp.getByRole('button', {name: 'Tansiyon hedefi ve hatırlatması'}).click();
+  await s.getByLabel('Küçük tansiyon, en çok').fill('85');
+  await s.getByRole('button', {name: 'Saat ekle'}).click();
+  await cek('olcum-hedef');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  const plan = await bekle(async () => { const o = JSON.parse((await oku(I + 'h_plan')).d); return o.low && o; }, 'hedef');
+  assert.deepEqual(plan, {high: [0, 135], low: [0, 85], remind_bp: {every: 2, start: gun(0), times: [540, 1260]}, gelecekteki: 'alan'});
+  await seker.getByRole('button', {name: 'Tok', exact: true}).click();
+  await seker.getByText(/^3 ölçüm/).waitFor();
+  await s.getByRole('button', {name: 'Ana ekran'}).click();
+  await s.getByText('128/79').waitFor();
+  await cek('ana');
+  await telefon(P + 's_kart', {d: JSON.stringify({name: 'Ahmet Yılmaz', blood: 'A Rh+', yeniAlan: 1}), u, x: false});
+  await s.waitForTimeout(500);
+  await s.getByRole('button', {name: 'Acil durum kartı'}).click();
+  await s.getByText('A Rh+').waitFor();
+  await cek('acil-kart');
+  await s.getByRole('button', {name: 'Düzenle'}).click();
+  await s.getByLabel('Alerjiler').fill('Penisilin');
+  await s.getByRole('button', {name: 'Kaydet'}).click();
+  const kart = await bekle(async () => { const o = JSON.parse((await oku(P + 's_kart')).d); return o.allergies && o; }, 'acil kart');
+  assert.deepEqual([kart.allergies, kart.blood, kart.yeniAlan], ['Penisilin', 'A Rh+', 1]);
+  // Yakının ölçümü de görünür.
+  await telefon(`users/${anne}/medicines/o_a`, {d: JSON.stringify({kind: 'bp', at: simdi - 36e5, high: 141, low: 88, pulse: 0, note: ''}), u, x: false});
+  await s.getByRole('button', {name: 'Annem'}).click();
+  await s.getByText('141/88').waitFor();
+  await s.getByRole('button', {name: 'Benim'}).click();
+  adim('ölçümler, adımlar, acil durum kartı');
   await s.setViewportSize({width: 760, height: 620});
+  await cek('ana-dar');
+  await s.getByRole('button', {name: 'Ölçümler'}).click();
+  await cek('olcumler-dar');
+  await s.getByRole('button', {name: 'İlaçlar'}).click();
   await cek('ilaclar-dar');
   await s.getByRole('button', {name: 'Hesap'}).click();
   await s.getByRole('button', {name: 'Çıkış yap'}).click();
@@ -362,7 +433,7 @@ try {
   await bekleme.waitFor();
   await iptal.click();
   await s.getByText('Silme iptal edildi').waitFor();
-  await s.getByRole('button', {name: 'Alarmlar'}).click();
+  await s.getByRole('button', {name: 'Hatırlatmalar'}).click();
   await s.getByText('Beklerken gelen').first().waitFor();
   assert.equal((await oku(P + 's_sil')).x, true);
   assert.deepEqual((await oku(`users/${ben}`)).helpers, {arrayValue: {values: [{stringValue: 'anne@ornek.com'}]}});
@@ -377,7 +448,7 @@ try {
   await silmeKoy(4);
   await s.getByText('Hesabın 10 gün sonra silinecek').waitFor();
   await silmeKoy(0, true);
-  await s.getByRole('button', {name: 'Alarmlar'}).waitFor();
+  await s.getByRole('button', {name: 'Hatırlatmalar'}).waitFor();
   adim('telefondan gelen silme isteği ve iptal');
 
   // Bilgisayardaki eski kopya bekliyor derken istek başka cihazda iptal edilmişse, süre dolmuş olsa da silinmez.
@@ -387,7 +458,7 @@ try {
   await silmeKoy(20, true);
   await s.waitForTimeout(9000); // Kopyadaki isteğin de süresi dolsun.
   await s.goto('http://localhost:8181/');
-  await s.getByRole('button', {name: 'Alarmlar'}).waitFor();
+  await s.getByRole('button', {name: 'Hatırlatmalar'}).waitFor();
   await s.waitForTimeout(1500);
   assert.ok(await oku(P + 'a_su'), 'iptal edilen hesap silinmez');
   adim('iptal edilmiş istek hesabı silmez');

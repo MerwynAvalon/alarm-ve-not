@@ -26,7 +26,8 @@ if (deneme) {
 /** Geçmişin kendiliğinden inen kısmı; eskisi istenince iner. */
 const GECMIS = 90 * M.GUN;
 
-const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(), hazir: false, eski: false});
+const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(),
+  olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(), hazir: false, eski: false});
 
 /** Ekranların okuduğu her şey. */
 export const durum = {
@@ -36,6 +37,7 @@ export const durum = {
   yakinlar: [],
   gorenler: [], // ilaçlarımı görebilenlerin adresleri
   alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(), adlar: {},
+  kart: {}, kartU: 0, // acil durum kartı
   alarmHazir: false,
   /** Son bilgi sunucudan mı geldi? Değilse internet yoktur ve bilgisayardaki kopya görünür. */
   cevrimici: false,
@@ -66,7 +68,7 @@ function durdur() {
 function bosalt() {
   durdur();
   Object.assign(durum, {ben: null, yakinlar: [], gorenler: [], alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(),
-    adlar: {}, alarmHazir: false, hata: '', silinme: 0});
+    adlar: {}, kart: {}, kartU: 0, alarmHazir: false, hata: '', silinme: 0});
 }
 
 function oturumDegisti(u) {
@@ -230,6 +232,10 @@ function dinleBen() {
       const id = c.doc.id, key = id.slice(2), v = c.doc.data(), sil = c.type === 'removed' || v.x === true;
       const hedef = {a_: durum.alarmlar, n_: durum.notlar, r_: durum.cevaplar}[id.slice(0, 2)];
       if (id === 's_names') durum.adlar = sil ? {} : icerik(id, v) || {};
+      if (id === 's_kart') {
+        durum.kart = sil ? {} : icerik(id, v) || {};
+        durum.kartU = sayiAl(v, 'u');
+      }
       if (!hedef) continue;
       const o = sil ? null : icerik(id, v);
       if (!o) hedef.delete(key);
@@ -261,7 +267,7 @@ function dinleBen() {
 
 function dinleIlaclar(kisi) {
   const yer = collection(db, 'users', kisi.uid, 'medicines');
-  let kalan = 2;
+  let kalan = 3;
   const al = (s) => {
     for (const c of s.docChanges()) {
       const id = c.doc.id, key = id.slice(2), v = c.doc.data(), sil = c.type === 'removed' || v.x === true;
@@ -278,7 +284,10 @@ function dinleIlaclar(kisi) {
       } else if (id.startsWith('v_')) {
         if (o) kisi.randevular.set(key, {key, u: sayiAl(v, 'u'), r: {title: '', place: '', note: '', ...o}});
         else kisi.randevular.delete(key);
-      }
+      } else if (id === 'h_plan') {
+        kisi.plan = o || {};
+        kisi.planU = sayiAl(v, 'u');
+      } else if (c.type !== 'removed') olcumAl(kisi, id, v);
     }
   };
   const ilk = {};
@@ -288,10 +297,22 @@ function dinleIlaclar(kisi) {
     kisi.hazir = kalan === 0;
     degisti();
   };
-  // "d_" dışındaki her şey: ilaçlar ve randevular.
-  const a = onSnapshot(query(yer, where(documentId(), '>=', 'e')), gelen('ilac'), dinleHata);
+  // Hedefler ve ilaçlar, sonra randevular. Biriken kayıtlar (doz, ölçüm, adım) son sorgudan, yalnızca yenileri iner.
+  const a = onSnapshot(query(yer, where(documentId(), '>=', 'e'), where(documentId(), '<', 'o_')), gelen('ilac'), dinleHata);
+  const r = onSnapshot(query(yer, where(documentId(), '>=', 'v_'), where(documentId(), '<', 'w_')), gelen('randevu'), dinleHata);
   const b = onSnapshot(query(yer, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS))), gelen('doz'), dinleHata);
-  return () => { a(); b(); };
+  return () => { a(); r(); b(); };
+}
+
+function olcumAl(kisi, id, v) {
+  const o = v.x === true ? null : icerik(id, v), key = id.slice(2);
+  if (id.startsWith('o_')) {
+    if (M.olcumMu(o)) kisi.olcumler.set(key, {key, u: sayiAl(v, 'u'), o});
+    else kisi.olcumler.delete(key);
+  } else if (id.startsWith('w_')) {
+    if (o?.steps >= 0) kisi.adimlar.set(key, o);
+    else kisi.adimlar.delete(key);
+  }
 }
 
 /** Geçmişten silinen doz da tutulur: unutulursa planlanan saati yeniden "bekliyor" görünür. */
@@ -300,12 +321,14 @@ function dozOku(id, v) {
   return o && {used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u'), silindi};
 }
 
-/** Üç aydan eski geçmişi de indirir. */
+/** Üç aydan eski dozları ve ölçümleri de indirir. */
 export async function eskiGecmis(kisi) {
   if (kisi.eski) return;
   kisi.eski = true;
   try {
-    const s = await getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', 'd_'), where(documentId(), '<', 'e')));
+    const iste = (bas, son) => getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', bas), where(documentId(), '<', son)));
+    const [s, olcumler] = await Promise.all([iste('d_', 'e'), iste('o_', 'p')]);
+    for (const d of olcumler.docs) if (!kisi.olcumler.has(d.id.slice(2))) olcumAl(kisi, d.id, d.data());
     for (const d of s.docs) {
       const doz = !kisi.dozlar.has(d.id) && dozOku(d.id, d.data());
       if (doz) kisi.dozlar.set(d.id, doz);
@@ -434,6 +457,19 @@ export function randevuYaz(kisi, key, r) {
 }
 export function randevuSil(kisi, key) {
   new Yazi().koy(yer(kisi, 'v_' + key), {d: '', u: an(kisi.randevular.get(key)?.u), x: true}).bitir();
+}
+
+export function olcumYaz(kisi, key, o) {
+  new Yazi().koy(yer(kisi, 'o_' + key), {d: metin(o), u: an(kisi.olcumler.get(key)?.u), x: false}).bitir();
+}
+export function olcumSil(kisi, key) {
+  new Yazi().koy(yer(kisi, 'o_' + key), {d: '', u: an(kisi.olcumler.get(key)?.u), x: true}).bitir();
+}
+export function planYaz(kisi, plan) {
+  new Yazi().koy(yer(kisi, 'h_plan'), {d: metin(plan), u: an(kisi.planU), x: false}).bitir();
+}
+export function kartYaz(kart) {
+  new Yazi().koy(ozel('s_kart'), {d: metin(kart), u: an(durum.kartU), x: false}).bitir();
 }
 
 /** @param uid kendi adım için boş */

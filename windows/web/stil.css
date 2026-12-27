@@ -116,3 +116,15 @@ select.gir { appearance: auto; } .bolum { font-weight: 600; margin: 1.375rem 0 .
 #haber { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 9; } #haber > div { background: var(--ink); color: var(--bg); border-radius: .75rem; padding: .75rem 1.125rem; display: flex; gap: 1rem; align-items: center; box-shadow: 0 .25rem 1.5rem var(--golge); max-width: 90vw; } #haber button { font-weight: 600; text-decoration: underline; }
 .karekod { width: 15rem; margin: 1rem auto; } .karekod svg { display: block; width: 100%; border-radius: .75rem; }
 .gunsec { display: flex; gap: .375rem; margin-bottom: .625rem; } .gunsec .cip { flex: 1; text-align: center; } .gunsec .cip:not([aria-pressed=true]) { background: var(--bg); }
+
+.anaduzen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: start; } .anaduzen > .sutun { gap: .75rem; } .altbaslik { font-size: 1.25rem; font-weight: 600; }
+.olcumler { display: grid; grid-template-columns: repeat(auto-fit, minmax(23rem, 1fr)); gap: .75rem; align-items: start; }
+@media (max-width: 52rem) { .anaduzen, .olcumler { grid-template-columns: minmax(0, 1fr); } }
+.seri { display: flex; align-items: center; gap: .625rem; } .seri svg { width: 1.75rem; height: 1.75rem; color: var(--accent); }
+.olcum { display: flex; align-items: center; gap: .5rem; width: 100%; border-radius: 0; } .olcum .esnek > span { display: block; } .olcum > b { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+button.olcum:hover { background: var(--hover); } .buyuksayi { font-size: 2.125rem; font-weight: 600; line-height: 1.2; } .gir.sayi { font-size: 1.5rem; font-weight: 600; } .kartsecim .secim button:not([aria-pressed=true]) { background: var(--bg); }
+.grafik { --c0: #2A78D6; --c1: #17A06F; margin-top: .5rem; } .karanlik .grafik { --c0: #3987E5; --c1: #199E70; } .grafik svg { display: block; width: 100%; } .grafik text { fill: var(--muted); font-size: 12px; } .grafik .seriadi { fill: var(--ink); }
+.c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .grafik .hedef { fill: var(--c); opacity: .14; } .izgaracizgi { stroke: var(--line); } .imlec { stroke: var(--muted); }
+.grafik .cizgi { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; } .grafik circle { fill: var(--c); stroke: var(--surface); stroke-width: 2; } .grafik .disi { fill: var(--bad); }
+.adimlar { display: grid; grid-template-columns: repeat(14, 1fr); gap: .25rem; height: 7rem; margin-top: .75rem; } .adimlar span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; } .adimlar i { width: 100%; max-width: 1.25rem; background: #2A78D6; border-radius: .25rem .25rem 0 0; flex-shrink: 1; } .karanlik .adimlar i { background: #3987E5; } .adimlar small { color: var(--muted); font-size: .6875rem; flex: none; }
+.kart > .uye:first-child { border: 0; margin: 0; padding-top: 0; }

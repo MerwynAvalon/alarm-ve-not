@@ -272,6 +272,72 @@ export function dozlar(ilaclar, dozlar, bas, son, simdi, {yakin = false, hepsi =
 
 export const dozId = (key, at) => `d_${key}_${at}`;
 
+/**
+ * Planlı bütün dozların alındığı günlerin serisi (Streak.java). Doz olmayan, bilerek atlanan ya da cevabı beklenen gün
+ * seriyi ne bozar ne uzatır; bugün, bitmeden hiçbir zaman bozmaz.
+ */
+export function seri(ilaclar, kayitlar, simdi) {
+  const [TAMAM, BEKLER, EKSIK] = [1, 2, 4], gunler = new Map(), bugun = gununNo(simdi);
+  const ekle = (g, ne) => gunler.set(g, (gunler.get(g) || 0) | ne);
+  const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
+  for (const d of kayitlar.values()) {
+    if (d.silindi || d.skip || saatsiz.has(d.key)) continue;
+    ekle(gununNo(d.at), d.status === ALINDI ? TAMAM : d.status === BEKLIYOR && (simdi - d.at <= DOZ_OMRU || d.until > simdi) ? BEKLER : EKSIK);
+  }
+  const bas = anOf(bugun, 0) - 1, son = anOf(bugun + 1, 0) - 1;
+  for (const {key, a, u} of ilaclar) {
+    if (!a.enabled || a.asNeeded) continue;
+    for (const at of planli(a, Math.max(bas, Math.min(u, simdi)), son)) if (at > (a.skipUntil || 0) && !kayitlar.has(dozId(key, at))) ekle(bugun, BEKLER);
+  }
+  let n = 0;
+  for (const [g, ne] of [...gunler].sort((x, y) => x[0] - y[0])) {
+    if (ne === TAMAM) n++;
+    else if (ne & EKSIK && g < bugun) n = 0;
+  }
+  return n;
+}
+
+// Ölçümler (Measure.java, Plan.java)
+
+export const TANSIYON = 'bp', SEKER = 'sugar';
+export const OLCUM_ADI = {bp: 'Tansiyon', sugar: 'Şeker'};
+/** Şekerin ne zaman ölçüldüğü. */
+export const OGUNLER = [['fasting', 'Aç'], ['after', 'Tok'], ['bed', 'Yatmadan']];
+const ogunAdi = m => (OGUNLER.find(([v]) => v === m.meal) || OGUNLER[0])[1];
+
+/** Bu sürümün tanıdığı bir ölçüm mü? */
+export const olcumMu = o => Number.isFinite(o?.at) && (o.kind === TANSIYON ? o.high > 0 && o.low > 0 : o.kind === SEKER && o.value > 0);
+/** "128/79" ya da "110". */
+export const olcumSayisi = o => o.kind === TANSIYON ? `${o.high}/${o.low}` : String(o.value);
+/** Sayının yanına: "Nabız 70" ya da "mg/dL, aç". */
+export const olcumEki = o => o.kind === SEKER ? 'mg/dL, ' + kucuk(ogunAdi(o)) : o.pulse > 0 ? 'Nabız ' + o.pulse : '';
+export function ortalama(liste) {
+  if (!liste.length) return '';
+  const ort = f => Math.round(liste.reduce((t, o) => t + f(o), 0) / liste.length);
+  return liste[0].kind === TANSIYON ? `${ort(o => o.high)}/${ort(o => o.low)}` : String(ort(o => o.value));
+}
+
+/** Doktorun verdiği aralık: [en az, en çok]; girilmeyen uç 0. */
+export const aralik = (plan, ad) => Array.isArray(plan[ad]) ? [plan[ad][0] || 0, plan[ad][1] || 0] : [0, 0];
+export const aralikDisi = ([az, cok], n) => az > 0 && n < az || cok > 0 && n > cok;
+export const hedefDisi = (plan, o) => o.kind === TANSIYON ? aralikDisi(aralik(plan, 'high'), o.high) || aralikDisi(aralik(plan, 'low'), o.low)
+  : aralikDisi(aralik(plan, OGUNLER.some(([v]) => v === o.meal) ? o.meal : 'fasting'), o.value);
+
+/** Yalnızca yazım hatasını yakalar; değer hakkında yorum yapmaz. @return sorun yoksa boş */
+export function olcumHatasi(o, simdi) {
+  if (o.kind === SEKER) {
+    if (!(o.value >= 20 && o.value <= 900)) return 'Şekeri mg/dL olarak yaz, ör. 110.';
+    if (!OGUNLER.some(([v]) => v === o.meal)) return 'Aç, tok ya da yatmadan seç.';
+  } else {
+    const {high, low, pulse} = o;
+    if (high >= 4 && high <= 30 && low >= 2 && low <= 20) return 'Sayıları üç haneli yaz: 12 yerine 120, 8 yerine 80.';
+    if (!(high >= 40 && high <= 300 && low >= 20 && low <= 200)) return 'Büyük ve küçük tansiyonu yaz, ör. 128 ve 79.';
+    if (low >= high) return 'Küçük tansiyon büyükten küçük olmalı.';
+    if (pulse !== 0 && !(pulse >= 20 && pulse <= 300)) return 'Nabzı kontrol et ya da boş bırak.';
+  }
+  return o.at > simdi ? 'Bu saat henüz gelmedi.' : '';
+}
+
 // Metinler
 
 export const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -308,6 +374,7 @@ export function siklik(a) {
   return a.everyDays === 1 ? 'Her gün' : `Her ${a.everyDays} günde bir`;
 }
 
+export const binli = n => n.toLocaleString('tr-TR');
 export const sayi = d => String(Math.round(d * 100) / 100).replace('.', ',');
 /** Sayı metnini okur; geçersizse -1. */
 export function sayiOku(s) {

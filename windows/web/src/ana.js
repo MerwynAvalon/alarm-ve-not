@@ -1,0 +1,32 @@
+// Ana ekran: günün özeti.
+import * as M from './model.js';
+import * as B from './bulut.js';
+import {h, simge, dugme} from './arayuz.js';
+import {kisi, kisiler} from './kisi.js';
+import {bugunKarti, randevuKarti, kutuUyarisi} from './ilaclar.js';
+import {sonOlcumler, adimKarti} from './olcumler.js';
+import {acilKart} from './kart.js';
+
+export function anaEkran() {
+  const simdi = Date.now(), k = kisi(), ben = k === B.durum.ben;
+  if (!k.hazir) return [h('header.baslik', h('h1', 'Ana ekran')), h('div.govde', kisiler(), h('p.bos', 'Kayıtların geliyor…'))];
+  const biten = [...k.ilaclar.values()].filter(i => M.bitiyorMu(i.a, i.adet, simdi));
+  return [h('header.baslik', h('h1', 'Ana ekran'), ben && dugme('Acil durum kartı', acilKart, {ikon: 'sos'})),
+    h('div.govde', kisiler(), h('div.anaduzen', h('div.sutun', seri(k, simdi), bugunKarti(k, simdi),
+        biten.length > 0 && h('section.kart', h('h2.altbaslik', 'Biten ilaçlar'), biten.map(i => h('div.uye', h('div.kalin', i.a.label), kutuUyarisi(k, i, simdi))))),
+      h('div.sutun', sonOlcumler(k, simdi), adimKarti(k, simdi), randevuKarti(k, simdi), ben && siradakiAlarm(simdi))))];
+}
+
+/** Bütün dozların alındığı günler; iki günden kısası söylenmez. */
+function seri(k, simdi) {
+  const n = M.seri([...k.ilaclar.values()], k.dozlar, simdi);
+  if (n > 80) B.eskiGecmis(k).catch(e => console.warn(e)); // Seri, kendiliğinden inen üç aydan uzun olabilir.
+  return n > 1 && h('p.seri.kart', simge('flame'), h('span', h('b', n + ' gündür'), ' bütün ilaçlar alındı'));
+}
+
+/** Normal alarmların sıradaki ikisi. */
+function siradakiAlarm(simdi) {
+  const liste = [...B.durum.alarmlar.values()].filter(k => k.a.enabled).map(k => ({k, an: M.sonraki(k.a, simdi)})).filter(x => x.an !== null).sort((x, y) => x.an - y.an);
+  return liste.length > 0 && h('section.kart', h('h2.altbaslik', 'Hatırlatmalar'),
+    liste.slice(0, 2).map(({k, an}) => h('div.doz', simge('alarm'), h('span.esnek', k.a.label || 'Alarm'), h('span.kucuk.muted', M.gunSaat(an, simdi)))));
+}

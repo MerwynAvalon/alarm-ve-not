@@ -3,15 +3,12 @@ import * as B from './bulut.js';
 import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, secim, cekmece, pencere, menu, haber, sor, yaziSor} from './arayuz.js';
 import {gunSeridi, giris, saatGiris, gunGiris, sayiGiris, siklikSecimi, hap, resimAlani, ilkBaslangic, ERTELEME, SEKILLER, RENKLER} from './parca.js';
 import {yenile} from './ayarlar.js';
+import {kisi, kisiAdi, kisiler} from './kisi.js';
 
-let kisiUid = '';
 const acik = new Set();
-const kisi = () => B.durum.yakinlar.find(y => y.uid === kisiUid) || B.durum.ben;
-export const kisiAdi = k => k === B.durum.ben ? B.durum.adlar[''] || 'Benim' : B.durum.adlar[k.uid] || k.ad;
 
 export function ilacEkrani() {
   const simdi = Date.now(), k = kisi(), ben = k === B.durum.ben;
-  if (ben) kisiUid = '';
   const hepsi = [...k.ilaclar.values()].sort((x, y) => Number(x.a.asNeeded) - Number(y.a.asNeeded) || M.saatler(x.a)[0] - M.saatler(y.a)[0] || x.a.label.localeCompare(y.a.label, 'tr'));
   const kartlar = [], gorulen = new Set();
   for (const i of hepsi) {
@@ -23,20 +20,11 @@ export function ilacEkrani() {
   }
   return [h('header.baslik', h('h1', 'İlaçlar'), dugme('Geçmiş', () => gecmis(k), {ikon: 'calendar'}),
       hepsi.length > 0 && dugme('İlaçları göster', () => goster(k), {ikon: 'image'}), dugme('İlaç ekle', () => ilacDuzenle(k), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', B.durum.yakinlar.length > 0 && h('div.kisiler', [B.durum.ben, ...B.durum.yakinlar].map(y => h('span.satir', {style: 'gap:0'},
-        h('button.cip', {'aria-pressed': y === k, onclick: () => { kisiUid = y === B.durum.ben ? '' : y.uid; yenile(); }}, kisiAdi(y)),
-        y === k && simgeDugme('edit', 'Adı değiştir', () => adDegistir(y))))),
+    h('div.govde', kisiler(),
       !ben && h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, 'Bu ilaçları onun telefonu hatırlatır. Yaptığın değişiklik oraya internete bağlanınca ulaşır.'),
-      h('div.ikili', h('div', !k.hazir ? h('p.bos', 'İlaçlar geliyor…') : !kartlar.length
-          ? h('p.bos', ben ? 'Henüz ilaç yok.\nİlacın adını yazıp resmini ve saatlerini ekle.' : 'Burada henüz ilaç yok.\nEklediğin ilaç onun telefonuna gider.')
-          : h('div.izgara', kartlar)),
-        h('div.sutun.saglar', bugunKarti(k, simdi), randevuKarti(k, simdi))))];
-}
-
-function adDegistir(y) {
-  const ben = y === B.durum.ben;
-  yaziSor(ben ? 'Adın' : 'Adını değiştir', ben ? 'ör. Ahmet' : 'ör. Annem', ben ? B.durum.adlar[''] || '' : kisiAdi(y), ad => B.adKoy(ben ? '' : y.uid, ad),
-    {aciklama: ben ? 'İlaçlarını paylaştığın kişiler de bu adı görür.' : 'Bu adı yalnızca sen görürsün. Boş bırakırsan kendi adı görünür.'});
+      !k.hazir ? h('p.bos', 'İlaçlar geliyor…') : !kartlar.length
+        ? h('p.bos', ben ? 'Henüz ilaç yok.\nİlacın adını yazıp resmini ve saatlerini ekle.' : 'Burada henüz ilaç yok.\nEklediğin ilaç onun telefonuna gider.')
+        : h('div.izgara', kartlar))];
 }
 
 // Bugün
@@ -47,7 +35,7 @@ const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', '
 /** Karttaki gün: -1 dün, 0 bugün, 1 yarın. Gece yarısı kendiliğinden bugüne döner. */
 let kayma = 0, kaymaGunu = 0;
 
-function bugunKarti(k, simdi) {
+export function bugunKarti(k, simdi) {
   const bugun = M.gununNo(simdi);
   if (kaymaGunu !== bugun) kayma = 0;
   const no = bugun + kayma, bas = M.anOf(no, 0) - 1, son = M.anOf(no + 1, 0) - 1;
@@ -137,11 +125,11 @@ function secenekler(k, i, simdi) {
   ]));
 }
 
-function kutuUyarisi(k, i, simdi) {
+export function kutuUyarisi(k, i, simdi) {
   return M.bitiyorMu(i.a, i.adet, simdi) && h('div.uyari', h('div', M.kutuMetni(i.a, i.adet, simdi)), dugme('Yeni kutu aldım', () => yeniKutu(k, i), {tur: 'cizgi', ikon: 'plus'}));
 }
 
-function yeniKutu(k, {key, a}) {
+export function yeniKutu(k, {key, a}) {
   yaziSor(`${a.label}: yeni kutuda kaç tane var?`, 'Kutudaki adet', k.ilaclar.get(key).adet.boxSize > 0 ? M.sayi(k.ilaclar.get(key).adet.boxSize) : '', s => {
     const n = M.sayiOku(s);
     if (n <= 0) return haber('Kutudaki adedi yaz.'), false;
@@ -347,7 +335,7 @@ function goster(k) {
 
 // Randevular
 
-function randevuKarti(k, simdi) {
+export function randevuKarti(k, simdi) {
   const liste = [...k.randevular.values()].filter(x => x.r.at > simdi - 3 * M.SAAT).sort((x, y) => x.r.at - y.r.at);
   return h('section.kart', h('div.satir', h('h2.esnek', {style: 'font-size:1.25rem'}, 'Doktor randevuları'), simgeDugme('plus', 'Randevu ekle', () => randevuDuzenle(k))),
     !liste.length ? h('p.muted.kucuk', 'Randevu yok. Eklersen bir gün önceden hatırlatılır.') : liste.map(x => h('button.uye', {style: 'width:100%;border-radius:0', onclick: () => randevuDuzenle(k, x)},

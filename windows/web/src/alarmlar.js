@@ -14,7 +14,7 @@ export function alarmEkrani() {
       kartlar.push(grupKarti(k.a.group, liste.filter(x => x.a.group === k.a.group), simdi));
     }
   }
-  return [h('header.baslik', h('h1', 'Alarmlar'), dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
+  return [h('header.baslik', h('h1', 'Hatırlatmalar'), dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', !d.alarmHazir ? h('p.bos', 'Alarmların geliyor…')
       : !liste.length ? h('p.bos', 'Henüz alarm yok.\nBuradan kurduğun alarm telefonunda çalar, bilgisayarda bildirim çıkar.')
         : h('div.izgara', kartlar))];

@@ -66,7 +66,7 @@ async function ilacGoster({id, an, ilaclar}) {
   if (!duran.has(id)) return;
   gonder('bildirim', {id, baslik: M.baslik(ilaclar.map(i => i.a)),
     metin: ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).join('\n') || 'İlaç vakti',
-    alt: M.anSaati(an), kalici: true, tikla: 'ac/ilaclar', resim,
+    alt: M.anSaati(an), kalici: true, tikla: 'ac/ana', resim,
     dugmeler: [{yazi: tek ? 'Aldım' : 'Hepsini aldım', is: 'aldim/' + ilaclar.map(i => `${i.key}.${i.at}`).join('_')}]});
 }
 
@@ -115,7 +115,7 @@ function randevular(d, simdi) {
     if (!(an <= simdi && simdi < r.at) || gosterilen.has(id + '@' + an)) continue;
     gosterilen.set(id + '@' + an, an);
     gonder('bildirim', {id, baslik: 'Randevu: ' + r.title, metin: [M.gunSaat(r.at, simdi), r.place].filter(Boolean).join('\n'),
-      tikla: 'ac/ilaclar', dugmeler: []});
+      tikla: 'ac/ana', dugmeler: []});
     degisti = true;
   }
   return degisti;

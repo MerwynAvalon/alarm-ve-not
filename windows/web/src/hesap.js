@@ -2,7 +2,7 @@ import * as B from './bulut.js';
 import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, yazarakSor, pencere} from './arayuz.js';
 import {giris} from './parca.js';
 import {gonder, dinle} from './kabuk.js';
-import {kisiAdi} from './ilaclar.js';
+import {kisiAdi} from './kisi.js';
 
 const adresMi = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 

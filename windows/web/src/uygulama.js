@@ -4,21 +4,22 @@ import {h, simge, logo, haber} from './arayuz.js';
 import {gonder, dinle} from './kabuk.js';
 import {bildirimBak, dugmeleriIsle, ekranAcici} from './bildirim.js';
 import {alarmEkrani, alarmDuzenle} from './alarmlar.js';
+import {anaEkran} from './ana.js';
 import {ilacEkrani} from './ilaclar.js';
+import {olcumEkrani} from './olcumler.js';
 import {notEkrani, notAc, notEkle, notTazele} from './notlar.js';
 import {hesapEkrani, girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
 import {ayarEkrani, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
 
-const SEKMELER = [['alarmlar', 'Alarmlar', 'alarm'], ['ilaclar', 'İlaçlar', 'pill'], ['notlar', 'Notlar', 'note']];
-const ALT = [['hesap', 'Hesap', 'person'], ['ayarlar', 'Ayarlar', 'settings']];
-const EKRANLAR = {alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, hesap: hesapEkrani, ayarlar: ayarEkrani};
-let sekme = localStorage.getItem('sekme') || 'alarmlar';
+const SEKMELER = [['ana', 'Ana ekran', 'home'], ['ilaclar', 'İlaçlar', 'pill'], ['olcumler', 'Ölçümler', 'heart'], ['notlar', 'Notlar', 'note']];
+const ALT = [['alarmlar', 'Hatırlatmalar', 'alarm'], ['hesap', 'Hesap', 'person'], ['ayarlar', 'Ayarlar', 'settings']];
+const EKRANLAR = {ana: anaEkran, olcumler: olcumEkrani, alarmlar: alarmEkrani, ilaclar: ilacEkrani, notlar: notEkrani, hesap: hesapEkrani, ayarlar: ayarEkrani};
+let sekme = 'ana';
 const kok = document.getElementById('kok');
 let bekleyen = false;
 
 function git(yeni) {
   sekme = yeni;
-  localStorage.setItem('sekme', yeni);
   ciz();
   document.querySelector('.govde')?.scrollTo(0, 0);
 }
@@ -80,7 +81,7 @@ ekranAcici(nereye => {
 
 document.addEventListener('keydown', e => {
   if (!e.ctrlKey || e.altKey || document.getElementById('ust').childElementCount || B.durum.oturum !== 'var') return;
-  if (e.key === '1' || e.key === '2' || e.key === '3') git(SEKMELER[e.key - 1][0]);
+  if (SEKMELER[e.key - 1]) git(SEKMELER[e.key - 1][0]);
   else if (e.key === 'n' && sekme === 'notlar') notEkle();
   else if (e.key === 'n' && sekme === 'alarmlar') alarmDuzenle();
   else return;
