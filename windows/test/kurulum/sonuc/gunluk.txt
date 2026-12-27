@@ -38,7 +38,7 @@ GECTI  calisirken guncelleme 4 (kod 0, surec 0, eski False)
 GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
 1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
 GECTI  klasor kullanimdayken guncelleme (kod 0)
-GECTI  WebView2 cokunce yeniden baslama (7492 -> 7964)
+GECTI  WebView2 cokunce yeniden baslama (6292 -> 9460)
 GECTI  bildirim dugmesi kapali uygulamayi acar
 GECTI  kaldirma kaydi
 Kalan:
