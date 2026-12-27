@@ -19,6 +19,8 @@ GECTI  yanlis yol kapali
 GECTI  yabanci koken kapali 
 GECTI  dogru koken acik 
 GECTI  giris anahtari uygulamaya ulasti 
+GECTI  yeni surum bulundu 
+GECTI  uygulama icinden guncelleme (surum 1.1.0.0)
 
 
 Name  : Dosely
