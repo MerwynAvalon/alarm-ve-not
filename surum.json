@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "2.6",
-  "notes": "Alarmlar sekmesinin yerine günün özetini gösteren Ana ekran geldi; normal alarmların ☰ menüsündeki Hatırlatmalar'da çalmaya devam eder. Kilo ve su takibi, belirti günlüğü, tahlil ve reçete arşivi. Hepsi Sağlık takviminde bir arada. Uygulama kilidi (Ayarlar). Sesli özet: mikrofona sor, cevabı dinle. Yeni widget'lar: sesli özet, tek düğmeyle okuma, tansiyon ve şeker. Notlarda sesle yazma.",
-  "apk": "Dosely-2.6.apk",
-  "sha256": "a995db2cb2b260a4513b578dab0be32f8f1c2ecec8c53f6c746042d637c8a6dc"
+  "versionCode": 20,
+  "versionName": "2.7",
+  "notes": "Bahçe: ilaçlarını aldıkça ve yürüdükçe çiçek açar. Ana ekran ve Sağlık'taki kartlar basılı tutup sürüklenir, gizlenir. Ayarlar bölümlere ayrıldı, Hesap ve Güncelleme içine girdi. Uygulama kendini güncelleyebilir. Sesli soruda sabah, öğle, akşam ve gece ayrılır. Widget'ların kaplayacağı alan yazar.",
+  "apk": "Dosely-2.7.apk",
+  "sha256": "bf1f879bf593b5c4591a4ecb8797cc0bf0e27da542d9eaae44ef22959204d801"
 }
