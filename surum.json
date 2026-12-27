@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "2.7",
-  "notes": "Bahçe: ilaçlarını aldıkça ve yürüdükçe çiçek açar. Ana ekran ve Sağlık'taki kartlar basılı tutup sürüklenir, gizlenir. Ayarlar bölümlere ayrıldı, Hesap ve Güncelleme içine girdi. Uygulama kendini güncelleyebilir. Sesli soruda sabah, öğle, akşam ve gece ayrılır. Widget'ların kaplayacağı alan yazar.",
-  "apk": "Dosely-2.7.apk",
-  "sha256": "bf1f879bf593b5c4591a4ecb8797cc0bf0e27da542d9eaae44ef22959204d801"
+  "versionCode": 21,
+  "versionName": "2.8",
+  "notes": "Tema renkleri: 8 renk; arka plan, yazı ve düğmeler ayrı ayrı seçilir. Arkaya desen ya da kendi fotoğrafın gelir. Adım sayacı bildirim çubuğunda durabilir, haftalık ve aylık ortalama ile yaklaşık mesafe ve kalori yazar. Basılı tutulan kart titreşimle kalkar ve altını gösterir.",
+  "apk": "Dosely-2.8.apk",
+  "sha256": "e6d98b88843185bf1400ea04fb5c8216efed7066153a51f868b309af8df0f324"
 }
