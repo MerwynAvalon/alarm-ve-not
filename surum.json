@@ -1,7 +1,7 @@
 {
-  "versionCode": 24,
-  "versionName": "3.1",
-  "notes": "Kart düzenlerken + yazan saydam karttan yeni kart eklenir\nAyarlar > Görünüm: satırda 2 ya da 3 kart\nBahçe ☰ menüsüne taşındı, istersen + ile Ana ekrana geri gelir\nMenüler, pencereler ve düğmeler yuvarlak köşeli\nAçılan ekranların adı renkli bir şeritte, kaydırınca üstte kalır\nKaydırma çubuğu artık kartların üstüne binmiyor",
-  "apk": "Dosely-3.1.apk",
-  "sha256": "f17e659d50100c9cd797b2c8450f7e2278c41fd42def14be31b87cbd59ff6683"
+  "versionCode": 25,
+  "versionName": "3.2",
+  "notes": "Alarm güvencesi: zamanında çalmayan alarm haber verilir, düzeltecek ayar açılır\nİlaç geçmişi 400 gün yerine 10 yıl saklanır\nYeni başladığın ilaçta 7 gün boyunca \"Bugün nasılsın?\" sorusu\nNöbetçi eczane: Tedavi'de kart, ☰ menüsünde satır\nLogo ve telefondaki simge seçtiğin temaya uyar",
+  "apk": "Dosely-3.2.apk",
+  "sha256": "1c8172164b93ec35b1889c0fb58d2778bda650a6a47f3607b33378849f73a0c3"
 }
