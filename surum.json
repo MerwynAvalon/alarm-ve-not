@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "3.4",
-  "notes": "Sade görünüm: Ana ekranda yalnız bugünün dozları ve Yaklaşan listesi var. Alarm çalarken erteleme süresi seçilir. Sayılar kaydırılan tekerlekle, seçenekler simgeli kutularla girilir. Acil durum kartı, sesli özet ve kart düzenleme ☰ menüsünde.",
-  "apk": "Dosely-3.4.apk",
-  "sha256": "a944c7503380cca12f0fbb2edaedefac35eafc6907c4001f678b740e7af4dc86"
+  "versionCode": 29,
+  "versionName": "3.4.1",
+  "notes": "Bütün ekranların başlığı aynı sade görünüme geçti: solda geri düğmesi, yanında sayfanın adı. Turuncu şerit kalktı, kenar boşlukları eşitlendi.",
+  "apk": "Dosely-3.4.1.apk",
+  "sha256": "ce021a9f906dcadd442261be06b48f6706cb35fc8d16ddf819ed51074ca37b14"
 }
