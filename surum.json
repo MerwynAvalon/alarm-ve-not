@@ -1,7 +1,7 @@
 {
-  "versionCode": 27,
-  "versionName": "3.3.1",
-  "notes": "Güncellemeden sonra tekrar tekrar izin sorulması düzeltildi. Telefonu kullanırken de alarm resmiyle tam ekran açılabilir: açılışta sorulan izni ver. Ara'da İlaçlar ve diğer bütün bölümler çıkar.",
-  "apk": "Dosely-3.3.1.apk",
-  "sha256": "3726cf5e208e4ca3c86d5f81d6d4b30739170d98ff1aa2bff366d7a70e3dcd71"
+  "versionCode": 28,
+  "versionName": "3.4",
+  "notes": "Sade görünüm: Ana ekranda yalnız bugünün dozları ve Yaklaşan listesi var. Alarm çalarken erteleme süresi seçilir. Sayılar kaydırılan tekerlekle, seçenekler simgeli kutularla girilir. Acil durum kartı, sesli özet ve kart düzenleme ☰ menüsünde.",
+  "apk": "Dosely-3.4.apk",
+  "sha256": "a944c7503380cca12f0fbb2edaedefac35eafc6907c4001f678b740e7af4dc86"
 }
