@@ -1,3 +1,538 @@
-kur ..\..\indir\Dosely-Kurulum-1.7.exe kod 0
-ayri surecten : bitti True, surec 1, makine 8664
-ayni surecten: 0 sn, , surec 1
+Windows: 10.0.26100.0
+GECTI  kurulum
+GECTI  Baslat kisayolu
+GECTI  kisayol kimligi (Dosely.Windows)
+GECTI  kisayolda bildirim alicisi
+GECTI  otomatik baslama
+GECTI  arka planda calisiyor
+GECTI  arka planda pencere yok
+GECTI  giris ekrani 
+GECTI  saat arka planda geliyor 
+GECTI  bildirim cikti 
+GECTI  bildirim icerigi 
+GECTI  buyuk resim, sure secimi ve Ertele 
+GECTI  Ertele secilen sureyle ulasti 
+GECTI  ayni istek iki kez islenmiyor 
+GECTI  baska cihazda kapatilinca kalkiyor 
+GECTI  dugme uygulamaya ulasti 
+GECTI  sunucuya ulasiyor 
+GECTI  masaustu simgesi 
+GECTI  giris sayfasi tarayicida acildi 
+GECTI  giris sayfasi 
+GECTI  yanlis yol kapali 
+GECTI  yabanci koken kapali 
+GECTI  dogru koken acik 
+GECTI  giris anahtari uygulamaya ulasti 
+GECTI  yeni surum bulundu 
+GECTI  uygulama icinden guncelleme (surum 1.7.0.0)
+
+
+Name  : Dosely
+AppID : Dosely.Windows
+
+
+
+
+Etkin olaylar:
+GECTI  ikinci acilis pencereyi gosterir, tek kopya kalir
+GECTI  calisirken guncelleme 1 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 2 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 3 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 4 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
+1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
+GECTI  klasor kullanimdayken guncelleme (kod 0)
+GECTI  acik pencere kapatilmaz
+GECTI  kendiliginden guncelleme (surum 1.7.0.0, surec 1)
+GECTI  kuruldu diye bir kez haber verildi
+GECTI  olmayan surum yeniden denenmez
+GECTI  WebView2 cokunce yeniden baslama (7276 -> 3128)
+GECTI  bildirim dugmesi kapali uygulamayi acar
+GECTI  bildirim alicisi kayitli
+kalan surecler: 0, surum 1.7.0.0
+Ertele cagrisi 0 sn 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+GECTI  Ertele kapali uygulamayi penceresiz acar (surec 1)
+GECTI  kaldirma kaydi
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Get-CimInstance : Invalid query 
+At line:1 char:63
++ ...  + ' ' + (@(Get-CimInstance Win32_Process -Filter 'Name=Dosely.exe' | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+Kalan:
+GECTI  kaldirma
+GECTI  kaldirinca alici kaydi da gider
