@@ -854,6 +854,7 @@ try {
   await s.getByLabel('Parola').fill('parola1');
   await s.getByRole('button', {name: 'Giriş yap', exact: true}).click();
   await s.getByRole('button', {name: 'Tedavi', exact: true}).waitFor();
+  await s.waitForTimeout(1000); // Emülatör, dinleme kurulurken aynı anda yazılan belgeyi bazen hiç bildirmiyor.
   const eskiIstek = await fetch(`${FS}:commit`, {method: 'POST', headers: sahip, body: JSON.stringify({writes: [{update: {name: `projects/demo-dosely/databases/(default)/documents/${A}private/s_sil`,
     fields: {d: deger('{"helpers":""}'), u: deger(simdi), x: deger(false), s: {timestampValue: new Date(Date.now() - 14 * G - 1000).toISOString()}}}}]})});
   assert.equal(eskiIstek.status, 200);
