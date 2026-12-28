@@ -1,14 +1,8 @@
-UAC 1
+ben deneme, yonetici False, Mandatory Label\Medium Mandatory Level Label S-1-16-8192 
 kod 0
-ben duzey 3000 oturum d4bbc tur 1 kabuk duzey 3000 oturum d4bbc tur 1
---- ilk acilis soguk
-bitti False
-7860 duzey 3000 oturum d4bbc tur 1
-21:05:40.019 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
---- ikinci cagri, uygulama acikken
-bitti False ilk False
-21:05:40.019 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
-Wait, UserRequest 11
-Wait, EventPairLow 11
-Wait, ExecutionDelay 2
-Wait, Executive 1
+cagri 1 bitti False
+surec 1
+21:09:01.017 "C:\Users\deneme\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
+cagri 2 bitti False
+surec 1
+21:09:01.017 "C:\Users\deneme\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
