@@ -2,6 +2,7 @@ Windows: 10.0.26100.0
 GECTI  kurulum
 GECTI  Baslat kisayolu
 GECTI  kisayol kimligi (Dosely.Windows)
+GECTI  kisayolda bildirim alicisi
 GECTI  otomatik baslama
 GECTI  arka planda calisiyor
 GECTI  arka planda pencere yok
@@ -9,6 +10,9 @@ GECTI  giris ekrani
 GECTI  saat arka planda geliyor 
 GECTI  bildirim cikti 
 GECTI  bildirim icerigi 
+GECTI  buyuk resim, sure secimi ve Ertele 
+GECTI  Ertele secilen sureyle ulasti 
+GECTI  ayni istek iki kez islenmiyor 
 GECTI  baska cihazda kapatilinca kalkiyor 
 GECTI  dugme uygulamaya ulasti 
 GECTI  sunucuya ulasiyor 
@@ -20,7 +24,7 @@ GECTI  yabanci koken kapali
 GECTI  dogru koken acik 
 GECTI  giris anahtari uygulamaya ulasti 
 GECTI  yeni surum bulundu 
-GECTI  uygulama icinden guncelleme (surum 1.6.0.0)
+GECTI  uygulama icinden guncelleme (surum 1.7.0.0)
 
 
 Name  : Dosely
@@ -39,11 +43,19 @@ GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
 1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
 GECTI  klasor kullanimdayken guncelleme (kod 0)
 GECTI  acik pencere kapatilmaz
-GECTI  kendiliginden guncelleme (surum 1.6.0.0, surec 1)
+GECTI  kendiliginden guncelleme (surum 1.7.0.0, surec 1)
 GECTI  kuruldu diye bir kez haber verildi
 GECTI  olmayan surum yeniden denenmez
-GECTI  WebView2 cokunce yeniden baslama (6564 -> 9060)
+GECTI  WebView2 cokunce yeniden baslama (1060 -> 8600)
 GECTI  bildirim dugmesi kapali uygulamayi acar
+GECTI  bildirim alicisi kayitli
+Hata: Exception calling "Bas" with "2" argument(s): "Server execution failed
+
+Server execution failed
+"
+KALDI  Ertele kapali uygulamayi penceresiz acar (surec 0)
 GECTI  kaldirma kaydi
 Kalan:
+Dosely 6940
 GECTI  kaldirma
+GECTI  kaldirinca alici kaydi da gider
