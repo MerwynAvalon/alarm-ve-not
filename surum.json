@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "3.3",
-  "notes": "Simge tuşları her ekranda kutulu ve belirgin; Paylaş ve Yazdır yazılı düğme oldu. İlaçları göster sayfasında kişiler arası geçiş. Yeni: Aşılar ve sonraki doz hatırlatması, tahlil değerleri ve grafikleri, her şeyi arayan Ara kutusu. Açılış ekranı seçtiğin temanın renginde (Android 12 ve sonrası).",
-  "apk": "Dosely-3.3.apk",
-  "sha256": "3eea05bb288bf42951d725b22689156c87196ef3382a419edb869fb3e69a72e6"
+  "versionCode": 27,
+  "versionName": "3.3.1",
+  "notes": "Güncellemeden sonra tekrar tekrar izin sorulması düzeltildi. Telefonu kullanırken de alarm resmiyle tam ekran açılabilir: açılışta sorulan izni ver. Ara'da İlaçlar ve diğer bütün bölümler çıkar.",
+  "apk": "Dosely-3.3.1.apk",
+  "sha256": "3726cf5e208e4ca3c86d5f81d6d4b30739170d98ff1aa2bff366d7a70e3dcd71"
 }
