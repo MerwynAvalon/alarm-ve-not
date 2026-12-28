@@ -1,17 +1,14 @@
+UAC 1
 kod 0
---- acikken
-21:03:12.632 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
-21:03:29.283 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  basildi ertele/acik.1
-surec 0
-1 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-2 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-3 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-4 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-5 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-6 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-7 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
-8 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
---- kapaliyken
-21:03:12.632 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
-21:03:29.283 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  basildi ertele/acik.1
-21:03:42.518 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kaydoldu
+ben duzey 3000 oturum d4bbc tur 1 kabuk duzey 3000 oturum d4bbc tur 1
+--- ilk acilis soguk
+bitti False
+7860 duzey 3000 oturum d4bbc tur 1
+21:05:40.019 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
+--- ikinci cagri, uygulama acikken
+bitti False ilk False
+21:05:40.019 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
+Wait, UserRequest 11
+Wait, EventPairLow 11
+Wait, ExecutionDelay 2
+Wait, Executive 1
