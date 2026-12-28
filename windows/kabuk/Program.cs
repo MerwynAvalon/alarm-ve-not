@@ -19,7 +19,7 @@ namespace Dosely
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 
         /// <summary>
-        /// Dosely.exe [ac | --arka | --kapat | --kaldir | dosely-pc:…] [--bekle]. Aynı anda tek kopya çalışır; ikincisi isteğini ona iletir.
+        /// Dosely.exe [ac | --arka | --kapat | --kaldir | --bildirim | dosely-pc:…] [--bekle]. Aynı anda tek kopya çalışır; ikincisi isteğini ona iletir.
         /// </summary>
         [STAThread]
         static int Main(string[] args)
@@ -39,7 +39,7 @@ namespace Dosely
                 catch (AbandonedMutexException) { ilk = true; }
                 if (!ilk)
                 {
-                    if (istek == "--arka") return 0;
+                    if (istek == "--arka" || istek == Yerler.AliciSecenegi) return 0;
                     AllowSetForegroundWindow(-1);
                     if (!Ilet(istek)) return 1;
                     // Kurulum dosyaları değiştirebilsin diye kapanması beklenir.
@@ -51,6 +51,8 @@ namespace Dosely
                     // Bildirim düğmesine basıldıysa pencere açılmadan işlenir.
                     var pencere = new Pencere(gizli: istek != "ac");
                     var _ = pencere.Handle;
+                    BildirimAlici.Gelen = (is_, sure) => pencere.BeginInvoke(new Action(() => pencere.Ertele(is_, sure)));
+                    BildirimAlici.Kaydol();
                     if (istek.StartsWith(Yerler.Adres + ":", StringComparison.OrdinalIgnoreCase)) pencere.Istek(istek);
                     new Thread(() => Dinle(pencere)) { IsBackground = true }.Start();
                     Application.Run(pencere);

@@ -1,10 +1,11 @@
-import {h, simge, dugme, simgeDugme, acKapa, secim, haber, pencere, sor} from './arayuz.js';
+import {h, simge, dugme, acKapa, secim, haber, pencere, sor} from './arayuz.js';
 import {karekod, INDIR} from './karekod.js';
 import {gonder, dinle} from './kabuk.js';
 import {denemeBildirimi} from './bildirim.js';
 import {hesapIcerigi} from './hesap.js';
 import {durum} from './bulut.js';
-import {bahceAcik, bahceAc} from './bahce.js';
+import {benimBaslik} from './baslik.js';
+import {sutunSayisi, sutunKoy} from './kartlar.js';
 import * as T from './tema.js';
 
 const TEMALAR = [['', 'Bilgisayara uy', 'settings'], ['aydinlik', 'Aydınlık', 'sun'], ['karanlik', 'Karanlık', 'moon']];
@@ -52,7 +53,7 @@ function telefonaIndir() {
 
 const KLASORLER = {
   hesap: ['Hesap', '', 'person', hesapIcerigi],
-  gorunum: ['Görünüm', 'Tema, renkler, arka plan, bahçe', 'palette', gorunum],
+  gorunum: ['Görünüm', 'Tema, renkler, arka plan, kartlar', 'palette', gorunum],
   bildirim: ['Bildirimler', 'Başlangıçta açılma, deneme', 'bell', bildirimler],
   telefon: ['Telefon ve kısayol', 'Telefon uygulaması, masaüstü simgesi', 'phone', telefon],
   guncelleme: ['Güncelleme', '', 'download', guncelleme],
@@ -68,9 +69,9 @@ function gec(ad) {
 export function ayarEkrani() {
   if (klasor) {
     const [ad, , , icerik] = KLASORLER[klasor];
-    return [h('header.baslik', simgeDugme('back', 'Ayarlara dön', () => gec(null)), h('h1', ad)), h('div.govde', h('div.dar', icerik()))];
+    return [benimBaslik(() => gec(null), ad), h('div.govde', h('div.dar', icerik()))];
   }
-  return [h('header.baslik', h('h1', 'Ayarlar')), h('div.govde', h('div.dar', Object.entries(KLASORLER).map(([k, [ad, alt, ikon]]) => {
+  return [benimBaslik(null, 'Ayarlar'), h('div.govde', h('div.dar', Object.entries(KLASORLER).map(([k, [ad, alt, ikon]]) => {
     const uyari = k === 'bildirim' && !bildirimAcik ? 'Windows bildirimleri kapatmış' : '';
     return h('button.klasor', {onclick: () => gec(k)}, simge(ikon), h('span.esnek', h('div.kalin', ad),
       h('div.kucuk' + (uyari ? '.bad' : '.muted'), uyari || (k === 'hesap' ? durum.ben.email : k !== 'guncelleme' ? alt : surum.yeni ? 'Yeni sürüm var: ' + surum.yeni.ad : 'Dosely ' + surum.bu))),
@@ -84,7 +85,8 @@ function gorunum() {
   const secici = (parca, ad) => [h('div.bolum', ad), h('div.renkler', {role: 'group', 'aria-label': ad}, T.RENKLER.map((r, i) => renkDugmesi(r, T.ornek(parca, i), g[parca] === i, () => koy('renk.' + parca, i))))];
   return [TEMALAR.map(([v, ad, ikon]) => h('button.ac', {style: 'width:100%', 'aria-pressed': v === tema, onclick: () => koy('tema', v)}, simge(ikon), h('span', ad), v === tema && h('b.accent', simge('check')))),
     acKapa('Büyük yazı', localStorage.getItem('buyuk') === '1', v => koy('buyuk', v ? '1' : '')),
-    acKapa('Ana ekranda bahçe', bahceAcik(), bahceAc),
+    acKapa('Aynı etkin maddeli ilaçları haber ver', localStorage.getItem('madde') !== '0', v => { localStorage.setItem('madde', v ? '1' : '0'); localStorage.removeItem('madde.bilinen'); }),
+    h('div.bolum', 'Bir satırda kaç kart olsun?'), secim([2, 3].map(n => [n, () => h('span.sutunornek', {'aria-hidden': 'true'}, Array.from({length: n}, () => h('i'))), `Satırda ${n} kart`]), sutunSayisi(), n => { sutunKoy(n); cizer(); }, 'Satırdaki kart'),
     h('div.bolum', 'Hazır temalar'), h('div.temalar', T.RENKLER.map((r, i) => h('button', {'aria-pressed': [g.arka, g.yazi, g.dugme].every(x => x === i), style: `background:${T.ornek('arka', i)};color:${T.ornek('yazi', i)}`,
       onclick: () => { for (const p of ['arka', 'yazi', 'dugme']) localStorage.setItem('renk.' + p, i); T.uygula(); cizer(); }}, h('i', {style: `background:${T.ornek('dugme', i)}`}), r))),
     h('div.bolum', 'Arka plan resmi'), secim([[T.DUZ, 'Düz'], [T.DESENLI, 'Desenli'], [T.FOTOGRAF, 'Fotoğrafım']], g.resim, v => v === T.FOTOGRAF && !T.fotoVar() ? (fotoSec(koy), cizer()) : koy('arkaplan', v), 'Arka plan resmi'),

@@ -1,19 +1,17 @@
-// Bahçe: ilaçlar alındıkça ve yürüdükçe büyür. Kart Ana ekranda, ayrıntısı çekmecede.
+// Bahçe: ilaçlar alındıkça ve yürüdükçe büyür. Yan menüden açılır, kartı istenirse Ana ekrana eklenir.
 import * as M from './model.js';
 import * as B from './bulut.js';
 import {h, simge, simgeDugme, cekmece, pencere} from './arayuz.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiAdi} from './kisi.js';
 
-export const bahceAcik = () => localStorage.getItem('bahce') !== '0';
-export const bahceAc = acik => localStorage.setItem('bahce', acik ? '1' : '0');
 const gorulen = () => Number(localStorage.getItem('bahceSeviye')) || 1;
 
 const bahcesi = (k, simdi) => M.bahce(k.bahce, k === B.durum.ben ? {ilaclar: [...k.ilaclar.values()], dozlar: k.dozlar, adimlar: k.adimlar} : null, simdi);
 const siradaki = b => `Sıradaki çiçek: ${M.CICEKLER[b.cicek % M.CICEKLER.length]}, ${b.kalan} puan kaldı`;
 
 export function bahceKarti(k, simdi) {
-  if (!bahceAcik() || k !== B.durum.ben && !k.bahce) return null;
+  if (k !== B.durum.ben && !k.bahce) return null;
   const b = bahcesi(k, simdi);
   if (!b.puan && !k.ilaclar.size) return null; // Henüz bakılacak bir şey yok.
   const yeni = k === B.durum.ben && b.seviye > gorulen();
@@ -21,7 +19,7 @@ export function bahceKarti(k, simdi) {
     h('div.kalin', {style: 'margin-top:.625rem'}, yeni ? 'Yeni çiçek açtı: ' + M.CICEKLER[(b.cicek - 1) % M.CICEKLER.length] : 'Seviye ' + b.seviye), h('div.muted.kucuk', siradaki(b)));
 }
 
-function bahceEkrani(k) {
+export function bahceEkrani(k) {
   const ben = k === B.durum.ben, yer = h('div.bahce');
   const ciz = () => {
     const simdi = Date.now(), b = bahcesi(k, simdi);

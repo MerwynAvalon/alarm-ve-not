@@ -1,71 +1,90 @@
-// Bir ekrandaki kartların sırası: sürükleyerek değiştirilir, gizlenir. Yalnız bu bilgisayarda geçerlidir.
-import {kartSirasi, kartKoy} from './model.js';
-import {h, simge, dugme, simgeDugme, sor} from './arayuz.js';
+// Bir ekrandaki kartların sırası: sürükleyerek değiştirilir, gizlenir, eklenir. Yalnız bu bilgisayarda geçerlidir.
+import {kartDuzeni, kartKoy} from './model.js';
+import {h, simge, dugme, sor, menu, haber} from './arayuz.js';
 import {yenile} from './ayarlar.js';
 
 let duzenlenen = null; // düzenlenen ekranın adı
 let tutulan = null; // sürüklenen kartın kimliği
+/** Bu düzenlemede gizlenenler, kapatılınca kaybolmasın diye yerlerinde soluk durur: kimlik → sıra. */
+const soluk = new Map();
 
+const anahtar = ekran => 'duzen.' + ekran;
 const oku = ekran => {
-  try { return JSON.parse(localStorage.getItem('kartlar.' + ekran)); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(anahtar(ekran))); } catch { return null; }
 };
-export const duzenBitir = () => { duzenlenen = null; };
+const yaz = (ekran, yeni) => {
+  localStorage.setItem(anahtar(ekran), JSON.stringify(yeni));
+  yenile();
+};
+/** Satırdaki kart sayısı. */
+export const sutunSayisi = () => localStorage.getItem('duzen.sutun') === '2' ? 2 : 3;
+export const sutunKoy = n => localStorage.setItem('duzen.sutun', n);
 
-/** Ekran başlığındaki düğme. */
-export const kartDugmesi = ekran => duzenlenen === ekran
-  ? dugme('Bitti', () => { duzenBitir(); yenile(); }, {tur: 'ana', ikon: 'check'})
-  : simgeDugme('kartlar', 'Kartları düzenle', () => { duzenlenen = ekran; yenile(); });
+export const duzenBitir = () => {
+  duzenlenen = null;
+  soluk.clear();
+};
+export const duzenBasla = ekran => {
+  duzenBitir();
+  duzenlenen = ekran;
+  yenile();
+};
+/** Düzenlenirken başlıkta duran düğme. */
+export const bittiDugmesi = ekran => duzenlenen === ekran && dugme('Bitti', () => { duzenBitir(); yenile(); }, {tur: 'ana', ikon: 'check'});
 
-/** @param kartlar [{id, ad, sutun, e}] varsayılan sırayla; e boşsa kartta şu an gösterilecek bir şey yoktur */
+/** @param liste [{id, ad, e, genis, ek, uyari}] varsayılan sırayla; e boşsa şu an gösterilecek bir şey yoktur, ek ancak istenince görünür */
 export function kartlar(ekran, liste) {
-  const bul = new Map(liste.map(k => [k.id, k])), sira = kartSirasi(liste, oku(ekran));
-  if (duzenlenen !== ekran) return h('div.anaduzen', sira.sutunlar.map(s => h('div.sutun', s.map(id => bul.get(id).e))));
-  const yaz = yeni => {
-    localStorage.setItem('kartlar.' + ekran, JSON.stringify(yeni));
-    yenile();
+  const bul = new Map(liste.map(k => [k.id, k])), d = kartDuzeni(liste, oku(ekran)), stil = `--sutun:${sutunSayisi()}`;
+  if (duzenlenen !== ekran) return h('div.kartlar', {style: stil}, d.sira.map(id => bul.get(id)).filter(k => k.e).map(k => h('div' + (k.genis ? '.genis' : ''), k.e)));
+  const gorunen = [...d.sira];
+  for (const [id, yer] of soluk) if (d.gizli.includes(id)) gorunen.splice(yer, 0, id);
+  const eklenecek = d.gizli.filter(id => !gorunen.includes(id));
+  const degis = id => {
+    if (d.gizli.includes(id)) {
+      yaz(ekran, kartKoy(d, id, gorunen.slice(0, gorunen.indexOf(id)).filter(x => d.sira.includes(x)).length));
+      return;
+    }
+    soluk.set(id, gorunen.indexOf(id));
+    yaz(ekran, kartKoy(d, id));
+    if (bul.get(id).uyari) haber(bul.get(id).uyari);
   };
-  const duzen = h('div.anaduzen.duzenle', sira.sutunlar.map((s, i) => h('div.sutun', {'data-sutun': i}, s.map(id => {
-    const {ad, e} = bul.get(id);
-    return h('div.tasinan' + (id === tutulan ? '.tutuldu' : ''), {'data-kart': id, onpointerdown: t => tut(t, ekran, liste, id)},
-      h('div.satir', h('button.tutamac', {'aria-label': ad + ' kartını taşı (ok tuşları)', onkeydown: t => tusla(t, sira, id, yaz)}, simge('kartlar'), ad),
-        simgeDugme('close', ad + ' kartını gizle', () => yaz(kartKoy(sira, id)))),
-      h('div', {inert: true}, e || h('p.muted.kucuk.kart', 'Şu an gösterilecek bir şey yok.')));
-  }))));
-  return h('div', h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, 'Kartı tutup istediğin yere sürükle. Sıra yalnızca bu bilgisayarda değişir.'), duzen,
-    sira.gizli.length > 0 && h('section.kart', {style: 'margin-top:.75rem'}, h('h2.altbaslik', 'Gizlenen kartlar'), sira.gizli.map(id =>
-      h('div.uye.satir', h('span.esnek', bul.get(id).ad), dugme('Geri getir', () => yaz(kartKoy(sira, id, bul.get(id).sutun, Infinity)), {tur: 'cizgi', 'aria-label': bul.get(id).ad + ' kartını geri getir'})))),
-    h('div', {style: 'margin-top:.75rem'}, dugme('Varsayılan sıra', () => sor('Kartlar ilk sırasına dönsün mü? Gizlenenler de geri gelir.', 'Döndür', () => { localStorage.removeItem('kartlar.' + ekran); yenile(); }), {tur: 'duz'})));
+  return h('div', h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, 'Kartı tutup istediğin yere sürükle, gizlemek için işaretine tıkla. Düzen yalnızca bu bilgisayarda değişir.'),
+    h('div.kartlar.duzenle', {style: stil}, gorunen.map(id => {
+      const {ad, e, genis} = bul.get(id), acik = d.sira.includes(id);
+      return h('div.tasinan' + (genis ? '.genis' : '') + (acik ? '' : '.gizlendi') + (id === tutulan ? '.tutuldu' : ''), {'data-kart': id, onpointerdown: t => acik && tut(t, ekran, liste, id)},
+        h('div.satir', h('button.im' + (acik ? '.secili' : ''), {'aria-pressed': acik, title: acik ? 'Gizle' : 'Göster', 'aria-label': `${ad} kartı görünsün`, onclick: () => degis(id)}, acik && simge('check')),
+          h('button.tutamac', {'aria-label': ad + ' kartını taşı (ok tuşları)', onkeydown: t => tusla(t, ekran, d, id)}, ad, h('span.esnek'), simge('kartlar'))),
+        h('div', {inert: true}, e || h('p.muted.kucuk.kart', 'Şu an gösterilecek bir şey yok.')));
+    }), eklenecek.length > 0 && h('button.artikart', {'aria-label': 'Kart ekle', title: 'Kart ekle', onclick: t => menu(t.currentTarget, eklenecek.map(id => [bul.get(id).ad, () => yaz(ekran, kartKoy(d, id, Infinity))]))}, simge('plus'))),
+    h('div', {style: 'margin-top:.75rem'}, dugme('Varsayılan düzen', () => sor('Kartlar ilk düzenine dönsün mü?', 'Döndür', () => { localStorage.removeItem(anahtar(ekran)); soluk.clear(); yenile(); }), {tur: 'duz'})));
 }
 
-function tusla(t, {sutunlar, gizli}, id, yaz) {
-  const s = sutunlar.findIndex(x => x.includes(id)), i = sutunlar[s].indexOf(id);
-  const yer = {ArrowUp: [s, i - 1], ArrowDown: [s, i + 1], ArrowLeft: [s - 1, i], ArrowRight: [s + 1, i]}[t.key];
-  if (!yer) return;
+function tusla(t, ekran, d, id) {
+  const i = d.sira.indexOf(id), yer = {ArrowUp: i - 1, ArrowLeft: i - 1, ArrowDown: i + 1, ArrowRight: i + 1}[t.key];
+  if (yer === undefined || i < 0) return;
   t.preventDefault();
-  if (!sutunlar[yer[0]] || yer[1] < 0 || (yer[0] === s && yer[1] >= sutunlar[s].length)) return;
-  yaz(kartKoy({sutunlar, gizli}, id, ...yer));
+  if (yer < 0 || yer >= d.sira.length) return;
+  soluk.clear();
+  yaz(ekran, kartKoy(d, id, yer));
   setTimeout(() => document.querySelector(`[data-kart="${id}"] .tutamac`)?.focus()); // Çizim bitince.
 }
 
 /** Sürükleme sırasında ekran yeniden çizilebilir: öğeler her seferinde yeniden aranır, dinleyen belgedir. */
 function tut(t, ekran, liste, id) {
-  if (t.button !== 0 || t.target.closest('button.simge')) return;
+  if (t.button !== 0 || t.target.closest('button.im')) return;
   const kaynak = t.currentTarget, y = kaynak.getBoundingClientRect(), dx = t.clientX - y.left, dy = t.clientY - y.top;
   let basladi = false, sonX = t.clientX, sonY = t.clientY, kare = 0;
   const yerlestir = () => {
-    const sutunlar = [...document.querySelectorAll('.duzenle > .sutun')];
-    if (!sutunlar.length) return;
-    // Dar pencerede sütunlar alt alta durur: önce yatayda, sonra düşeyde en yakını.
-    const uzak = (a, b, v) => Math.max(a - v, 0, v - b);
-    const hedef = sutunlar.map(s => ({s, r: s.getBoundingClientRect()})).sort((a, b) =>
-      uzak(a.r.left, a.r.right, sonX) - uzak(b.r.left, b.r.right, sonX) || uzak(a.r.top, a.r.bottom, sonY) - uzak(b.r.top, b.r.bottom, sonY))[0].s;
-    const obur = [...hedef.children].filter(k => k.dataset.kart !== id);
-    // Uzun kart, imleç onun yarısını geçmeden yer değiştirmesin; yoksa iki kart titrer.
-    const sira = obur.filter(k => { const r = k.getBoundingClientRect(); return sonY > r.top + r.height / 2; }).length;
-    const simdiki = kartSirasi(liste, oku(ekran)), i = Number(hedef.dataset.sutun);
-    if (simdiki.sutunlar[i][sira] === id) return;
-    localStorage.setItem('kartlar.' + ekran, JSON.stringify(kartKoy(simdiki, id, i, sira)));
-    yenile();
+    const obur = [...document.querySelectorAll('.duzenle > .tasinan')].filter(k => k.dataset.kart !== id);
+    if (!obur.length) return;
+    // Okuma sırasında imleçten önce gelen kartlar; kart ancak yarısı geçilince yer değiştirir, yoksa iki kart titrer.
+    const once = obur.filter(k => {
+      const r = k.getBoundingClientRect();
+      if (sonY >= r.bottom) return true;
+      return sonY > r.top && (k.classList.contains('genis') ? sonY > r.top + r.height / 2 : sonX > r.left + r.width / 2);
+    }).length;
+    const simdiki = kartDuzeni(liste, oku(ekran));
+    if (simdiki.sira[once] !== id) yaz(ekran, kartKoy(simdiki, id, once));
   };
   const kaydir = () => {
     const g = document.querySelector('.govde'), r = g?.getBoundingClientRect();
@@ -82,6 +101,10 @@ function tut(t, ekran, liste, id) {
     if (!basladi) {
       if (Math.hypot(sonX - dx - y.left, sonY - dy - y.top) < 5) return; // Tıklama titremesi sürükleme sayılmaz.
       basladi = true;
+      if (soluk.size) {
+        soluk.clear();
+        yenile();
+      }
       kaydir();
     }
     golge.style.translate = `${sonX - dx}px ${sonY - dy}px`;

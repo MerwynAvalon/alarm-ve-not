@@ -11,6 +11,10 @@ namespace Dosely
         public const string Kimlik = "Dosely.Windows";
         /// <summary>Bildirim düğmelerinin açtığı adres türü.</summary>
         public const string Adres = "dosely-pc";
+        /// <summary>Bildirimdeki Ertele düğmesini alan parçanın kimliği (BildirimAlici.cs); kısayolda da yazar, değişmemeli.</summary>
+        public const string Alici = "7E1B6C52-3D0F-4B8A-9C46-2A5D8F0E9B17";
+        public const string AliciSecenegi = "--bildirim";
+        const string AliciAnahtari = @"Software\Classes\CLSID\{" + Alici + "}";
         const string BaslangicAnahtari = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string KaldirAnahtari = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely";
         const string AdresAnahtari = @"Software\Classes\" + Adres;
@@ -60,6 +64,7 @@ namespace Dosely
                 k.SetValue("URL Protocol", "");
                 using (var komut = k.CreateSubKey(@"shell\open\command")) komut.SetValue("", $"\"{Program}\" \"%1\"");
             }
+            using (var k = Registry.CurrentUser.CreateSubKey(AliciAnahtari + @"\LocalServer32")) k.SetValue("", $"\"{Program}\" {AliciSecenegi}");
             using (var k = Registry.CurrentUser.CreateSubKey(KaldirAnahtari))
             {
                 k.SetValue("DisplayName", "Dosely");
@@ -77,6 +82,7 @@ namespace Dosely
         {
             Otomatik = false;
             Registry.CurrentUser.DeleteSubKeyTree(AdresAnahtari, false);
+            Registry.CurrentUser.DeleteSubKeyTree(AliciAnahtari, false);
             Registry.CurrentUser.DeleteSubKeyTree(KaldirAnahtari, false);
             File.Delete(Kisayol);
             File.Delete(MasaustuKisayolu);

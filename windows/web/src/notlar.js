@@ -1,6 +1,7 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
 import {h, simge, dugme, simgeDugme, menu, pencere, haber, alan} from './arayuz.js';
+import {benimBaslik} from './baslik.js';
 import {resim, saatGiris, gunGiris} from './parca.js';
 
 const RENKLER = ['Renksiz', 'Sarı', 'Turuncu', 'Pembe', 'Mor', 'Mavi', 'Yeşil'];
@@ -17,8 +18,8 @@ let kayitSaati;
 export function notEkrani() {
   listeYeri = h('div.liste');
   kagitYeri = h('div', {style: 'display:grid;min-height:0'});
-  yer = [h('header.baslik', h('h1', 'Notlar'), h('input.gir', {type: 'search', placeholder: 'Notlarda ara', value: ara, 'aria-label': 'Notlarda ara', style: 'width:16rem;min-height:2.5rem', oninput: e => { ara = e.target.value; cizListe(); }}),
-    dugme('Not ekle', notEkle, {tur: 'ana', ikon: 'plus'})), h('div.notlar', listeYeri, kagitYeri)];
+  yer = [benimBaslik(null, 'Notlar', dugme('Not ekle', notEkle, {tur: 'ana', ikon: 'plus'})),
+    h('div.notlar', h('div.notsutunu', h('input.gir', {type: 'search', placeholder: 'Notlarda ara', value: ara, 'aria-label': 'Notlarda ara', oninput: e => { ara = e.target.value; cizListe(); }}), listeYeri), kagitYeri)];
   if (ac && !ac.kirli && !B.durum.notlar.has(ac.key) && !ac.yeni) ac = null;
   cizListe();
   cizKagit();

@@ -146,14 +146,22 @@ namespace Dosely
             k.SetWorkingDirectory(Yerler.Uygulama);
             k.SetDescription("Alarmların, ilaçların ve notların");
             var ozellik = (IPropertyStore)k;
-            var ad = new PropertyKey { Tur = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), No = 5 }; // AppUserModel.ID
-            var deger = new PropVariant { Tur = 31, Isaretci = Marshal.StringToCoTaskMemUni(Yerler.Kimlik) };
+            var tur = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+            PropertyKey ad = new PropertyKey { Tur = tur, No = 5 }, alici = new PropertyKey { Tur = tur, No = 26 }; // AppUserModel.ID, ToastActivatorCLSID
+            PropVariant deger = new PropVariant { Tur = 31, Isaretci = Marshal.StringToCoTaskMemUni(Yerler.Kimlik) },
+                aliciDegeri = new PropVariant { Tur = 72, Isaretci = Marshal.AllocCoTaskMem(16) };
+            Marshal.StructureToPtr(new Guid(Yerler.Alici), aliciDegeri.Isaretci, false);
             try
             {
                 ozellik.SetValue(ref ad, ref deger);
+                ozellik.SetValue(ref alici, ref aliciDegeri);
                 ozellik.Commit();
             }
-            finally { Marshal.FreeCoTaskMem(deger.Isaretci); }
+            finally
+            {
+                Marshal.FreeCoTaskMem(deger.Isaretci);
+                Marshal.FreeCoTaskMem(aliciDegeri.Isaretci);
+            }
             ((IPersistFile)k).Save(yol, true);
         }
 

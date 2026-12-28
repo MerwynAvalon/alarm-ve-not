@@ -28,7 +28,17 @@ const GECMIS = 90 * M.GUN;
 
 const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(),
   olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(), bahce: null,
-  sular: new Map(), belirtiler: new Map(), belgeler: new Map(), hazir: false, eski: false});
+  sular: new Map(), belirtiler: new Map(), belgeler: new Map(),
+  sorular: new Map(), uykular: new Map(), asilar: new Map(), degerler: new Map(), takipler: new Map(), hazir: false, eski: false});
+
+/** Tümüyle inen küçük kayıtlar: belge öneki, kişideki yeri, okunabilir mi. */
+const KAYITLAR = [
+  ['q_', 'sorular', o => o.text && Number.isFinite(o.at)],
+  ['u_', 'uykular', (o, key) => M.gunMu(key) && o.wake > o.bed],
+  ['x_', 'asilar', o => o.name && M.gunMu(o.day)],
+  ['l_', 'degerler', o => o.name && M.gunMu(o.day) && Number.isFinite(o.value)],
+  ['y_', 'takipler', o => o.name && M.gunMu(o.from)],
+];
 
 /** Ekranların okuduğu her şey. */
 export const durum = {
@@ -286,6 +296,10 @@ function dinleIlaclar(kisi) {
       } else if (id.startsWith('t_')) {
         if (o?.day) kisi.belgeler.set(key, {key, u: sayiAl(v, 'u'), o: {title: '', note: '', ...o, photos: Array.isArray(o.photos) ? o.photos : []}});
         else kisi.belgeler.delete(key);
+      } else if (KAYITLAR.some(([on]) => id.startsWith(on))) {
+        const [, yer, gecerli] = KAYITLAR.find(([on]) => id.startsWith(on));
+        if (o && gecerli(o, key)) kisi[yer].set(key, {key, u: sayiAl(v, 'u'), o});
+        else kisi[yer].delete(key);
       } else if (id === 'h_plan') {
         kisi.plan = o || {};
         kisi.planU = sayiAl(v, 'u');
@@ -295,8 +309,8 @@ function dinleIlaclar(kisi) {
     }
   };
   const tum = collection(db, 'users', kisi.uid, 'medicines'), aralik = (bas, son) => query(tum, where(documentId(), '>=', bas), where(documentId(), '<', son));
-  // Bahçe, hedefler, ilaçlar, belgeler ve randevular tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
-  const sorgular = [aralik('g_', 'i_'), aralik('m_', 'o_'), aralik('t_', 'w_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
+  // Bahçe, hedefler, ilaçlar, belgeler, uyku, randevular ve öbür küçük kayıtlar tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
+  const sorgular = [aralik('g_', 'i_'), aralik('l_', 'o_'), aralik('q_', 'r_'), aralik('t_', 'w_'), aralik('x_', 'z_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
   const gelmeyen = new Set(sorgular);
   const birak = sorgular.map(sorgu => onSnapshot(sorgu, s => {
     al(s);
@@ -330,14 +344,15 @@ function dozOku(id, v) {
   return o && {used: 0, takenAt: 0, until: 0, name: '', ...o, u: sayiAl(v, 'u'), silindi};
 }
 
-/** Üç aydan eski dozları, ölçümleri ve belirtileri de indirir. */
+/** Üç aydan eski dozları, ölçümleri, belirtileri, adımları ve suları da indirir. */
 export async function eskiGecmis(kisi) {
   if (kisi.eski) return;
   kisi.eski = true;
   try {
     const iste = (bas, son) => getDocs(query(collection(db, 'users', kisi.uid, 'medicines'), where(documentId(), '>=', bas), where(documentId(), '<', son)));
-    const [s, ...oburleri] = await Promise.all([iste('d_', 'e'), iste('o_', 'p'), iste('b_', 'c')]);
-    for (const d of oburleri.flatMap(x => x.docs)) if (!(d.id.startsWith('o_') ? kisi.olcumler : kisi.belirtiler).has(d.id.slice(2))) birikenAl(kisi, d.id, d.data());
+    const [s, ...oburleri] = await Promise.all([iste('d_', 'e'), iste('o_', 'p'), iste('b_', 'c'), iste('w_', 'x'), iste('i_', 'j')]);
+    const YERI = {o: kisi.olcumler, b: kisi.belirtiler, w: kisi.adimlar, i: kisi.sular};
+    for (const d of oburleri.flatMap(x => x.docs)) if (!YERI[d.id[0]].has(d.id.slice(2))) birikenAl(kisi, d.id, d.data());
     for (const d of s.docs) {
       const doz = !kisi.dozlar.has(d.id) && dozOku(d.id, d.data());
       if (doz) kisi.dozlar.set(d.id, doz);
@@ -392,6 +407,11 @@ export function alarmKapat(key, at) {
   y.koy(ozel('r_' + key), {d: metin({at, until: 0}), u: Date.now(), x: false});
   if (k?.a.once) y.koy(ozel('a_' + key), {d: '', u: an(k.u), x: true});
   y.bitir();
+}
+
+/** Çalan normal alarmı bütün cihazlarda susturur; telefon da bilgisayar da `until` anında yeniden hatırlatır. */
+export function alarmErtele(key, at, until) {
+  new Yazi().koy(ozel('r_' + key), {d: metin({at, until}), u: Date.now(), x: false}).bitir();
 }
 
 export function notYaz(key, n) {
@@ -461,6 +481,31 @@ export function dozCevapla(kisi, dozlar, alindi, alindigiAn = Date.now()) {
   y.bitir();
 }
 
+/** Cevaplanmamış dozları `until` anına erteler. @param dozlar [{key, at}] */
+export function dozErtele(kisi, dozlar, until) {
+  const y = new Yazi();
+  for (const {key, at} of dozlar) {
+    const id = M.dozId(key, at), kayit = kisi.dozlar.get(id);
+    const doz = kayit && !kayit.silindi ? kayit : {u: kayit?.u, key, name: kisi.ilaclar.get(key)?.a.label || '', at, status: M.BEKLIYOR, takenAt: 0, used: 0};
+    if (doz.status === M.BEKLIYOR) dozKoy(y, kisi, id, {...doz, until});
+  }
+  y.bitir();
+}
+
+/** @param yer_ KAYITLAR'daki yeri: sorular, uykular, asilar, degerler, takipler */
+const kayitKimligi = (yer_, key) => KAYITLAR.find(([, y]) => y === yer_)[0] + key;
+export function kayitYaz(kisi, yer_, key, o) {
+  kayitlariYaz(kisi, yer_, [[key, o]]);
+}
+export function kayitlariYaz(kisi, yer_, hepsi) {
+  const y = new Yazi();
+  for (const [key, o] of hepsi) y.koy(yer(kisi, kayitKimligi(yer_, key)), {d: metin(o), u: an(kisi[yer_].get(key)?.u), x: false});
+  y.bitir();
+}
+export function kayitSil(kisi, yer_, key) {
+  new Yazi().koy(yer(kisi, kayitKimligi(yer_, key)), {d: '', u: an(kisi[yer_].get(key)?.u), x: true}).bitir();
+}
+
 export function randevuYaz(kisi, key, r) {
   new Yazi().koy(yer(kisi, 'v_' + key), {d: metin(r), u: an(kisi.randevular.get(key)?.u), x: false}).bitir();
 }
@@ -475,7 +520,9 @@ export function olcumSil(kisi, key) {
   new Yazi().koy(yer(kisi, 'o_' + key), {d: '', u: an(kisi.olcumler.get(key)?.u), x: true}).bitir();
 }
 export function suYaz(kisi, gun, o) {
-  new Yazi().koy(yer(kisi, 'i_' + gun), {d: metin(o), u: an(kisi.sular.get(gun)?.u), x: false}).bitir();
+  const u = an(kisi.sular.get(gun)?.u);
+  new Yazi().koy(yer(kisi, 'i_' + gun), {d: metin(o), u, x: false}).bitir();
+  kisi.sular.set(gun, {...kisi.sular.get(gun), o, u}); // Art arda basınca sonraki bardak bunun üstüne sayılsın.
 }
 export function belirtiYaz(kisi, key, o) {
   new Yazi().koy(yer(kisi, 'b_' + key), {d: metin(o), u: an(kisi.belirtiler.get(key)?.u), x: false}).bitir();

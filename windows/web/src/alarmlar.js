@@ -1,7 +1,8 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
-import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, secim, cekmece, menu, haber, yaziSor} from './arayuz.js';
-import {gunSeridi, giris, saatGiris, gunGiris, siklikSecimi, resim, resimAlani, ilkBaslangic, ERTELEME} from './parca.js';
+import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, cekmece, menu, haber, yaziSor} from './arayuz.js';
+import {benimBaslik} from './baslik.js';
+import {gunSeridi, giris, saatGiris, gunGiris, siklikSecimi, resim, resimAlani, ilkBaslangic, ertelemeSecimi} from './parca.js';
 
 export function alarmEkrani() {
   const simdi = Date.now(), d = B.durum;
@@ -14,7 +15,7 @@ export function alarmEkrani() {
       kartlar.push(grupKarti(k.a.group, liste.filter(x => x.a.group === k.a.group), simdi));
     }
   }
-  return [h('header.baslik', h('h1', 'Hatırlatmalar'), dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
+  return [benimBaslik(null, 'Hatırlatmalar', dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', !d.alarmHazir ? h('p.bos', 'Alarmların geliyor…')
       : !liste.length ? h('p.bos', 'Henüz alarm yok.\nBuradan kurduğun alarm telefonunda çalar, bilgisayarda bildirim çıkar.')
         : h('div.izgara', kartlar))];
@@ -89,7 +90,7 @@ export function alarmDuzenle(k) {
   const res = resimAlani({uid: B.durum.ben.uid, klasor: 'notePhotos', ad: a.photo, etiket: 'Alarm resmi', yoksa: () => simge('image'), degis: ad => { a.photo = ad; }});
   cizSaat();
   cizGun();
-  ek.append(h('div.bolum', 'Telefonda çalarken'), alan('Erteleme süresi', secim(ERTELEME, a.snoozeMinutes, v => { a.snoozeMinutes = v; })),
+  ek.append(h('div.bolum', 'Telefonda çalarken'), h('div.alan', h('span', 'Erteleme süresi'), ertelemeSecimi(a)),
     acKapa('Ses giderek yükselsin', a.rising, v => { a.rising = v; }), acKapa('Titreşim', a.vibrate, v => { a.vibrate = v; }));
   const kaydet = () => {
     a.label = etiket.value.trim();

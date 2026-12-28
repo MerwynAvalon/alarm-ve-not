@@ -193,16 +193,58 @@ test('kilo, su, belirti ve belge', () => {
   assert.deepEqual([M.belgeAdi({kind: 'lab', title: ''}), M.belgeAdi({kind: 'yeni', title: ''}), M.belgeAdi({kind: 'lab', title: 'Kan'})], ['Tahlil', 'Diğer', 'Kan']);
 });
 
-test('kart sırası', () => {
-  const k = [{id: 'a', sutun: 0}, {id: 'b', sutun: 0}, {id: 'c', sutun: 1}, {id: 'd', sutun: 1}], ilk = M.kartSirasi(k, null);
-  assert.deepEqual(ilk, {sutunlar: [['a', 'b'], ['c', 'd']], gizli: []});
-  const y = M.kartKoy(ilk, 'd', 0, 1);
-  assert.deepEqual(y.sutunlar, [['a', 'd', 'b'], ['c']]);
-  const gizli = M.kartKoy(y, 'a');
-  assert.deepEqual(gizli, {sutunlar: [['d', 'b'], ['c']], gizli: ['a']});
-  assert.deepEqual(M.kartKoy(gizli, 'a', 0, Infinity), {sutunlar: [['d', 'b', 'a'], ['c']], gizli: []});
+test('kart düzeni', () => {
+  const k = [{id: 'a'}, {id: 'b'}, {id: 'c'}, {id: 'd', ek: true}], ilk = M.kartDuzeni(k, null);
+  assert.deepEqual(ilk, {sira: ['a', 'b', 'c'], gizli: ['d']});
+  const y = M.kartKoy(ilk, 'd', 1);
+  assert.deepEqual(y, {sira: ['a', 'd', 'b', 'c'], gizli: []});
+  assert.deepEqual(M.kartKoy(y, 'a'), {sira: ['d', 'b', 'c'], gizli: ['a']});
+  assert.deepEqual(M.kartKoy(ilk, 'a', Infinity).sira, ['b', 'c', 'a']);
   // Yeni sürümde gelen kart kaybolmaz, kaldırılan ya da iki kez yazılmış kart bozmaz.
-  assert.deepEqual(M.kartSirasi([...k, {id: 'e', sutun: 1}], {sutunlar: [['d', 'yok', 'd'], ['b']], gizli: ['c', 'yok']}), {sutunlar: [['d', 'a'], ['b', 'e']], gizli: ['c']});
+  assert.deepEqual(M.kartDuzeni([...k, {id: 'e'}, {id: 'f', ek: true}], {sira: ['d', 'yok', 'd', 'b'], gizli: ['c', 'yok']}), {sira: ['d', 'b', 'a', 'e'], gizli: ['c', 'f']});
+});
+
+test('yaklaşan tarihler', () => {
+  const simdi = new Date(2026, 11, 28, 15).getTime(), ilac = (key, expires, o) => ({key, a: {label: key, enabled: true, expires, ...o}});
+  const asilar = [{key: 'x1', o: {name: 'Grip', day: '2025-10-01', next: '2026-10-01'}}, {key: 'x2', o: {name: 'grip', day: '2026-10-02', next: ''}}, {key: 'x3', o: {name: 'Tetanos', day: '2017-01-01', next: '2027-01-02'}}];
+  const l = M.yaklasanTarihler({ilaclar: [ilac('Parol', ['2026-12-20', '2027-01-15', '2028-01-01', 'bozuk']), ilac('Kapalı', ['2026-12-30'], {enabled: false}), ilac('Boş')],
+    belgeler: [{key: 't', o: {title: 'Rapor', until: '2026-12-31'}}, {key: 't2', o: {title: 'Süresiz', until: ''}}], asilar}, simdi);
+  assert.deepEqual(l.map(x => [x.tur, x.ad, x.gun, x.gecti]), [['kutu', 'Parol', '2026-12-20', true], ['belge', 'Rapor', '2026-12-31', false], ['asi', 'Tetanos aşısı', '2027-01-02', false], ['kutu', 'Parol', '2027-01-15', false]]);
+  assert.ok(M.gunMu('2028-02-29') && !M.gunMu('2027-02-29') && !M.gunMu('2027-2-1'));
+});
+
+test('aynı etkin madde', () => {
+  const i = (key, o) => ({key, a: {label: key, enabled: true, end: '', ...o}}), simdi = new Date(2026, 11, 28).getTime();
+  const [x, ...gerisi] = M.ayniMadde([i('Parol', {substance: 'Parasetamol'}), i('Theraflu', {substance: 'parasetamol + klorfeniramin'}), i('Biten', {substance: 'parasetamol', end: '2026-01-01'}), i('Coraspin', {substance: 'Asetilsalisilik asit'})], simdi);
+  assert.deepEqual([x.madde, x.adlar, gerisi.length], ['parasetamol', 'Parol ve Theraflu', 0]);
+});
+
+test('tahlil değerleri, uyku, sorular ve erteleme', () => {
+  assert.deepEqual(['6,1', '6.1', '120', 'abc', '-1', ''].map(M.tahlilOku), [6.1, 6.1, 120, -1, -1, -1]);
+  assert.equal(M.tahlilMetni({value: 5.7, unit: '%'}), '5,7 %');
+  const d = (key, name, unit, value, day, test = '') => ({key, o: {test, name, unit, value, day}});
+  const g = M.tahlilGruplari([d(1, 'HbA1c', '%', 6, '2026-01-01', 'hba1c'), d(2, 'HbA1c', '%', 5.7, '2026-06-01', 'hba1c'), d(3, 'HbA1c', 'mmol/mol', 40, '2026-03-01', 'hba1c'), d(4, 'Demir', '', 80, '2026-02-01')]);
+  assert.equal(g.size, 3);
+  assert.deepEqual(g.get('hba1c|%').map(x => x.key), [2, 1]);
+  const u = M.uykuYap('2026-12-28', 23 * 60 + 30, 7 * 60);
+  assert.deepEqual([M.sureMetni(M.uykuDakikasi(u)), M.uykuSaatleri(u)], ['7 sa 30 dk', '23:30 - 07:00']);
+  assert.equal(M.uykuDakikasi(M.uykuYap('2026-12-28', 60, 8 * 60)), 420);
+  const k = {randevular: new Map([['v1', {}]]), sorular: new Map([['a', {o: {visit: 'v1', at: 2}}], ['b', {o: {visit: 'silinen', at: 1}}], ['c', {o: {visit: '', at: 0}}]])};
+  assert.deepEqual([M.sorulari(k, 'v1').length, M.sorulari(k, '').map(x => x.o.at)], [1, [0, 1]]);
+  assert.ok(M.ertelemeSureleri(25).includes(25));
+  assert.deepEqual([M.ertelemeAdi(10), M.ertelemeAdi(60)], ['10 dakika sonra', '1 saat sonra']);
+  assert.equal(M.takipOzeti({days: {a: 'good', b: 'good', c: 'bad'}}), '2 gün iyi, 1 gün şikâyet');
+});
+
+test('tüm zamanlar: önce günlük, sonra haftalık, sonra aylık', () => {
+  const simdi = new Date(2026, 11, 28, 12).getTime(), bugun = M.gununNo(simdi), dizi = n => Array.from({length: n}, (_, i) => [bugun - i, 10]);
+  assert.equal(M.bolumle(dizi(20), simdi).bolmeler.length, 20);
+  for (const n of [120, 900, 3000]) {
+    const {bolmeler} = M.bolumle(dizi(n), simdi);
+    assert.ok(bolmeler.length <= 130 && bolmeler.length < n, `${n}: ${bolmeler.length}`);
+    assert.equal(bolmeler.reduce((t, b) => t + b.kac, 0), n);
+    assert.ok(bolmeler.every(b => !b.kac || b.ort === 10));
+  }
 });
 
 test('hatırlatma yakın mı', () => {

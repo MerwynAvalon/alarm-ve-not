@@ -504,29 +504,181 @@ export function hatirlatmaYakin(kayitlar, simdi) {
 }
 
 /**
- * Kartların sütunlara dizilişi. Kayıtta olmayan (yeni gelen) kart kendi sütununun sonuna eklenir, artık olmayan atlanır.
- * @param kartlar [{id, sutun}] varsayılan sırayla  @param kayit {sutunlar: [[id…], [id…]], gizli: [id…]} ya da null
+ * Kartların sırası. Sonradan gelen kart sona eklenir; "ek" kartlar kullanıcı eklemedikçe gizlidir.
+ * @param kartlar [{id, ek}] varsayılan sırayla  @param kayit {sira: [id…], gizli: [id…]} ya da null
  */
-export function kartSirasi(kartlar, kayit) {
-  const var_ = new Set(kartlar.map(k => k.id)), gizli = (kayit?.gizli || []).filter(id => var_.has(id)), gorulen = new Set(gizli);
-  const sutunlar = [0, 1].map(i => (kayit?.sutunlar?.[i] || []).filter(id => var_.has(id) && !gorulen.has(id) && gorulen.add(id)));
-  for (const k of kartlar) if (!gorulen.has(k.id)) sutunlar[k.sutun].push(k.id);
-  return {sutunlar, gizli};
+export function kartDuzeni(kartlar, kayit) {
+  const hepsi = new Set(kartlar.map(k => k.id)), sira = [...new Set(kayit?.sira || [])].filter(id => hepsi.has(id));
+  const gizli = [...new Set(kayit?.gizli || [])].filter(id => hepsi.has(id) && !sira.includes(id));
+  for (const {id, ek} of kartlar) if (!sira.includes(id) && !gizli.includes(id)) (ek ? gizli : sira).push(id);
+  return {sira, gizli};
 }
-
-/** Kartı verilen sütunda verilen sıraya koyar; gizliyse geri getirir. sutun yoksa gizler. */
-export function kartKoy({sutunlar, gizli}, id, sutun, sira) {
-  const y = {sutunlar: sutunlar.map(s => s.filter(x => x !== id)), gizli: gizli.filter(x => x !== id)};
-  if (sutun === undefined) y.gizli.push(id);
-  else y.sutunlar[sutun].splice(sira, 0, id);
+/** Kartı verilen sıraya koyar, gizliyse gösterir. @param yer yoksa gizler */
+export function kartKoy({sira, gizli}, id, yer) {
+  const y = {sira: sira.filter(x => x !== id), gizli: gizli.filter(x => x !== id)};
+  if (yer === undefined) y.gizli.push(id);
+  else y.sira.splice(yer, 0, id);
   return y;
 }
+
+// Yaklaşan tarihler (Expiry.java, Vaccine.java). Gün "2026-12-28" metnidir.
+
+export const gunMu = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && gunMetni(gunNo(s)) === s;
+/** Kaç gün kala haber verilir; büyükten küçüğe. */
+const KUTU_GUN = [30, 7, -1], BELGE_GUN = [21, 7, 1], ASI_GUN = [14, 3, 0];
+/** Süresi biten belge ve günü geçen aşı bu kadar gün sonra artık görünmez. */
+const UNUT = 30;
+const kalanGun = (gun, simdi) => gunNo(gun) - gununNo(simdi);
+const tarihMetni = (gun, simdi, sinir, on, gecti) => {
+  const n = kalanGun(gun, simdi);
+  return n < 0 ? `${gecti}: ${tarih(gun)}` : `${on}: ${tarih(gun)}${n === 0 ? ', bugün' : n <= sinir ? `, ${n} gün kaldı` : ''}`;
+};
+export const kutuTarihi = (gun, simdi) => tarihMetni(gun, simdi, KUTU_GUN[0], 'Son kullanma', 'Son kullanma tarihi geçti');
+export const belgeTarihi = (gun, simdi) => tarihMetni(gun, simdi, BELGE_GUN[0], 'Bitiş', 'Süresi bitti');
+export const asiTarihi = (gun, simdi) => tarihMetni(gun, simdi, ASI_GUN[0], 'Sonraki doz', 'Günü geçti');
+export const kutuYakin = (gun, simdi) => kalanGun(gun, simdi) <= KUTU_GUN[0];
+
+/** Sonraki dozu beklenen aşılar, en yakını önce. Aynı aşı daha sonra yapıldıysa eski kaydın beklediği doz tamamdır. */
+export const bekleyenAsilar = asilar => asilar.filter(({o}) => o.next && !asilar.some(y => y.o.day > o.day && kucuk(y.o.name) === kucuk(o.name)))
+  .sort((x, y) => x.o.next.localeCompare(y.o.next));
+
+/** Tarihi yaklaşan ya da geçenler, en yakını önce: [{tur, key, ad, gun, metin, gecti, esik}]. `esik` geçilen son haber verme sınırıdır. */
+export function yaklasanTarihler({ilaclar, belgeler, asilar}, simdi) {
+  const cikti = [], ekle = (tur, key, ad, gun, metin, gunler) => {
+    const n = kalanGun(gun, simdi);
+    if (n > gunler[0] || tur !== 'kutu' && n < -UNUT) return;
+    cikti.push({tur, key, ad, gun, metin, gecti: n < 0, esik: gunler.filter(g => n <= g).length});
+  };
+  for (const {key, a} of ilaclar) if (a.enabled) for (const gun of kutuTarihleri(a)) ekle('kutu', key, a.label, gun, kutuTarihi(gun, simdi), KUTU_GUN);
+  for (const {key, o} of belgeler) if (gunMu(o.until)) ekle('belge', key, belgeAdi(o), o.until, belgeTarihi(o.until, simdi), BELGE_GUN);
+  for (const {key, o} of bekleyenAsilar(asilar)) ekle('asi', key, o.name + ' aşısı', o.next, asiTarihi(o.next, simdi), ASI_GUN);
+  return cikti.sort((x, y) => x.gun.localeCompare(y.gun));
+}
+export const kutuTarihleri = a => (Array.isArray(a.expires) ? a.expires : []).filter(gunMu);
+
+// Aynı etkin madde (Same.java). Yalnızca haber verir, doktora ya da eczacıya yönlendirir.
+
+const maddeler = s => new Map((s || '').split(/\s*[+,;/]\s*|\s+ve\s+/i).map(p => [duz(p.trim()), p.trim()]).filter(([p]) => p.length > 2));
+function ortakMadde(a, b) {
+  const x = maddeler(a.substance), y = maddeler(b.substance), ortak = [...x.keys()].filter(p => y.has(p)).sort()[0];
+  if (ortak) return kucuk(x.get(ortak));
+  const kod = (a.atc || '').trim().toUpperCase();
+  return kod.length === 7 && kod === (b.atc || '').trim().toUpperCase() ? kucuk(a.substance || b.substance || '') : null;
+}
+/** Kullanılan ilaçlardan etkin maddesi aynı olanlar: [{madde, adlar, kimlik}]. */
+export function ayniMadde(ilaclar, simdi) {
+  const kullanilan = ilaclar.filter(({a}) => a.enabled && (a.asNeeded || !a.end || gunNo(a.end) >= gununNo(simdi))), cikti = new Map();
+  for (const i of kullanilan) {
+    const es = kullanilan.map(j => [j, j === i ? null : ortakMadde(i.a, j.a)]).filter(([, m]) => m !== null);
+    if (!es.length) continue;
+    const hepsi = [i, ...es.map(([j]) => j)], kimlik = hepsi.map(x => x.key).sort().join(' ');
+    if (!cikti.has(kimlik)) cikti.set(kimlik, {madde: es[0][1], kimlik, adlar: hepsi.map(x => x.a.label).join(', ').replace(/, ([^,]*)$/, ' ve $1')});
+  }
+  return [...cikti.values()];
+}
+
+// Doktora sorulacaklar, tahlil değerleri, uyku, yeni ilaç takibi
+
+/** Yazılış sırasıyla; randevusu silinmiş soru sıradaki randevuyu bekler (visit ""). */
+export const sorulari = ({sorular, randevular}, visit) => [...sorular.values()].filter(({o}) => (randevular.has(o.visit) ? o.visit : '') === visit).sort((x, y) => x.o.at - y.o.at);
+
+export const TAHLILLER = [['hba1c', 'HbA1c', '%'], ['glucose', 'Açlık şekeri', 'mg/dL'], ['cholesterol', 'Total kolesterol', 'mg/dL'], ['ldl', 'LDL kolesterol', 'mg/dL'], ['hdl', 'HDL kolesterol', 'mg/dL'],
+  ['triglyceride', 'Trigliserit', 'mg/dL'], ['creatinine', 'Kreatinin', 'mg/dL'], ['urea', 'Üre', 'mg/dL'], ['alt', 'ALT', 'U/L'], ['ast', 'AST', 'U/L'], ['tsh', 'TSH', 'mU/L'], ['hemoglobin', 'Hemoglobin', 'g/dL'],
+  ['ferritin', 'Ferritin', 'ng/mL'], ['b12', 'B12 vitamini', 'pg/mL'], ['vitamin_d', 'D vitamini', 'ng/mL'], ['crp', 'CRP', 'mg/L'], ['inr', 'INR', '']];
+/** Aynı grafikte durabilenlerin ortak anahtarı; birimi farklı olan ayrı durur. */
+export const tahlilAnahtari = o => `${o.test || '?' + kucuk(o.name.trim())}|${kucuk((o.unit || '').trim())}`;
+/** anahtar → sonuçlar (en yenisi önce); hazır türler listedeki sırayla, sonra eklenenler. */
+export function tahlilGruplari(degerler) {
+  const g = Map.groupBy([...degerler].sort((x, y) => y.o.day.localeCompare(x.o.day) || y.u - x.u), x => tahlilAnahtari(x.o));
+  const sira = ([, l]) => { const i = TAHLILLER.findIndex(([t]) => t === l[0].o.test); return i < 0 ? TAHLILLER.length : i; };
+  return new Map([...g].sort((x, y) => sira(x) - sira(y)));
+}
+/** Kâğıttaki gibi, basamak yuvarlanmadan. */
+export const tahlilSayisi = v => (Number.isInteger(v) ? String(v) : v.toFixed(8).replace(/0+$/, '')).replace('.', ',');
+export const tahlilMetni = o => tahlilSayisi(o.value) + (o.unit ? ' ' + o.unit : '');
+/** @return sayı; yazılan okunamıyorsa -1 */
+export const tahlilOku = s => /^\d{1,7}([.,]\d{1,4})?$/.test(s.trim()) ? Number(s.trim().replace(',', '.')) : -1;
+
+export const uykuDakikasi = o => Math.floor((o.wake - o.bed) / DAKIKA);
+export const sureMetni = dk => [Math.floor(dk / 60) && `${Math.floor(dk / 60)} sa`, (dk % 60 || dk < 60) && `${dk % 60} dk`].filter(Boolean).join(' ');
+export const uykuSaatleri = o => `${anSaati(o.bed)} - ${anSaati(o.wake)}`;
+/** Yatış saati kalkıştan önce değilse bir önceki akşamdır. */
+export const uykuYap = (gun, yatis, kalkis) => ({bed: anOf(gunNo(gun) - (yatis < kalkis ? 0 : 1), yatis), wake: anOf(gunNo(gun), kalkis)});
+/** Bugün dahil son günlerin gecesi, ortalama süresi ve ortalama saatleri. Saat bir çemberdir: 23.30 ile 00.30'un ortası gece yarısıdır. */
+export function uykuOrtalamasi(uykular, simdi, gunSayisi) {
+  const bugun = gununNo(simdi), geceler = [...uykular].filter(([g]) => gunNo(g) > bugun - gunSayisi && gunNo(g) <= bugun).map(([, x]) => x.o);
+  if (!geceler.length) return {gece: 0};
+  const usul = ad => {
+    let x = 0, y = 0;
+    for (const o of geceler) {
+      const t = new Date(o[ad]), aci = (t.getHours() * 60 + t.getMinutes()) / 1440 * 2 * Math.PI;
+      x += Math.cos(aci);
+      y += Math.sin(aci);
+    }
+    return saat((Math.round(Math.atan2(y, x) / (2 * Math.PI) * 1440) + 1440) % 1440);
+  };
+  return {gece: geceler.length, dakika: Math.round(geceler.reduce((t, o) => t + uykuDakikasi(o), 0) / geceler.length), saatler: `${usul('bed')} - ${usul('wake')}`};
+}
+
+/** "3 gün iyi, 1 gün şikâyet"; soruyu yalnızca ilacın sahibinin telefonu sorar. */
+export function takipOzeti(o) {
+  const c = Object.values(o.days || {}), iyi = c.filter(x => x === 'good').length, kotu = c.length - iyi;
+  return [iyi && `${iyi} gün iyi`, kotu && `${kotu} gün şikâyet`].filter(Boolean).join(', ') || 'Henüz cevap yok';
+}
+
+// "Tüm zamanlar" (Trend.java): 60 güne kadar gün gün, 60 haftaya kadar haftalık, sonrası aylık ortalama
+
+const EN_COK_BOLME = 60;
+export function bolmeTuru(ilk, son) {
+  const n = son - ilk + 1;
+  return n <= EN_COK_BOLME ? 'gun' : n <= EN_COK_BOLME * 7 ? 'hafta' : 'ay';
+}
+const bolmeBasi = (tur, no) => tur === 'gun' ? no : tur === 'hafta' ? no - haftaninGunu(no) : gunNo(gunMetni(no).slice(0, 8) + '01');
+const bolmeSonrasi = (tur, no) => tur === 'gun' ? no + 1 : tur === 'hafta' ? no + 7 : bolmeBasi('ay', no + 31);
+/** @param degerler [[gün no, sayı], …]  @return [{no, son, ort, az, cok, kac}] eskiden yeniye; kaydı olmayan bölmede kac 0 */
+export function bolumle(degerler, simdi) {
+  if (!degerler.length) return {tur: 'gun', bolmeler: []};
+  const bugun = gununNo(simdi), ilk = Math.min(...degerler.map(([g]) => g)), tur = bolmeTuru(ilk, bugun), bul = new Map(), bolmeler = [];
+  for (let no = bolmeBasi(tur, ilk); no <= bugun; no = bolmeSonrasi(tur, no)) {
+    const b = {no, son: bolmeSonrasi(tur, no) - 1, ort: 0, az: Infinity, cok: -Infinity, kac: 0, toplam: 0};
+    bolmeler.push(b);
+    bul.set(no, b);
+  }
+  for (const [g, v] of degerler) {
+    const b = bul.get(bolmeBasi(tur, g));
+    if (!b) continue;
+    b.kac++;
+    b.toplam += v;
+    b.ort = b.toplam / b.kac;
+    b.az = Math.min(b.az, v);
+    b.cok = Math.max(b.cok, v);
+  }
+  return {tur, bolmeler};
+}
+export function bolmeAdi(tur, b, simdi) {
+  const t = new Date(b.no * GUN);
+  return tur === 'gun' ? gunAdi(b.no, simdi) : tur === 'ay' ? ayAdi(t.getUTCFullYear(), t.getUTCMonth()) : `${kisaTarih(b.no)} - ${kisaTarih(b.son)}`;
+}
+
+// Erteleme
+
+export const EN_UZUN_ERTELEME = 180;
+/** Bildirimdeki seçenekler, en çok beş (Windows'un sınırı); alarmın kendi süresi hep içindedir. */
+export function ertelemeSureleri(kendi) {
+  const s = [5, 10, 15, 30, 60];
+  if (!s.includes(kendi)) s[s.reduce((en, x, i) => Math.abs(x - kendi) < Math.abs(s[en] - kendi) ? i : en, 0)] = kendi;
+  return s;
+}
+export const ertelemeAdi = dk => (dk % 60 ? `${dk} dakika` : `${dk / 60} saat`) + ' sonra';
 
 // Metinler
 
 export const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 export const ayAdi = (y, ay) => `${AYLAR[ay]} ${y}`;
+/** "31 Mart 2027". @param gun "2027-03-31" */
+export const tarih = gun => { const [y, a, g] = gun.split('-').map(Number); return `${g} ${AYLAR[a - 1]} ${y}`; };
+const kisaTarih = no => { const t = new Date(no * GUN); return `${t.getUTCDate()} ${AYLAR[t.getUTCMonth()].slice(0, 3)} ${t.getUTCFullYear()}`; };
 
 export const saat = dakika => `${iki(Math.floor(dakika / 60))}:${iki(dakika % 60)}`;
 export const anSaati = an => {
@@ -577,6 +729,9 @@ export function durum(a, simdi) {
 
 export const notBasligi = n => n.title.trim() || n.body.trim().split('\n', 1)[0] || 'Not';
 export const kucuk = s => s.toLocaleLowerCase('tr');
+const DUZ = {ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u'};
+/** Aramada Türkçe harfler ve büyük küçük harf fark etmesin. */
+export const duz = s => kucuk(s).replace(/[çğıöşüâîû]/g, c => DUZ[c]);
 export const guvenliDosya = ad => /^[\w-]+\.(jpg|png|m4a)$/.test(ad);
 
 /** Aynı anda hatırlatılan ilaçların başlığı: grup adı ya da ilaç adları. */
@@ -634,9 +789,11 @@ export function bildirimler({alarmlar, cevaplar, ilaclar, dozlar: kayitlar}, sim
   const cikti = [];
   for (const {key, a, u} of alarmlar) {
     if (!a.enabled) continue;
-    const at = planli(a, simdi - SAAT, simdi).pop();
-    if (at === undefined || at < u || at <= (a.skipUntil || 0)) continue;
     const c = cevaplar.get(key);
+    let at = planli(a, simdi - SAAT, simdi).pop();
+    // Ertelenen çalış, ilk saatinden çok sonra da yeniden çalar.
+    if (at === undefined && c?.until && simdi - c.until <= SAAT && c.at >= u) at = c.at;
+    if (at === undefined || at < u || at <= (a.skipUntil || 0)) continue;
     let an = at;
     if (c && c.at >= at) {
       if (!c.until || c.until > simdi) continue;

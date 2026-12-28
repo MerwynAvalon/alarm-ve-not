@@ -36,7 +36,7 @@ export function logo() {
   s.setAttribute('viewBox', '0 0 145 145');
   s.setAttribute('class', 'logo');
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<rect width="145" height="145" rx="34" fill="#FF6A00"/><circle cx="66" cy="66" r="36" fill="#FFF"/><path d="M66 45v22l14 9" fill="none" stroke="#2B1000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-40 100 102)"><rect x="70" y="87" width="60" height="30" rx="15" fill="#FFF" stroke="#2B1000" stroke-width="6"/><path d="M100 90h12a12 12 0 0 1 0 24h-12z" fill="#FF6A00"/></g>';
+  s.innerHTML = '<rect width="145" height="145" rx="34" fill="var(--logo)"/><circle cx="66" cy="66" r="36" fill="#FFF"/><path d="M66 45v22l14 9" fill="none" stroke="var(--logo-cizgi)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-40 100 102)"><rect x="70" y="87" width="60" height="30" rx="15" fill="#FFF" stroke="var(--logo-cizgi)" stroke-width="6"/><path d="M100 90h12a12 12 0 0 1 0 24h-12z" fill="var(--logo)"/></g>';
   return s;
 }
 
@@ -45,8 +45,8 @@ export const dugme = (yazi, onclick, {tur = '', ikon, ...ek} = {}) =>
 export const simgeDugme = (ikon, ad, onclick, ek) => h('button.simge', {onclick, title: ad, 'aria-label': ad, ...ek}, simge(ikon));
 export const anahtar = (ad, acik, degis) =>
   h('input.anahtar', {type: 'checkbox', checked: acik, 'aria-label': ad, onclick: e => e.stopPropagation(), onchange: e => degis(e.target.checked)});
-export const acKapa = (yazi, acik, degis) => {
-  const a = h('input.anahtar', {type: 'checkbox', checked: acik, onchange: e => degis(e.target.checked)});
+export const acKapa = (yazi, acik, degis, ad) => {
+  const a = h('input.anahtar', {type: 'checkbox', checked: acik, 'aria-label': ad, onchange: e => degis(e.target.checked)});
   return h('label.ac', h('span', yazi), a);
 };
 export const alan = (ad, giris) => h('label.alan', ad && h('span', ad), giris);

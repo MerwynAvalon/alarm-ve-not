@@ -2,6 +2,9 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
 import {gonder, dinle} from './kabuk.js';
+import {SIMGELER} from './simgeler.js';
+import {SEKILLER, RENKLER} from './parca.js';
+import {gorunum, ornek} from './tema.js';
 
 /** Gösterilmiş bildirimler: id → an. Uygulama yeniden açılınca aynı bildirim bir daha çıkmasın. */
 let gosterilen = new Map(JSON.parse(localStorage.getItem('gosterilen') || '[]'));
@@ -48,42 +51,85 @@ export function bildirimBak(simdi = Date.now()) {
     b.tur === 'alarm' ? alarmGoster(b) : ilacGoster(b);
   }
   degisti = notlar(d, simdi) | randevular(d, simdi) | degisti;
+  tarihler(d, simdi);
   if (degisti) {
     for (const [id, an] of gosterilen) if (simdi - an > 3 * M.GUN) gosterilen.delete(id);
     kaydet();
   }
 }
 
+/** Süre seçimi, "Aldım" ya da "Kapat" ve "Ertele". @param kendi alarmın kendi erteleme süresi */
+const dugmeler = (yazi, is, ne, kendi) => ({sureler: M.ertelemeSureleri(kendi).map(dk => ({dk: String(dk), yazi: M.ertelemeAdi(dk)})), sure: String(kendi),
+  dugmeler: [{yazi, is: `${is}/${ne}`}, {yazi: 'Ertele', is: `ertele/${ne}`}]});
+const kendiSuresi = a => a.snoozeMinutes >= 1 && a.snoozeMinutes <= M.EN_UZUN_ERTELEME ? Math.round(a.snoozeMinutes) : 10;
+
 async function alarmGoster({id, key, at, a}) {
-  const resim = await resimAl('notePhotos', a.photo);
+  const resim = await bildirimResmi(id, [{klasor: 'notePhotos', foto: a.photo, simge: 'alarm', renk: '#FF6A00'}]);
   if (!duran.has(id)) return; // Resim gelene kadar başka cihazda kapatılmış.
-  gonder('bildirim', {id, baslik: a.label || 'Alarm', metin: M.anSaati(at), kalici: true, tikla: 'ac/alarmlar', resim,
-    dugmeler: [{yazi: 'Kapat', is: `kapat/${key}.${at}`}]});
+  gonder('bildirim', {id, baslik: a.label || 'Alarm', metin: M.anSaati(at), kalici: true, tikla: 'ac/alarmlar', resim, ...dugmeler('Kapat', 'kapat', `${key}.${at}`, kendiSuresi(a))});
 }
 
 async function ilacGoster({id, an, ilaclar}) {
-  const tek = ilaclar.length === 1, resim = tek ? await resimAl('medicinePhotos', ilaclar[0].a.photo) : null;
+  const tek = ilaclar.length === 1, mod = (n, m) => ((n % m) + m) % m;
+  const resim = await bildirimResmi(id, ilaclar.map(({a}) => ({klasor: 'medicinePhotos', foto: a.photo, simge: SEKILLER[mod(a.shape, 4)][0], renk: RENKLER[mod(a.tint, 8)][0]})));
   if (!duran.has(id)) return;
   gonder('bildirim', {id, baslik: M.baslik(ilaclar.map(i => i.a)),
-    metin: ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).join('\n') || 'İlaç vakti',
-    alt: M.anSaati(an), kalici: true, tikla: 'ac/ana', resim,
-    dugmeler: [{yazi: tek ? 'Aldım' : 'Hepsini aldım', is: 'aldim/' + ilaclar.map(i => `${i.key}.${i.at}`).join('_')}]});
+    metin: [...ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).filter(Boolean), M.anSaati(an)].join(tek ? '  ·  ' : '\n'),
+    kalici: true, tikla: 'ac/ana', resim, ...dugmeler(tek ? 'Aldım' : 'Hepsini aldım', 'aldim', ilaclar.map(i => `${i.key}.${i.at}`).join('_'), kendiSuresi(ilaclar[0].a))});
 }
 
-/** Bildirimde gösterilecek resim; hızlı gelmezse bildirim resimsiz çıkar. */
-async function resimAl(klasor, ad) {
+// Bildirimin üstündeki büyük resim. Windows kenarları kırptığı için resim tam bu oranda, ilaç kesilmeden çizilir.
+
+const EN = 728, BOY = 360, EN_COK_RESIM = 4;
+async function bildirimResmi(id, ilaclar) {
+  try {
+    const t = new OffscreenCanvas(EN, BOY), c = t.getContext('2d'), n = Math.min(ilaclar.length, EN_COK_RESIM), bosluk = 24;
+    const kenar = Math.min(BOY - 2 * bosluk, (EN - bosluk * (n + 1)) / n);
+    c.fillStyle = ornek('arka', gorunum().arka);
+    c.fillRect(0, 0, EN, BOY);
+    const resimler = await Promise.all(ilaclar.slice(0, n).map(async i => await fotoAl(i.klasor, i.foto) || {simge: await simgeAl(i.simge), renk: i.renk}));
+    resimler.forEach((r, i) => {
+      // Tek fotoğraf bütün genişliği kullanır.
+      const en = n === 1 && !r.simge ? EN - 2 * bosluk : kenar, x = (EN - n * en - (n - 1) * bosluk) / 2 + i * (en + bosluk), y = (BOY - kenar) / 2;
+      const kaynak = r.simge || r, oran = r.simge ? kenar * 0.62 / kaynak.width : Math.min(en / kaynak.width, kenar / kaynak.height);
+      const w = kaynak.width * oran, h = kaynak.height * oran;
+      c.save();
+      c.beginPath();
+      if (r.simge) c.roundRect(x, y, en, kenar, kenar * 0.2);
+      else c.roundRect(x + (en - w) / 2, y + (kenar - h) / 2, w, h, 20);
+      c.clip();
+      c.fillStyle = r.simge ? r.renk : '#FFF';
+      c.fillRect(x, y, en, kenar);
+      c.drawImage(kaynak, x + (en - w) / 2, y + (kenar - h) / 2, w, h);
+      c.restore();
+    });
+    const b = new Uint8Array(await (await t.convertToBlob({type: 'image/jpeg', quality: 0.9})).arrayBuffer());
+    let s = '';
+    for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+    return {ad: `b_${id}.jpg`, veri: btoa(s)};
+  } catch (e) {
+    console.warn(e); // Resim çizilemese de hatırlatma çıksın.
+    return null;
+  }
+}
+
+/** Hızlı gelmeyen fotoğrafın yerine ilacın şekli çizilir. */
+async function fotoAl(klasor, ad) {
   if (!ad) return null;
   try {
     const adres = await Promise.race([B.dosya(B.durum.ben.uid, klasor, ad), new Promise(r => setTimeout(r, 3000))]);
-    if (!adres) return null;
-    const b = new Uint8Array(await (await fetch(adres)).arrayBuffer());
-    let s = '';
-    for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
-    return {ad, veri: btoa(s)};
+    return adres && await createImageBitmap(await (await fetch(adres)).blob());
   } catch (e) {
     console.warn(e);
     return null;
   }
+}
+
+async function simgeAl(ad) {
+  const r = new Image(240, 240);
+  r.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 24 24" fill="none" stroke="#FFF" color="#FFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIMGELER[ad]}</svg>`);
+  await r.decode();
+  return r;
 }
 
 function notlar(d, simdi) {
@@ -121,6 +167,20 @@ function randevular(d, simdi) {
   return degisti;
 }
 
+/** Son kullanma, belge bitişi ve aşı günleri: her eşik (örneğin bir ay ve bir hafta kala) saat 10'dan sonra bir kez haber verilir. */
+function tarihler(d, simdi) {
+  if (new Date(simdi).getHours() < 10) return;
+  const liste = M.yaklasanTarihler({ilaclar: [...d.ben.ilaclar.values()], belgeler: [...d.ben.belgeler.values()], asilar: [...d.ben.asilar.values()]}, simdi);
+  const im = t => [t.key, t.gun, t.esik].join('|'), simdikiler = JSON.stringify(liste.map(im)), kayit = localStorage.getItem('tarihler') || '[]';
+  if (simdikiler === kayit) return;
+  const denen = new Set(JSON.parse(kayit)), yeni = liste.filter(t => !denen.has(im(t)));
+  localStorage.setItem('tarihler', simdikiler);
+  if (!yeni.length) return;
+  const tek = yeni.length === 1;
+  gonder('bildirim', {id: 'tarih', baslik: tek ? yeni[0].ad : `${yeni.length} tarih yaklaşıyor`, metin: yeni.slice(0, 3).map(t => tek ? t.metin : `${t.ad}: ${t.metin}`).join('\n'),
+    tikla: 'ac/ana', dugmeler: []});
+}
+
 // Bildirimdeki düğmeler. Uygulama kapalıyken basıldıysa kayıtlar inene kadar bekler.
 
 const bekleyen = [];
@@ -136,7 +196,7 @@ export function dugmeleriIsle() {
   const d = B.durum;
   if (d.oturum === 'bekle' || (d.oturum === 'var' && !(d.alarmHazir && d.ben.hazir))) return;
   for (const deger of bekleyen.splice(0)) {
-    const [is, ne = ''] = deger.split('/');
+    const [is, ne = '', sure = ''] = deger.split('/');
     if (is === 'ac') {
       gonder('one');
       ekranAc(ne);
@@ -145,17 +205,29 @@ export function dugmeleriIsle() {
     if (d.oturum !== 'var') continue;
     // Adres dışarıdan da çağrılabilir: yalnızca bilinen kayıtlar değişir.
     const parcalar = ne.split('_').map(p => p.split('.')).map(([key, at]) => ({key, at: Number(at)})).filter(p => Number.isSafeInteger(p.at));
-    if (is === 'kapat') {
+    const cevapsiz = () => parcalar.filter(p => d.ben.ilaclar.has(p.key) && ![M.ALINDI, M.ALINMADI].includes(d.ben.dozlar.get(M.dozId(p.key, p.at))?.status));
+    if (is === 'ertele') {
+      ertele(parcalar.filter(p => d.alarmlar.has(p.key)), cevapsiz(), Number(sure));
+    } else if (is === 'kapat') {
       for (const p of parcalar) if (d.alarmlar.has(p.key)) B.alarmKapat(p.key, p.at);
     } else if (is === 'aldim') {
-      const dozlar = parcalar.filter(p => d.ben.ilaclar.has(p.key)
-        && ![M.ALINDI, M.ALINMADI].includes(d.ben.dozlar.get(M.dozId(p.key, p.at))?.status));
+      const dozlar = cevapsiz();
       if (dozlar.length) B.dozCevapla(d.ben, dozlar, true);
     }
   }
 }
 
-export function denemeBildirimi() {
-  gonder('bildirim', {id: 'deneme', baslik: 'Deneme bildirimi', metin: 'Alarm ve ilaç saatlerinde böyle bir bildirim çıkar.',
-    kalici: true, tikla: 'ac/ayarlar', dugmeler: [{yazi: 'Kapat', is: 'bos/'}]});
+/** Telefon da susar ve aynı anda yeniden hatırlatır. Süre okunamadıysa kaydın kendi süresi geçerlidir. */
+function ertele(alarmlar, dozlar, dk) {
+  const ne = [...alarmlar.map(p => B.durum.alarmlar.get(p.key)), ...dozlar.map(p => B.durum.ben.ilaclar.get(p.key))][0];
+  if (!ne) return;
+  const until = Date.now() + (dk >= 1 && dk <= M.EN_UZUN_ERTELEME ? Math.round(dk) : kendiSuresi(ne.a)) * M.DAKIKA;
+  for (const p of alarmlar) B.alarmErtele(p.key, p.at, until);
+  if (dozlar.length) B.dozErtele(B.durum.ben, dozlar, until);
+}
+
+export async function denemeBildirimi() {
+  const resim = await bildirimResmi('deneme', [{simge: 'pill', renk: RENKLER[0][0]}]);
+  gonder('bildirim', {resim, id: 'deneme', baslik: 'Deneme bildirimi', metin: 'Alarm ve ilaç saatlerinde böyle bir bildirim çıkar.',
+    kalici: true, tikla: 'ac/ayarlar', ...dugmeler('Kapat', 'bos', '', 10)});
 }

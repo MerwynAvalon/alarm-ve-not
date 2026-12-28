@@ -162,6 +162,18 @@ namespace Dosely
             }
         }
 
+        string sonErteleme = "";
+        DateTime ertelemeAni;
+        /// <summary>Bildirimdeki Ertele düğmesi. Windows aynı basışı iki yoldan bildirebilir.</summary>
+        public void Ertele(string is_, string sure)
+        {
+            string deger = is_ + "/" + sure;
+            if (deger == sonErteleme && DateTime.UtcNow - ertelemeAni < TimeSpan.FromSeconds(5)) return;
+            sonErteleme = deger;
+            ertelemeAni = DateTime.UtcNow;
+            Yolla(new { @is = "dugme", deger });
+        }
+
         void Gelen(string metin)
         {
             var m = json.DeserializeObject(metin) as Dictionary<string, object>;

@@ -47,6 +47,9 @@ export function uygula() {
     if (parca === 'yazi' && g.resim === FOTOGRAF) r[1] = r[0];
     adlar.forEach((ad, i) => kok.style.setProperty(ad, r[i]));
   }
+  // Logo, telefondaki gibi düğme renginin açık temadaki hâlinde durur.
+  kok.style.setProperty('--logo', '#' + ACIK.dugme[g.dugme].split(' ')[0]);
+  kok.style.setProperty('--logo-cizgi', '#' + (g.dugme ? ACIK.yazi[g.dugme].split(' ')[0] : '2B1000'));
   ciz();
   gonder('tema', {koyu: k});
 }

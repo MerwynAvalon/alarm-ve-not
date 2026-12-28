@@ -12,10 +12,14 @@ namespace Dosely
 {
     /// <summary>
     /// Windows bildirimleri. Düğmeler dosely-pc: adresini açar; böylece bildirim, uygulama kapanıp açılsa da çalışır.
+    /// Yalnız süre seçilen düğme (Ertele) doğrudan uygulamaya gelir, bkz. BildirimAlici.
     /// </summary>
     static class Bildirimler
     {
         const string Grup = "dosely";
+        public const string SureAdi = "sure";
+        /// <summary>Ekrandakiler tutulur: bırakılan bildirimin düğmesi haber vermez.</summary>
+        static readonly Dictionary<string, ToastNotification> acik = new Dictionary<string, ToastNotification>();
         static string Resimler => Path.Combine(Yerler.Veri, "bildirim");
 
         /// <summary>Windows ayarlarında açık mı? Bilinmiyorsa açık sayılır.</summary>
@@ -36,10 +40,19 @@ namespace Dosely
                 var x = new XmlDocument();
                 x.LoadXml(Metin(m));
                 var b = new ToastNotification(x) { Tag = Pencere.Yazi(m, "id"), Group = Grup, ExpirationTime = DateTimeOffset.Now.AddHours(12) };
+                b.Activated += Basildi;
                 ToastNotificationManager.CreateToastNotifier(Yerler.Kimlik).Show(b);
+                acik[b.Tag] = b;
                 return true;
             }
             catch (Exception) { return false; } // WinRT hataları türsüz gelir.
+        }
+
+        /// <summary>Windows düğmeyi BildirimAlici'ye de iletir; iki kez gelen istek Pencere'de ayıklanır.</summary>
+        static void Basildi(ToastNotification b, object olay)
+        {
+            if (olay is ToastActivatedEventArgs e && e.Arguments.StartsWith("ertele/", StringComparison.Ordinal))
+                BildirimAlici.Gelen?.Invoke(e.Arguments, e.UserInput.TryGetValue(SureAdi, out object s) ? s as string ?? "" : "");
         }
 
         static string Metin(Dictionary<string, object> m)
@@ -50,15 +63,28 @@ namespace Dosely
             var s = new StringBuilder("<toast activationType=\"protocol\" launch=\"").Append(A(Pencere.Yazi(m, "tikla"))).Append('"');
             // "reminder": cevaplanana kadar ekranda kalır, sesi bir kez çalar.
             if (kalici) s.Append(" scenario=\"reminder\"");
-            s.Append("><visual><binding template=\"ToastGeneric\"><text>").Append(E(Pencere.Yazi(m, "baslik"))).Append("</text>");
-            if (Pencere.Yazi(m, "metin") != "") s.Append("<text>").Append(E(Pencere.Yazi(m, "metin"))).Append("</text>");
+            s.Append("><visual><binding template=\"ToastGeneric\">");
             string resim = ResimYaz(m);
-            if (resim != null) s.Append("<image src=\"").Append(E(new Uri(resim).AbsoluteUri)).Append("\"/>");
+            if (resim != null) s.Append("<image placement=\"hero\" src=\"").Append(E(new Uri(resim).AbsoluteUri)).Append("\"/>");
+            s.Append("<text>").Append(E(Pencere.Yazi(m, "baslik"))).Append("</text>");
+            if (Pencere.Yazi(m, "metin") != "") s.Append("<text>").Append(E(Pencere.Yazi(m, "metin"))).Append("</text>");
             if (Pencere.Yazi(m, "alt") != "") s.Append("<text placement=\"attribution\">").Append(E(Pencere.Yazi(m, "alt"))).Append("</text>");
             s.Append("</binding></visual><actions>");
+            if (m.TryGetValue("sureler", out object l) && l is object[] sureler && sureler.Length > 0)
+            {
+                s.Append("<input id=\"" + SureAdi + "\" type=\"selection\" defaultInput=\"").Append(E(Pencere.Yazi(m, "sure"))).Append("\">");
+                foreach (var g in sureler.OfType<Dictionary<string, object>>())
+                    s.Append("<selection id=\"").Append(E(Pencere.Yazi(g, "dk"))).Append("\" content=\"").Append(E(Pencere.Yazi(g, "yazi"))).Append("\"/>");
+                s.Append("</input>");
+            }
             if (m.TryGetValue("dugmeler", out object d) && d is object[] dugmeler)
                 foreach (var g in dugmeler.OfType<Dictionary<string, object>>())
-                    s.Append("<action activationType=\"protocol\" content=\"").Append(E(Pencere.Yazi(g, "yazi"))).Append("\" arguments=\"").Append(A(Pencere.Yazi(g, "is"))).Append("\"/>");
+                {
+                    string is_ = Pencere.Yazi(g, "is");
+                    bool sureli = is_.StartsWith("ertele/", StringComparison.Ordinal);
+                    s.Append("<action activationType=\"").Append(sureli ? "foreground" : "protocol").Append("\" content=\"").Append(E(Pencere.Yazi(g, "yazi")))
+                        .Append("\" arguments=\"").Append(sureli ? E(is_) : A(is_)).Append("\"/>");
+                }
             return s.Append("</actions><audio src=\"ms-winsoundevent:Notification.").Append(kalici ? "Reminder" : "Default").Append("\"/></toast>").ToString();
         }
 
@@ -80,6 +106,7 @@ namespace Dosely
 
         public static void Sil(string id)
         {
+            acik.Remove(id);
             try { ToastNotificationManager.History.Remove(id, Grup, Yerler.Kimlik); }
             catch (Exception) { } // Zaten kapatılmış.
         }

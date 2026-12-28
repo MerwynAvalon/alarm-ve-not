@@ -116,4 +116,15 @@ export function ilkBaslangic(a, simdi = Date.now()) {
   a.start = M.gunMetni(M.anOf(bugun, son) > simdi ? bugun : bugun + 1);
 }
 
-export const ERTELEME = [[5, '5 dk'], [10, '10 dk'], [15, '15 dk'], [30, '30 dk']];
+/** Hazır süreler ya da istenen dakika. @param a snoozeMinutes alanı değişir */
+export function ertelemeSecimi(a) {
+  const yer = h('div'), hazir = [5, 10, 15, 30];
+  const ciz = baska => yer.replaceChildren(secim([...hazir.map(dk => [dk, dk + ' dk']), [0, 'Başka']], baska || !hazir.includes(a.snoozeMinutes) ? 0 : a.snoozeMinutes, v => {
+    if (v) a.snoozeMinutes = v;
+    ciz(!v);
+    yer.querySelector('input')?.focus();
+  }, 'Erteleme süresi'), ...(baska || !hazir.includes(a.snoozeMinutes) ? [h('label.satir', {style: 'margin-top:.5rem'}, giris({type: 'number', min: 1, max: M.EN_UZUN_ERTELEME, value: a.snoozeMinutes, style: 'width:6rem', 'aria-label': 'Kaç dakika',
+    oninput: e => { a.snoozeMinutes = Math.min(M.EN_UZUN_ERTELEME, Math.max(1, Math.round(Number(e.target.value)) || 10)); }}), 'dakika')] : []));
+  ciz();
+  return yer;
+}
