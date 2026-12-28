@@ -1,7 +1,7 @@
 {
-  "versionCode": 25,
-  "versionName": "3.2",
-  "notes": "Alarm güvencesi: zamanında çalmayan alarm haber verilir, düzeltecek ayar açılır\nİlaç geçmişi 400 gün yerine 10 yıl saklanır\nYeni başladığın ilaçta 7 gün boyunca \"Bugün nasılsın?\" sorusu\nNöbetçi eczane: Tedavi'de kart, ☰ menüsünde satır\nLogo ve telefondaki simge seçtiğin temaya uyar",
-  "apk": "Dosely-3.2.apk",
-  "sha256": "1c8172164b93ec35b1889c0fb58d2778bda650a6a47f3607b33378849f73a0c3"
+  "versionCode": 26,
+  "versionName": "3.3",
+  "notes": "Simge tuşları her ekranda kutulu ve belirgin; Paylaş ve Yazdır yazılı düğme oldu. İlaçları göster sayfasında kişiler arası geçiş. Yeni: Aşılar ve sonraki doz hatırlatması, tahlil değerleri ve grafikleri, her şeyi arayan Ara kutusu. Açılış ekranı seçtiğin temanın renginde (Android 12 ve sonrası).",
+  "apk": "Dosely-3.3.apk",
+  "sha256": "3eea05bb288bf42951d725b22689156c87196ef3382a419edb869fb3e69a72e6"
 }
