@@ -1,9 +1,10 @@
-man bitti True: kaydoldu 64bit=True / basildi man 64bit=True
-dizin bitti True: kaydoldu 64bit=True / basildi dizin 64bit=True
-arg bitti True: kaydoldu 64bit=True / basildi arg 64bit=True
-sta bitti True: kaydoldu 64bit=True / basildi sta 64bit=True
---- Dosely
-kod 0
-makine 8664
-Dosely 1 bitti True, surec 1
-Dosely 2 bitti True, surec 1
+kur Dosely-Kurulum-1.0.exe kod 0
+ilk 1.0 : bitti True, surec 1, makine 8664
+kur ..\..\indir\Dosely-Kurulum-1.7.exe kod 0
+1.0 ustune 1.7 : bitti True, surec 1, makine 8664
+adresle acilistan sonra : bitti True, surec 1, makine 8664
+kur D:\a\alarm-ve-not\alarm-ve-not\windows\test\kurulum\..\..\indir\Dosely-Kurulum-1.1.exe kod 0
+1.1 denemesinden sonra : bitti False, surec 1, makine 14c
+kur ..\..\indir\Dosely-Kurulum-1.7.exe kod 0
+yeniden 1.7 : bitti False, surec 0, makine 8664
+WebView2 cokmesinden sonra : bitti True, surec 1, makine 8664
