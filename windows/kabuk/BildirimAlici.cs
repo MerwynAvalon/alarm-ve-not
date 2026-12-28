@@ -33,13 +33,18 @@ namespace Dosely
         {
             var t = new Thread(() =>
             {
-                try { new RegistrationServices().RegisterTypeForComClients(typeof(BildirimAlici), RegistrationClassContext.LocalServer, RegistrationConnectionType.MultipleUse); Not("kaydoldu"); }
-                catch (COMException e) { Not("olmadi " + e); } // Olmazsa yalnız Ertele düğmesi etkilenir; öbürleri adresle çalışır.
+                Guid sinif = new Guid(Yerler.Alici);
+                int sonuc = CoRegisterClassObject(ref sinif, fabrika, 4, 1, out _);
+                Not("kayit " + sonuc.ToString("x"));
                 Thread.Sleep(Timeout.Infinite); // MTA, bu iş parçacığı yaşadıkça açık kalır.
             }) { IsBackground = true };
             t.SetApartmentState(ApartmentState.MTA);
             t.Start();
         }
+
+        static readonly Fabrika fabrika = new Fabrika();
+
+        [DllImport("ole32.dll")] static extern int CoRegisterClassObject(ref Guid sinif, [MarshalAs(UnmanagedType.Interface)] IClassFactory fabrika, uint baglam, uint bayrak, out uint kayit);
 
         [System.Diagnostics.Conditional("DENEME")]
         internal static void Not(string s) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dosely-alici.txt"), $"{DateTime.Now:HH:mm:ss.fff} {Environment.CommandLine} {s}\r\n");
@@ -58,5 +63,30 @@ namespace Dosely
     {
         void Activate([In, MarshalAs(UnmanagedType.LPWStr)] string kimlik, [In, MarshalAs(UnmanagedType.LPWStr)] string is_,
             [In, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 3)] BildirimGirisi[] girisler, [In, MarshalAs(UnmanagedType.U4)] uint sayi);
+    }
+
+    [ComImport, ComVisible(true), Guid("00000001-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IClassFactory
+    {
+        [PreserveSig] int CreateInstance(IntPtr dis, ref Guid arayuz, out IntPtr nesne);
+        [PreserveSig] int LockServer(bool kilitle);
+    }
+
+    [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+    public sealed class Fabrika : IClassFactory
+    {
+        const int BoyleAlinmaz = unchecked((int)0x80040110);
+
+        public int CreateInstance(IntPtr dis, ref Guid arayuz, out IntPtr nesne)
+        {
+            BildirimAlici.Not("nesne istendi " + arayuz);
+            nesne = IntPtr.Zero;
+            if (dis != IntPtr.Zero) return BoyleAlinmaz;
+            IntPtr b = Marshal.GetIUnknownForObject(new BildirimAlici());
+            try { return Marshal.QueryInterface(b, ref arayuz, out nesne); }
+            finally { Marshal.Release(b); }
+        }
+
+        public int LockServer(bool kilitle) => 0;
     }
 }
