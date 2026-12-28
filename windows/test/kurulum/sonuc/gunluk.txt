@@ -1,61 +1,108 @@
-Windows: 10.0.26100.0
-GECTI  kurulum
-GECTI  Baslat kisayolu
-GECTI  kisayol kimligi (Dosely.Windows)
-GECTI  kisayolda bildirim alicisi
-GECTI  otomatik baslama
-GECTI  arka planda calisiyor
-GECTI  arka planda pencere yok
-GECTI  giris ekrani 
-GECTI  saat arka planda geliyor 
-GECTI  bildirim cikti 
-GECTI  bildirim icerigi 
-GECTI  buyuk resim, sure secimi ve Ertele 
-GECTI  Ertele secilen sureyle ulasti 
-GECTI  ayni istek iki kez islenmiyor 
-GECTI  baska cihazda kapatilinca kalkiyor 
-GECTI  dugme uygulamaya ulasti 
-GECTI  sunucuya ulasiyor 
-GECTI  masaustu simgesi 
-GECTI  giris sayfasi tarayicida acildi 
-GECTI  giris sayfasi 
-GECTI  yanlis yol kapali 
-GECTI  yabanci koken kapali 
-GECTI  dogru koken acik 
-GECTI  giris anahtari uygulamaya ulasti 
-GECTI  yeni surum bulundu 
-GECTI  uygulama icinden guncelleme (surum 1.7.0.0)
+kod 0
 
 
-Name  : Dosely
-AppID : Dosely.Windows
+(default)    : "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim
+PSPath       : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Classes\CLSID\{7E1B6C52-3D0F-4B8A-9C46-2A
+               5D8F0E9B17}\LocalServer32
+PSParentPath : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Classes\CLSID\{7E1B6C52-3D0F-4B8A-9C46-2A
+               5D8F0E9B17}
+PSChildName  : LocalServer32
+PSDrive      : HKCU
+PSProvider   : Microsoft.PowerShell.Core\Registry
 
 
 
 
-Etkin olaylar:
-GECTI  ikinci acilis pencereyi gosterir, tek kopya kalir
-GECTI  calisirken guncelleme 1 (kod 0, surec 0, eski False)
-GECTI  calisirken guncelleme 2 (kod 0, surec 0, eski False)
-GECTI  calisirken guncelleme 3 (kod 0, surec 0, eski False)
-GECTI  calisirken guncelleme 4 (kod 0, surec 0, eski False)
-GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
-1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
-GECTI  klasor kullanimdayken guncelleme (kod 0)
-GECTI  acik pencere kapatilmaz
-GECTI  kendiliginden guncelleme (surum 1.7.0.0, surec 1)
-GECTI  kuruldu diye bir kez haber verildi
-GECTI  olmayan surum yeniden denenmez
-GECTI  WebView2 cokunce yeniden baslama (1060 -> 8600)
-GECTI  bildirim dugmesi kapali uygulamayi acar
-GECTI  bildirim alicisi kayitli
-Hata: Exception calling "Bas" with "2" argument(s): "Server execution failed
 
-Server execution failed
-"
-KALDI  Ertele kapali uygulamayi penceresiz acar (surec 0)
-GECTI  kaldirma kaydi
-Kalan:
-Dosely 6940
-GECTI  kaldirma
-GECTI  kaldirinca alici kaydi da gider
+--- dogrudan
+1 45.128 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+2 45.513 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+3 45.856 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+4 46.183 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+5 46.513 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+6 46.847 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+7 47.182 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+8 47.513 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+9 47.835 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+10 48.169 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+11 48.494 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+12 48.830 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding  oturum 2 ust 7024
+cikis: False 
+1 51.190 0  oturum  ust 
+2 51.523 0  oturum  ust 
+--- com soguk
+1 51.872 0  oturum  ust 
+2 52.206 0  oturum  ust 
+3 52.539 0  oturum  ust 
+4 52.875 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+5 53.241 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+6 53.572 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+7 53.903 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+8 54.236 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+9 54.571 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+10 54.901 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+11 55.229 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+12 55.559 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+13 55.887 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+14 56.219 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+15 56.573 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+16 56.902 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+17 57.238 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+18 57.577 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+19 57.902 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+20 58.233 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+21 58.572 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+22 58.906 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+23 59.234 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+24 59.571 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+25 59.906 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+26 00.238 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+27 00.591 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+28 00.919 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+29 01.256 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+30 01.589 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+31 01.920 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+32 02.245 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+33 02.575 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+34 02.909 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+35 03.259 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+36 03.590 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+37 03.925 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+38 04.272 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+39 04.608 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+40 04.935 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding oturum 2 ust 812
+bitti False
+--- olaylar
+Microsoft-Windows-DistributedCOM 10016 The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID 
+{9EA82395-E31B-41CA-8DF7-EC1CEE7194DF}
+ and APPID 
+{2ED83BAA-B2FD-43B1-99BF-E6149C622692}
+ to the user NT AUTHORITY\NETWORK SERVICE SID (S-1-5-20) from address LocalHost (Using LRPC) running in the application container Unavailable SID (Unavailable). This security permission can be modified using the Component Services administrative tool.
+
+Everyone                                                      Well-known group S-1-1-0      Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\Local account and member of Administrators group Well-known group S-1-5-114    Mandatory group, Enabled 
+by default, Enabled group             
+BUILTIN\Administrators                                        Alias            S-1-5-32-544 Mandatory group, Enabled 
+by default, Enabled group, Group owner
+BUILTIN\Users                                                 Alias            S-1-5-32-545 Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\INTERACTIVE                                      Well-known group S-1-5-4      Mandatory group, Enabled 
+by default, Enabled group             
+CONSOLE LOGON                                                 Well-known group S-1-2-1      Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\Authenticated Users                              Well-known group S-1-5-11     Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\This Organization                                Well-known group S-1-5-15     Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\Local account                                    Well-known group S-1-5-113    Mandatory group, Enabled 
+by default, Enabled group             
+LOCAL                                                         Well-known group S-1-2-0      Mandatory group, Enabled 
+by default, Enabled group             
+NT AUTHORITY\NTLM Authentication                              Well-known group S-1-5-64-10  Mandatory group, Enabled 
+by default, Enabled group             
+Mandatory Label\High Mandatory Level                          Label            S-1-16-12288                            
+                                    
+oturum 2
+
+
