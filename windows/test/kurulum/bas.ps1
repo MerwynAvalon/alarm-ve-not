@@ -1,15 +1,4 @@
-# Ekrandaki bildirimin bir dugmesine basar. Kullanim: bas.ps1 <dugme adi>
-param($ad)
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$kosul = New-Object System.Windows.Automation.AndCondition (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty, $ad)), (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
-$kok = [System.Windows.Automation.AutomationElement]::RootElement
-$d = $null
-foreach ($i in 1..10) {
-  foreach ($p in $kok.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
-    if ($p.Current.ClassName -ne 'Windows.UI.Core.CoreWindow') { continue }
-    $d = $p.FindFirst('Descendants', $kosul); if ($d) { break }
-  }
-  if ($d) { break }; Start-Sleep -Milliseconds 500
-}
-if (-not $d) { "dugme yok: $ad"; $kok.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.Name)" }; exit 1 }
-$d.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); "basildi: $ad"
+# Fareyle tiklar; bildirimin dugmeleri ekranda hep ayni yerdedir (1024x768, tek bildirim). Kullanim: bas.ps1 <x> <y>
+param([int]$x, [int]$y)
+Add-Type 'using System.Runtime.InteropServices; public static class Fare { [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] static extern void mouse_event(uint b, int x, int y, uint d, System.UIntPtr e); public static void Tikla(int x, int y) { SetCursorPos(x - 3, y); System.Threading.Thread.Sleep(200); SetCursorPos(x, y); System.Threading.Thread.Sleep(300); mouse_event(2, 0, 0, 0, System.UIntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(4, 0, 0, 0, System.UIntPtr.Zero); } }'
+[Fare]::Tikla($x, $y)
