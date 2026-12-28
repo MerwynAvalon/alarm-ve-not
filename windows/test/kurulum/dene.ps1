@@ -8,11 +8,8 @@ function Soguk($ad) {
   $j = Start-Process powershell '-NoProfile -ExecutionPolicy Bypass -File ertele.ps1 ertele/yok.1 10' -PassThru -WindowStyle Hidden
   Start-Sleep 7; "$ad : bitti $($j.HasExited), surec $(@(Get-Process Dosely -ErrorAction SilentlyContinue).Count), makine $m"
 }
-Kur 'Dosely-Kurulum-1.0.exe'; Soguk 'ilk 1.0'
-Kur '..\..\indir\Dosely-Kurulum-1.7.exe'; Soguk '1.0 ustune 1.7'
-Start-Process 'dosely-pc:kapat/yok.1'; Start-Sleep 5; Soguk 'adresle acilistan sonra'
-Start-Process $prog -WorkingDirectory $k; Start-Sleep 3; Kur "$PWD\..\..\indir\Dosely-Kurulum-1.1.exe"; Soguk '1.1 denemesinden sonra'
-Kur '..\..\indir\Dosely-Kurulum-1.7.exe'; Soguk 'yeniden 1.7'
-Start-Process $prog '--kapat' -Wait; Start-Process $prog; Start-Sleep 7; $once = (Get-Process Dosely).Id
-Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.ParentProcessId -eq $once } | ForEach-Object { Stop-Process $_.ProcessId -Force }
-Start-Sleep 9; Soguk 'WebView2 cokmesinden sonra'
+Kur '..\..\indir\Dosely-Kurulum-1.7.exe'
+Start-Process $prog '--arka'; Start-Sleep 5; Soguk 'ayri surecten'
+Start-Process $prog '--kapat' -Wait; Start-Sleep 1
+$olcu = Measure-Command { try { & .\ertele.ps1 'ertele/yok.2' '10' } catch { $script:h = "Hata: $_" } }
+"ayni surecten: $([int]$olcu.TotalSeconds) sn, $h, surec $(@(Get-Process Dosely -ErrorAction SilentlyContinue).Count)"
