@@ -1,27 +1,17 @@
 kod 0
-dugme yok: Ertele
-Shell_TrayWnd | 
-CASCADIA_HOSTING_WINDOW_CLASS | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
-#32770 | System Properties
-Progman | Program Manager
 --- acikken
-21:00:51.095 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
+21:03:12.632 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
+21:03:29.283 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  basildi ertele/acik.1
 surec 0
-dugme yok: Ertele
-Shell_TrayWnd | 
-CASCADIA_HOSTING_WINDOW_CLASS | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
-#32770 | System Properties
-Progman | Program Manager
-1 0 
-2 0 
-3 0 
-4 0 
-5 0 
-6 0 
-7 0 
-8 0 
+1 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+2 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+3 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+4 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+5 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+6 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+7 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
+8 1 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding
 --- kapaliyken
-21:00:51.095 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
---- az yetkili cagri
-21:00:51.095 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
-21:01:49.792 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kaydoldu
+21:03:12.632 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  kaydoldu
+21:03:29.283 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --arka  basildi ertele/acik.1
+21:03:42.518 "C:\Users\runneradmin\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kaydoldu
