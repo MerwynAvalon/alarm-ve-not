@@ -48,11 +48,12 @@ namespace Dosely
                 try
                 {
                     if (istek == "--kapat") return 0;
+                    BildirimAlici.Kaydol();
                     // Bildirim düğmesine basıldıysa pencere açılmadan işlenir.
                     var pencere = new Pencere(gizli: istek != "ac");
                     var _ = pencere.Handle;
                     BildirimAlici.Gelen = (is_, sure) => pencere.BeginInvoke(new Action(() => pencere.Ertele(is_, sure)));
-                    BildirimAlici.Kaydol();
+                    BildirimAlici.Hazir.Set();
                     if (istek.StartsWith(Yerler.Adres + ":", StringComparison.OrdinalIgnoreCase)) pencere.Istek(istek);
                     new Thread(() => Dinle(pencere)) { IsBackground = true }.Start();
                     Application.Run(pencere);
