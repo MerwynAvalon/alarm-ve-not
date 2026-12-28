@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "3.0",
-  "notes": "Yeni Tedavi sekmesi: ilaçlar, randevular, doktora sorulacaklar, reçeteler, tahliller ve belirtiler bir arada. Notlar soldaki menüye taşındı.\nKartlar ekranın kendisinde düzenlenir: sağ üstteki kaleme dokun, kartları aç, kapat, ekle ya da taşı.\nUyku takibi: yattığın ve kalktığın saati yaz, haftalık ve aylık ortalamanı gör.\nBütün grafiklerde \"Tüm zamanlar\".\nYolculukta saat dilimi değişince ilaç saatlerinin nasıl süreceği sorulur.",
-  "apk": "Dosely-3.0.apk",
-  "sha256": "79e4b812832d46af091eefe296073be2f17dcbea317d8680b970af0f7317375b"
+  "versionCode": 24,
+  "versionName": "3.1",
+  "notes": "Kart düzenlerken + yazan saydam karttan yeni kart eklenir\nAyarlar > Görünüm: satırda 2 ya da 3 kart\nBahçe ☰ menüsüne taşındı, istersen + ile Ana ekrana geri gelir\nMenüler, pencereler ve düğmeler yuvarlak köşeli\nAçılan ekranların adı renkli bir şeritte, kaydırınca üstte kalır\nKaydırma çubuğu artık kartların üstüne binmiyor",
+  "apk": "Dosely-3.1.apk",
+  "sha256": "f17e659d50100c9cd797b2c8450f7e2278c41fd42def14be31b87cbd59ff6683"
 }
