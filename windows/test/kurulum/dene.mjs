@@ -1,7 +1,7 @@
 // Çalışan uygulamaya WebView2'nin hata ayıklama kapısından bağlanır.
 import {chromium} from 'playwright-core';
 import {execSync} from 'node:child_process';
-import {existsSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, rmSync} from 'node:fs';
 const bak = (ad, k, ek = '') => console.log((k ? 'GECTI  ' : 'KALDI  ') + ad, k ? '' : ek);
 const uyu = ms => new Promise(r => setTimeout(r, ms));
 let t;
@@ -19,13 +19,23 @@ const yolla = m => s.evaluate(m => chrome.webview.postMessage(m), m);
 const tostlar = () => execSync(`powershell -NoProfile -Command "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime] > $null; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('Dosely.Windows') | ForEach-Object { $_.Tag; $_.Content.GetXml() }"`).toString();
 await uyu(6000);
 bak('saat arka planda geliyor', await s.evaluate(() => gelenler.some(m => m.is === 'saat')));
-const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-await yolla({is: 'bildirim', id: 'm_1', baslik: 'Tansiyon ilacı <&>', metin: '1 tablet, tok karnına', alt: '09:00', kalici: true, tikla: 'ac/ilaclar', resim: {ad: 'a.png', veri: png}, dugmeler: [{yazi: 'Aldım', is: 'aldim/k.1'}]});
+const png = readFileSync('ornek.png').toString('base64');
+await yolla({is: 'bildirim', id: 'm_1', baslik: 'Tansiyon ilacı <&>', metin: '1 tablet, tok karnına', alt: '09:00', kalici: true, tikla: 'ac/ilaclar', resim: {ad: 'a.png', veri: png}, sure: '20',
+  sureler: [5, 10, 20, 60].map(dk => ({dk: String(dk), yazi: dk + ' dakika sonra'})), dugmeler: [{yazi: 'Aldım', is: 'aldim/k.1'}, {yazi: 'Ertele', is: 'ertele/k.1'}]});
 await yolla({is: 'bildirim', id: 'a_2', baslik: 'Silinecek', metin: '', kalici: true, tikla: 'ac/alarmlar', dugmeler: []});
 await uyu(2500);
 let h = tostlar();
 bak('bildirim cikti', h.includes('m_1') && h.includes('a_2'), h);
 bak('bildirim icerigi', h.includes('dosely-pc:aldim/k.1') && h.includes('scenario="reminder"') && h.includes('a.png'), h);
+bak('buyuk resim, sure secimi ve Ertele', h.includes('placement="hero"') && h.includes('defaultInput="20"') && /activationType="foreground"[^>]*arguments="ertele\/k\.1"/.test(h), h);
+execSync('powershell -NoProfile -ExecutionPolicy Bypass -File cek.ps1 bildirim-canli');
+const bas = sure => execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File ertele.ps1 ertele/k.1 ${sure}`);
+bas(60);
+await uyu(1500);
+bak('Ertele secilen sureyle ulasti', await s.evaluate(() => gelenler.filter(m => m.is === 'dugme' && m.deger === 'ertele/k.1/60').length) === 1, JSON.stringify(await s.evaluate(() => gelenler)));
+bas(60);
+await uyu(1500);
+bak('ayni istek iki kez islenmiyor', await s.evaluate(() => gelenler.filter(m => m.is === 'dugme' && m.deger === 'ertele/k.1/60').length) === 1);
 await yolla({is: 'bildirimSil', id: 'a_2'});
 await uyu(1000);
 h = tostlar();
@@ -62,6 +72,6 @@ if (satir) {
 }
 await yolla({is: 'guncellemeBak'});
 await uyu(5000);
-bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.6')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
+bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.7')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
 await yolla({is: 'guncelle'}); // Buradan sonrası dene.ps1 içinde denetlenir.
 process.exit(0);

@@ -1,14 +1,10 @@
 # Kurulum, arka planda açılış, bildirim, bildirim düğmesi, giriş sayfası, güncelleme ve kaldırma kaydı.
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
 $prog = "$env:LOCALAPPDATA\Programs\Dosely\Dosely.exe"
 $kurulum = (Get-ChildItem Dosely-Kurulum-*.exe | Select-Object -First 1).FullName
-function Cek($ad) {
-  $e = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-  $b = New-Object System.Drawing.Bitmap $e.Width, $e.Height
-  $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\sonuc\$ad.png"); $g.Dispose(); $b.Dispose()
-}
+function Cek($ad) { & .\cek.ps1 $ad }
 function Bak($ad, $kosul) { if ($kosul) { "GECTI  $ad" } else { "KALDI  $ad" } }
 "Windows: $([Environment]::OSVersion.Version)"
 $null = New-Item HKCU:\Software\Dosely -Force; Set-ItemProperty HKCU:\Software\Dosely OtoGuncelleme 0 # Once elle guncelleme denenir.
@@ -19,6 +15,7 @@ $sh = New-Object -ComObject Shell.Application
 $kis = $sh.NameSpace("$env:APPDATA\Microsoft\Windows\Start Menu\Programs").ParseName('Dosely.lnk')
 $kimlik = $kis.ExtendedProperty('System.AppUserModel.ID')
 Bak "kisayol kimligi ($kimlik)" ($kimlik -eq 'Dosely.Windows')
+Bak 'kisayolda bildirim alicisi' ("$($kis.ExtendedProperty('System.AppUserModel.ToastActivatorCLSID'))" -like '*7E1B6C52-3D0F-4B8A-9C46-2A5D8F0E9B17*')
 Bak 'otomatik baslama' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Dosely -like '*--arka')
 Start-Process $prog '--arka' -WorkingDirectory (Split-Path $prog) # Kisayol da burada baslatir.
 Start-Sleep 8
@@ -28,7 +25,7 @@ Bak 'arka planda pencere yok' ($d.MainWindowHandle -eq 0)
 node dene.mjs
 Start-Sleep 25
 $v = (Get-Item $prog).VersionInfo.FileVersion
-Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.6*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
+Bak "uygulama icinden guncelleme (surum $v)" ($v -like '1.7*' -and @(Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
 Cek 'guncelleme'
 Get-StartApps | Where-Object Name -like 'Dosely*' | Format-List | Out-String
 Cek 'bildirim'
@@ -52,25 +49,25 @@ $p = Start-Process '..\..\indir\Dosely-Kurulum-1.1.exe' '--sessiz' -WorkingDirec
 "1.1 klasorun icinden: kod $($p.ExitCode) (kullanicinin gordugu hata; 1 beklenir)"
 Start-Process $prog -WorkingDirectory $k; Start-Sleep 4
 $t = Start-Process cmd '/c ping -n 60 127.0.0.1' -WorkingDirectory $k -PassThru
-$p = Start-Process '..\..\indir\Dosely-Kurulum-1.6.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
+$p = Start-Process '..\..\indir\Dosely-Kurulum-1.7.exe' '--sessiz' -WorkingDirectory $k -PassThru -Wait
 Bak "klasor kullanimdayken guncelleme (kod $($p.ExitCode))" ($p.ExitCode -eq 0 -and (Test-Path $prog) -and -not (Test-Path "$k.eski") -and -not (Test-Path "$k.yeni"))
 Stop-Process $t.Id; Stop-Process -Name PING -ErrorAction SilentlyContinue
 # Kendiliginden guncelleme: 1.0 arka planda bulur, indirir, kurar; pencere acilmaz, bir kez haber verir
 Start-Process $prog '--kapat' -Wait; $null = Start-Process $kurulum '--sessiz' -PassThru -Wait
 Set-ItemProperty HKCU:\Software\Dosely OtoGuncelleme 1
 Start-Process $prog 'ac'; Start-Sleep 25
-Bak 'acik pencere kapatilmaz' ((Get-Item $prog).VersionInfo.FileVersion -like '1.0*' -and (Test-Path "$env:LOCALAPPDATA\Dosely\guncelleme\Dosely-Kurulum-1.6.exe"))
+Bak 'acik pencere kapatilmaz' ((Get-Item $prog).VersionInfo.FileVersion -like '1.0*' -and (Test-Path "$env:LOCALAPPDATA\Dosely\guncelleme\Dosely-Kurulum-1.7.exe"))
 Start-Process $prog '--kapat' -Wait; Start-Process $prog '--arka'; Start-Sleep 75
 $d = @(Get-Process Dosely -ErrorAction SilentlyContinue); $v = (Get-Item $prog).VersionInfo.FileVersion
-Bak "kendiliginden guncelleme (surum $v, surec $($d.Count))" ($v -like '1.6*' -and $d.Count -eq 1 -and $d[0].MainWindowHandle -eq 0)
+Bak "kendiliginden guncelleme (surum $v, surec $($d.Count))" ($v -like '1.7*' -and $d.Count -eq 1 -and $d[0].MainWindowHandle -eq 0)
 Bak 'kuruldu diye bir kez haber verildi' ((Get-ItemProperty HKCU:\Software\Dosely).OtoDenenen -eq '')
 # Kurulamayan surum her aciliste yeniden denenmez
 Start-Process $prog '--kapat' -Wait; $null = Start-Process $kurulum '--sessiz' -PassThru -Wait
-Set-ItemProperty HKCU:\Software\Dosely OtoDenenen '1.6'
+Set-ItemProperty HKCU:\Software\Dosely OtoDenenen '1.7'
 Start-Process $prog '--arka'; Start-Sleep 25
 Bak 'olmayan surum yeniden denenmez' ((Get-Item $prog).VersionInfo.FileVersion -like '1.0*')
 Start-Process $prog '--kapat' -Wait; Set-ItemProperty HKCU:\Software\Dosely OtoGuncelleme 0
-$null = Start-Process '..\..\indir\Dosely-Kurulum-1.6.exe' '--sessiz' -PassThru -Wait
+$null = Start-Process '..\..\indir\Dosely-Kurulum-1.7.exe' '--sessiz' -PassThru -Wait
 # WebView2 cokerse uygulama kendini yeniden baslatir
 Start-Process $prog; Start-Sleep 8
 $once = (Get-Process Dosely).Id
@@ -83,7 +80,14 @@ Start-Process $prog '--kapat' -Wait
 Start-Process 'dosely-pc:kapat/yok.1'
 Start-Sleep 5
 Bak 'bildirim dugmesi kapali uygulamayi acar' ((Get-Process Dosely -ErrorAction SilentlyContinue).Count -eq 1)
-Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.6')
+Start-Process $prog '--kapat' -Wait; Start-Sleep 1
+$anahtar = 'HKCU:\Software\Classes\CLSID\{7E1B6C52-3D0F-4B8A-9C46-2A5D8F0E9B17}'
+Bak 'bildirim alicisi kayitli' ((Get-ItemProperty "$anahtar\LocalServer32" -ErrorAction SilentlyContinue).'(default)' -like '*Dosely.exe" --bildirim')
+try { & .\ertele.ps1 'ertele/yok.1' '10' } catch { "Hata: $_" }
+Start-Sleep 5
+$d = @(Get-Process Dosely -ErrorAction SilentlyContinue)
+Bak "Ertele kapali uygulamayi penceresiz acar (surec $($d.Count))" ($d.Count -eq 1 -and $d[0].MainWindowHandle -eq 0)
+Bak 'kaldirma kaydi' ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Dosely).DisplayVersion -eq '1.7')
 $k = Start-Process $prog '--kaldir' -PassThru
 Start-Sleep 2; Cek 'kaldir'
 $w = New-Object -ComObject WScript.Shell
@@ -92,4 +96,4 @@ Start-Sleep 8
 "Kalan:"; Get-ChildItem (Split-Path $prog), "$env:LOCALAPPDATA\Dosely" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 8 | ForEach-Object FullName; Get-Process Dosely, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Id)" }
 Cek 'kaldirildi'
 Bak 'kaldirma' (-not (Test-Path (Split-Path $prog)) -and -not (Test-Path "$env:LOCALAPPDATA\Dosely") -and -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dosely.lnk"))
-
+Bak 'kaldirinca alici kaydi da gider' (-not (Test-Path $anahtar))

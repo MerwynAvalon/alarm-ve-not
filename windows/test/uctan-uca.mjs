@@ -689,7 +689,7 @@ try {
   if (Date.now() % 60_000 > 45_000) await s.waitForTimeout(60_500 - Date.now() % 60_000);
   const en = new Date(), eat = Math.floor(en / dk) * dk;
   await telefon(P + 'a_ert', {d: alarm(en.getHours(), en.getMinutes(), {label: 'Fırın', everyDays: 1, snoozeMinutes: 20}), u, x: false});
-  await telefon(I + 'm_ert', {d: ilac(en.getHours(), en.getMinutes(), {label: 'Ertelenen'}), u, x: false, q: JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0}), v: u});
+  await telefon(I + 'm_ertil', {d: ilac(en.getHours(), en.getMinutes(), {label: 'Ertelenen'}), u, x: false, q: JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0}), v: u});
   const eb = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `a_ert_${eat}`), 'ertelenecek alarm');
   assert.equal(eb.sure, '20');
   assert.ok(eb.sureler.some(x => x.dk === '20') && eb.resim);
@@ -702,13 +702,13 @@ try {
   await ekrana('Ana ekran');
   await s.getByRole('button', {name: 'Ertelenen dozunu ertele'}).click();
   await s.getByRole('menuitem', {name: '15 dakika sonra'}).click();
-  const ed = await bekle(async () => { const o = await oku(`${I}d_ert_${eat}`), d = o && JSON.parse(o.d); return d?.until && d; }, 'doz erteleme');
+  const ed = await bekle(async () => { const o = await oku(`${I}d_ertil_${eat}`), d = o && JSON.parse(o.d); return d?.until && d; }, 'doz erteleme');
   assert.equal(ed.status, 0);
   assert.ok(Math.abs(ed.until - Date.now() - 15 * dk) < 15_000);
   await gunKarti.getByText(/^Ertelendi: /).waitFor();
   await cek('ertelendi');
   // Büyük resim gözle de bakılsın diye saklanır.
-  if (resim) await (await import('node:fs/promises')).writeFile(`${resim}/bildirim-resmi.png`, Buffer.from(eb.resim.split(',').at(-1), 'base64'));
+  if (resim) await (await import('node:fs/promises')).writeFile(`${resim}/bildirim-resmi.png`, Buffer.from(eb.resim.veri, 'base64'));
   adim('bilgisayardan erteleme');
   await s.getByRole('button', {name: 'Diğer'}).first().waitFor();
   await s.setViewportSize({width: 760, height: 620});

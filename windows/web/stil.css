@@ -161,3 +161,4 @@ h2.bolum { font-size: 1.125rem; } h2.bolum.ilk { margin-top: 0; } .ikikart { dis
 @media print { body { overflow: visible; background: #FFF; color: #000; } #kok { height: auto; display: block; } .yan, .baslik, #ust, #haber, #desen, .kisiler { display: none !important; } .govde { overflow: visible; padding: 0; } .kart { border: 1px solid #999; break-inside: avoid; background: #FFF; } .muted { color: #333; } * { print-color-adjust: exact; } }
 .grafik .hedefcizgisi { stroke: var(--muted); stroke-dasharray: 4 4; } .grafik .cubukdolu { fill: var(--c0); }
 .kart > .ac { padding-inline: 0; min-height: 2.5rem; background: none; }
+.govde { padding-top: .25rem; } .baslik { padding-bottom: .75rem; } .orta > .bolum:first-child { margin-top: 0; }
