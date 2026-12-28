@@ -1,8 +1,4 @@
-ben deneme, yonetici False, Mandatory Label\Medium Mandatory Level Label S-1-16-8192 
-kod 0
-cagri 1 bitti False
-surec 1
-21:09:01.017 "C:\Users\deneme\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
-cagri 2 bitti False
-surec 1
-21:09:01.017 "C:\Users\deneme\AppData\Local\Programs\Dosely\Dosely.exe" --bildirim -Embedding kayit 0
+any bitti False: kaydoldu 64bit=True
+x64 bitti True: kaydoldu 64bit=True / basildi x64 64bit=True
+x64aumid bitti True: kaydoldu 64bit=True / basildi x64aumid 64bit=True
+any2 bitti False: kaydoldu 64bit=True
