@@ -9,7 +9,8 @@
     <AssemblyTitle>Dosely</AssemblyTitle>
     <Company>Dosely</Company>
     <LangVersion>12</LangVersion>
-    <Prefer32Bit>false</Prefer32Bit>
+    <!-- AnyCPU olursa Windows, bildirim düğmesiyle başlattığı kopyayı 32 bit sanıp BildirimAlici kaydını bulamaz. -->
+    <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>dosely.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
