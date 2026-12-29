@@ -1,6 +1,6 @@
 Windows: 10.0.26100.0
 acik kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
-acik sonunda : surum 1.0.0.0, surec 1, pencere 131422, inen Dosely-Kurulum-1.8.exe, denenen ''
+acik sonunda : surum 1.0.0.0, surec 1, pencere 655836, inen Dosely-Kurulum-1.8.exe, denenen ''
 GECTI  pencere (acik)
 simge kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
 simge sonunda : surum 1.8.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.8.exe, denenen ''
@@ -22,6 +22,7 @@ GECTI  bildirim icerigi
 GECTI  buyuk resim, sure secimi ve Ertele 
 GECTI  Ertele secilen sureyle ulasti 
 GECTI  ayni istek iki kez islenmiyor 
+GECTI  duran bildirim sessizce degisir, kapatilmis olan geri gelmez 
 GECTI  baska cihazda kapatilinca kalkiyor 
 GECTI  dugme uygulamaya ulasti 
 GECTI  sunucuya ulasiyor 
@@ -32,7 +33,7 @@ GECTI  yanlis yol kapali
 GECTI  yabanci koken kapali 
 GECTI  dogru koken acik 
 GECTI  giris anahtari uygulamaya ulasti 
-KALDI  yeni surum bulundu [{"durum":"Bakılıyor…","is":"guncelleme","yeni":{"ad":"1.8","inik":false,"notlar":"Kendiliğinden güncelleme düzeldi: pencere bir kez açıldıysa, kapatıldıktan sonra da yeni sürüm kuruluyor. Simge durumundayken de kurulur.\n\"Nöbetçi eczane\" artık haritada bütün eczaneleri aramıyor, Sağlık Bakanlığı'nın e-Devlet'teki nöbetçi eczane sayfasını açıyor. İlini ve ilçeni seçmen yeterli, şifre gerekmez.\nAra sayfasında başlık arama kutusuna yapışmıyor."}},{"durum":"","is":"guncelleme","yeni":{"ad":"1.8","inik":false,"notlar":"Kendiliğinden güncelleme düzeldi: pencere bir kez açıldıysa, kapatıldıktan sonra da yeni sürüm kuruluyor. Simge durumundayken de kurulur.\n\"Nöbetçi eczane\" artık haritada bütün eczaneleri aramıyor, Sağlık Bakanlığı'nın e-Devlet'teki nöbetçi eczane sayfasını açıyor. İlini ve ilçeni seçmen yeterli, şifre gerekmez.\nAra sayfasında başlık arama kutusuna yapışmıyor."}}]
+GECTI  yeni surum bulundu 
 GECTI  uygulama icinden guncelleme (surum 1.8.0.0)
 
 
@@ -55,7 +56,7 @@ GECTI  acik pencere kapatilmaz
 GECTI  kendiliginden guncelleme (surum 1.8.0.0, surec 1)
 GECTI  kuruldu diye bir kez haber verildi
 GECTI  olmayan surum yeniden denenmez
-GECTI  WebView2 cokunce yeniden baslama (7324 -> 5012)
+GECTI  WebView2 cokunce yeniden baslama (7156 -> 4676)
 GECTI  bildirim dugmesi kapali uygulamayi acar
 GECTI  bildirim alicisi kayitli
 GECTI  Ertele kapali uygulamayi penceresiz acar (surec 1)
