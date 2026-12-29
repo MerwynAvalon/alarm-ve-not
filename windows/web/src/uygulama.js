@@ -130,10 +130,10 @@ function tik() {
   bildirimBak();
   dugmeleriIsle();
 }
-let gizliden = 0;
-/** İnmiş yeni sürüm, pencere bir süredir kapalıysa ve yakında hatırlatma yoksa kurulur. */
+let gizliden = 0, gorunuyor = !document.hidden;
+/** İnmiş yeni sürüm, pencere bir süredir kapalıysa ya da simge durumundaysa ve yakında hatırlatma yoksa kurulur. */
 function guncellemeZamani(simdi = Date.now()) {
-  if (!document.hidden) gizliden = 0;
+  if (gorunuyor) gizliden = 0;
   else gizliden ||= simdi;
   const d = B.durum;
   if (!surum.yeni?.inik || !gizliden || simdi - gizliden < 30_000 || document.getElementById('ust').childElementCount) return;
@@ -144,7 +144,8 @@ function guncellemeZamani(simdi = Date.now()) {
 }
 let sonDakika = 0;
 /** Kabuk her birkaç saniyede bir yollar: pencere gizliyken tarayıcının kendi saati yavaşlar. */
-function saat() {
+function saat(m) {
+  if (m) ({gorunuyor} = m);
   tik();
   guncellemeZamani();
   const dk = Math.floor(Date.now() / M.DAKIKA);
@@ -152,7 +153,7 @@ function saat() {
   sonDakika = dk;
 }
 dinle('saat', saat);
-setInterval(saat, 5000);
+setInterval(() => saat(), 5000);
 
 gorunumUygula(cizSoon);
 B.basla(() => {

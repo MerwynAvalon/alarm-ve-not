@@ -53,15 +53,19 @@ namespace Dosely
             simge.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Goster(); };
             simge.BalloonTipClicked += (s, e) => Goster();
             simge.Visible = true;
-            saat.Tick += (s, e) => { Yolla(new { @is = "saat" }); GuncellemeZamani(); };
+            saat.Tick += (s, e) => { SaatYolla(); GuncellemeZamani(); };
             // Uykudan kalkınca saatin ilk vuruşu beklenmesin.
             SystemEvents.PowerModeChanged += Uyku;
         }
 
         void Uyku(object kim, PowerModeChangedEventArgs e)
         {
-            if (e.Mode == PowerModes.Resume && IsHandleCreated) BeginInvoke(new Action(() => Yolla(new { @is = "saat" })));
+            if (e.Mode == PowerModes.Resume && IsHandleCreated) BeginInvoke(new Action(SaatYolla));
         }
+
+        /// <summary>Kullanıcı pencereyi görebiliyor mu? Ekranlar bunu kendileri bilemez: pencere gizlenince WebView2 sayfaya haber vermiyor.</summary>
+        bool Gorunuyor => Visible && WindowState != FormWindowState.Minimized;
+        void SaatYolla() => Yolla(new { @is = "saat", gorunuyor = Gorunuyor });
 
         static bool Koyu()
         {
@@ -208,7 +212,7 @@ namespace Dosely
                 case "guncellemeBak": sonBakis = DateTime.UtcNow; guncelleme.Bak(true); break;
                 case "guncelle": guncelleme.Kur(Cik); break;
                 // Ekranlar, yakında hatırlatma olmadığını söyledi. Açık pencere kullanıcının elinden alınmaz.
-                case "guncelleArkada": if (!Visible) guncelleme.Kur(Cik, () => !Visible); break;
+                case "guncelleArkada": if (!Gorunuyor) guncelleme.Kur(Cik, () => !Gorunuyor); break;
                 case "otoGuncelleme":
                     Yerler.OtoGuncelleme = m.TryGetValue("acik", out object g) && g is true;
                     if (Yerler.OtoGuncelleme) guncelleme.Bak(false);

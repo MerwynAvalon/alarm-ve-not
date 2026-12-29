@@ -44,5 +44,5 @@ function tedaviKartlari(k, simdi) {
     {id: 'asi', ad: 'Aşılar', e: kutucuk('vaccine', 'Aşılar', asi && `${asi.o.name}, ${M.tarih(asi.o.next)}`, () => git('asilar'))},
     {id: 'belirti', ad: 'Belirtiler', e: kutucuk('symptom', 'Belirtiler', belirti && `${belirti.o.text}, ${M.gunAdi(M.gununNo(belirti.o.at), simdi)}`, () => git('belirtiler'))},
     {id: 'takvim', ad: 'Takvim', e: kutucuk('calendar', 'Takvim', 'Gün gün bütün kayıtlar', () => gecmis(k))},
-    {id: 'eczane', ad: 'Nöbetçi eczane', e: kutucuk('pharmacy', 'Nöbetçi eczane', 'Haritada ara', eczaneAra)}];
+    {id: 'eczane', ad: 'Nöbetçi eczane', e: kutucuk('pharmacy', 'Nöbetçi eczane', 'e-Devlet listesi', eczaneAra)}];
 }

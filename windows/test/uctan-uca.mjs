@@ -286,7 +286,7 @@ try {
   await cek('guncelleme');
   await s.getByRole('checkbox', {name: 'Kendiliğinden güncellensin'}).click();
   assert.equal((await kabuk('otoGuncelleme'))[0].acik, false);
-  await s.evaluate(() => kabuktan({is: 'saat'}));
+  await s.evaluate(() => kabuktan({is: 'saat', gorunuyor: true}));
   assert.equal((await kabuk('guncelleArkada')).length, 0);
   await s.evaluate(() => { kabuktan({is: 'bilgi', surum: '1.7', otomatik: true}); kabuktan({is: 'guncelleme', yeni: null, durum: ''}); });
   await s.getByText('Bu sürümde').waitFor();
@@ -682,7 +682,7 @@ try {
   await s.getByRole('button', {name: /^Parol/}).click();
   await s.getByRole('heading', {name: 'Tedavi'}).waitFor();
   await ekrana('Nöbetçi eczane');
-  assert.match((await kabuk('ac')).at(-1).adres, /^https:\/\/www\.google\.com\/maps\/search/);
+  assert.match((await kabuk('ac')).at(-1).adres, /^https:\/\/www\.turkiye\.gov\.tr\/saglik-titck-nobetci-eczane/);
   adim('yaklaşan ve ara');
 
   // Bilgisayardan erteleme: bildirimdeki süreyle ve Ana ekrandan. Telefonun susacağı alanlar yazılır.

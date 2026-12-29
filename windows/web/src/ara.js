@@ -22,7 +22,7 @@ const SAYFALAR = [['Ana ekran', 'bugün doz', 'home', 'ana'], ['Tedavi', 'ilaçl
   ['İlaçları göster', 'doktora yazdır', 'pill', 'goster'], ['Randevular', 'doktor', 'health', 'randevular'], ['Doktora sorulacaklar', '', 'list', 'sorular'], ['Reçete, rapor', 'belgeler', 'doc', 'receteler'], ['Tahliller', 'belgeler', 'lab', 'tahliller'],
   ['Tahlil değerleri', 'grafik', 'chart', 'degerler'], ['Aşılar', '', 'vaccine', 'asilar'], ['Belirtiler', 'şikayet', 'symptom', 'belirtiler'], ['Tansiyon', 'nabız', 'heart', M.TANSIYON], ['Şeker', '', 'drop', M.SEKER], ['Kilo', '', 'scale', M.KILO],
   ['Su', 'bardak', 'glass', 'su'], ['Adım', 'yürüyüş kalori', 'steps', 'adim'], ['Uyku', '', 'moon', 'uyku'], ['Takvim', 'geçmiş', 'calendar', () => gecmis(kisi())], ['Bahçe', 'rozetler', 'flower', () => bahceEkrani(B.durum.ben)],
-  ['Acil durum kartı', 'kan grubu alerji', 'sos', acilKart], ['Nöbetçi eczane', '', 'pharmacy', eczaneAra], ['Ayarlar', 'hesap tema renk bildirim güncelleme', 'settings', 'ayarlar']];
+  ['Acil durum kartı', 'kan grubu alerji', 'sos', acilKart], ['Nöbetçi eczane', 'harita e-Devlet', 'pharmacy', eczaneAra], ['Ayarlar', 'hesap tema renk bildirim güncelleme', 'settings', 'ayarlar']];
 
 /** [grup, [{ad, alt, ikon, is, metin}]] */
 function kayitlar(k, simdi) {

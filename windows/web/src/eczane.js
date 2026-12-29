@@ -1,8 +1,8 @@
 import {haber} from './arayuz.js';
 import {gonder} from './kabuk.js';
 
-/** Yakındaki nöbetçi eczaneler tarayıcıda, haritada aranır. */
+/** Haritalar kapalı eczaneleri de gösterdiği için Sağlık Bakanlığı'nın (TİTCK) e-Devlet'teki nöbetçi listesi açılır; il ve ilçe orada seçilir. */
 export function eczaneAra() {
-  gonder('ac', {adres: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('nöbetçi eczane')});
-  haber('Harita tarayıcıda açılıyor. Gitmeden önce eczaneyi ara, nöbet değişmiş olabilir.');
+  gonder('ac', {adres: 'https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama'});
+  haber('e-Devlet sayfası tarayıcıda açılıyor. İlini ve ilçeni seç, şifre gerekmez.');
 }
