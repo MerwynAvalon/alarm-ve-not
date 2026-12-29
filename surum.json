@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "3.4.1",
-  "notes": "Bütün ekranların başlığı aynı sade görünüme geçti: solda geri düğmesi, yanında sayfanın adı. Turuncu şerit kalktı, kenar boşlukları eşitlendi.",
-  "apk": "Dosely-3.4.1.apk",
-  "sha256": "ce021a9f906dcadd442261be06b48f6706cb35fc8d16ddf819ed51074ca37b14"
+  "versionCode": 30,
+  "versionName": "3.4.2",
+  "notes": "Aynı saatin ilaçları ertelenince ayrı ayrı çalıyordu, artık tek alarmda birlikte çalar.",
+  "apk": "Dosely-3.4.2.apk",
+  "sha256": "52b60143bcd6cfa6d99fca1b4935ebfb35681aa2e7624f8817ddc38baaee57b7"
 }
