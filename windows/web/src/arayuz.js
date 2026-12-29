@@ -18,7 +18,7 @@ export function h(ad, ...cocuklar) {
       else if (v !== false || k.startsWith('aria')) e.setAttribute(k, v);
     }
   }
-  e.append(...cocuklar.flat(3).filter(c => c !== null && c !== undefined && c !== false));
+  e.append(...cocuklar.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
   return e;
 }
 
@@ -139,9 +139,10 @@ export function yazarakSor(baslik, icerik, yazi, is) {
   onayla.disabled = true;
 }
 
-export function menu(yanina, secenekler) {
+/** @param baslik üstte duran bilgi; ilk satırı koyudur */
+export function menu(yanina, secenekler, baslik) {
   acikMenu?.();
-  const m = h('div.menu', {role: 'menu'}, secenekler.filter(Boolean).map(([yazi, is, kotu]) =>
+  const m = h('div.menu', {role: 'menu', 'aria-label': baslik}, baslik && h('div.menubasligi', baslik.split('\n').map((s, i) => h('div' + (i ? '.muted.kucuk' : '.kalin'), s))), secenekler.filter(Boolean).map(([yazi, is, kotu]) =>
     h('button' + (kotu ? '.bad' : ''), {role: 'menuitem', onclick: () => { kapat(); is(); }}, yazi)));
   const kapat = () => {
     m.remove();
@@ -151,7 +152,7 @@ export function menu(yanina, secenekler) {
   };
   const disari = e => { if (!m.contains(e.target)) kapat(); };
   const tus = e => {
-    const d = [...m.children], i = d.indexOf(document.activeElement);
+    const d = [...m.querySelectorAll('button')], i = d.indexOf(document.activeElement);
     if (e.key === 'Escape') kapat(), yanina.isConnected && yanina.focus();
     else if (e.key === 'ArrowDown') d[(i + 1) % d.length].focus();
     else if (e.key === 'ArrowUp') d[(i - 1 + d.length) % d.length].focus();

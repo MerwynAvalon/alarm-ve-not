@@ -10,11 +10,12 @@ import {kartlar, duzenBasla, bittiDugmesi} from './kartlar.js';
 import {ilacKartlari, ilacDuzenle, gecmis} from './ilaclar.js';
 import {belirtiler} from './belirtiler.js';
 import {eczaneAra} from './eczane.js';
+import {acikOlanlar} from './bolum.js';
 
 export function tedaviEkrani() {
   const simdi = Date.now(), k = kisi();
   const ek = bittiDugmesi('tedavi') || [dugme('İlaç ekle', () => ilacDuzenle(k), {tur: 'ana', ikon: 'plus'}),
-    digerleri(() => [['İlaçları göster', () => git('goster')], ['Takvim', () => gecmis(k)], ['Kartları düzenle', () => duzenBasla('tedavi')]])];
+    digerleri(() => acikOlanlar([['', 'İlaçları göster', () => git('goster')], ['takvim', 'Takvim', () => gecmis(k)], ['', 'Kartları düzenle', () => duzenBasla('tedavi')]]))];
   if (!k.hazir) return [ustBaslik('Tedavi', ek), h('div.govde', h('p.bos', 'İlaçlar geliyor…'))];
   const ilaclar = ilacKartlari(k, simdi);
   return [ustBaslik('Tedavi', ek), h('div.govde', ayniMadde(k, simdi), h('h2.bolum.ilk', 'İlaçlar'),

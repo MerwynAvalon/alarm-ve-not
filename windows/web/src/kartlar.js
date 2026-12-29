@@ -2,6 +2,7 @@
 import {kartDuzeni, kartKoy} from './model.js';
 import {h, simge, dugme, sor, menu, haber} from './arayuz.js';
 import {yenile} from './ayarlar.js';
+import {bolumKapali} from './bolum.js';
 
 let duzenlenen = null; // düzenlenen ekranın adı
 let tutulan = null; // sürüklenen kartın kimliği
@@ -34,6 +35,7 @@ export const bittiDugmesi = ekran => duzenlenen === ekran && dugme('Bitti', () =
 
 /** @param liste [{id, ad, e, genis, ek, uyari}] varsayılan sırayla; e boşsa şu an gösterilecek bir şey yoktur, ek ancak istenince görünür */
 export function kartlar(ekran, liste) {
+  liste = liste.filter(k => !bolumKapali(k.id));
   const bul = new Map(liste.map(k => [k.id, k])), d = kartDuzeni(liste, oku(ekran)), stil = `--sutun:${sutunSayisi()}`;
   if (duzenlenen !== ekran) return h('div.kartlar', {style: stil}, d.sira.map(id => bul.get(id)).filter(k => k.e).map(k => h('div' + (k.genis ? '.genis' : ''), k.e)));
   const gorunen = [...d.sira];

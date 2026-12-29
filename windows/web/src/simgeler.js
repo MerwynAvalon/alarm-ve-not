@@ -1,5 +1,6 @@
 // Android uygulamasının simgeleri (res/drawable), 24×24.
 export const SIMGELER = {
+  "flag": "<path d=\"M6,21v-17M6,5h12l-2.5,3.8l2.5,3.8h-12\"/>",
   "vaccine": "<path d=\"M17,3l4,4M19,5l-3,3M13,5l6,6M17.5,9.5l-8,8h-3v-3l8,-8M6.5,17.5l-3.5,3.5M11,9.5l2,2\"/>",
   "chart": "<path d=\"M4,4v16h16M8,14l3.5,-4l3,2.5l4.5,-6\"/>",
   "search": "<path d=\"M15.5,14h-0.8l-0.3,-0.3C15.4,12.6 16,11.1 16,9.5C16,5.9 13.1,3 9.5,3S3,5.9 3,9.5S5.9,16 9.5,16c1.6,0 3.1,-0.6 4.2,-1.6l0.3,0.3v0.8l5,5l1.5,-1.5zM9.5,14C7,14 5,12 5,9.5S7,5 9.5,5S14,7 14,9.5S12,14 9.5,14z\" fill=\"currentColor\" stroke=\"none\"/>",

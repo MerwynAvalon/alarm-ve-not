@@ -14,12 +14,12 @@ export const belirtiler = k => [...k.belirtiler.values()].sort((x, y) => y.o.at 
 export function belirtiEkrani() {
   const simdi = Date.now(), k = kisi(), hepsi = belirtiler(k), gunler = new Map();
   for (const x of hepsi.slice(0, kac)) {
-    const g = M.gununNo(x.o.at);
+    const g = M.gunOf(x.o.at);
     gunler.set(g, [...(gunler.get(g) || []), x]);
   }
   return [icBaslik('tedavi', 'Belirtiler', dugme('Belirti yaz', () => belirtiDuzenle(k), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', !k.hazir ? h('p.bos', 'Belirtiler geliyor…') : !hepsi.length ? h('p.bos', 'Henüz belirti yok.\nBaş ağrısı, bulantı gibi şikâyetlerini yaz, doktoruna gösterirsin.')
-      : h('div.orta', [...gunler].map(([g, liste]) => [h('div.bolum', M.gunAdi(g, simdi)), h('div.kart', liste.map(x => satir(k, x)))]),
+      : h('div.orta', [...gunler].map(([g, liste]) => [h('div.bolum', M.yazilanGun(g, simdi)), h('div.kart', liste.map(x => satir(k, x)))]),
         (hepsi.length > kac || !k.eski) && dugme('Daha eskiler', () => {
           kac += ADIM;
           if (hepsi.length <= kac) B.eskiGecmis(k).catch(() => haber('Eski kayıtlar indirilemedi. İnterneti kontrol et.'));
@@ -33,7 +33,7 @@ const siddet = o => h('span.kucuk.siddet', M.siddetAdi(o.level), h('span', {'ari
 
 /** Geçmiş takviminde seçili günün belirtileri. */
 export function gunBelirtileri(k, gun) {
-  const liste = belirtiler(k).filter(x => M.gununNo(x.o.at) === gun).reverse();
+  const liste = belirtiler(k).filter(x => M.gunOf(x.o.at) === gun).reverse();
   return liste.length > 0 && [h('div.bolum', 'Belirtiler'), h('div.kart', liste.map(x => h('div.doz', h('time', M.anSaati(x.o.at)), h('span.esnek', x.o.text), siddet(x.o))))];
 }
 

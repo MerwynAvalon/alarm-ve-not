@@ -4,7 +4,12 @@ import {gonder, dinle} from './kabuk.js';
 import {denemeBildirimi} from './bildirim.js';
 import {hesapIcerigi} from './hesap.js';
 import {durum} from './bulut.js';
-import {benimBaslik} from './baslik.js';
+import {benimBaslik, ayarBasligi} from './baslik.js';
+import {hataIcerigi} from './hata.js';
+import {yakinAyarlari} from './yakin.js';
+import {BOLUMLER, bolumKapali, bolumKoy} from './bolum.js';
+import {saatGiris} from './parca.js';
+import * as M from './model.js';
 import {sutunSayisi, sutunKoy} from './kartlar.js';
 import * as T from './tema.js';
 
@@ -13,6 +18,7 @@ export const surum = {bu: '', yeni: null, durum: ''};
 let otomatik = false, otoGuncelleme = true, bildirimAcik = true, klasor = null;
 let cizer = () => {};
 const ekCizer = new Set();
+M.gunBasiKoy(Number(localStorage.getItem('gun.basi') ?? M.GUN_BASI));
 
 /** Ekranı yeniden çizer. */
 export const yenile = () => cizer();
@@ -54,9 +60,11 @@ function telefonaIndir() {
 const KLASORLER = {
   hesap: ['Hesap', '', 'person', hesapIcerigi],
   gorunum: ['Görünüm', 'Tema, renkler, arka plan, kartlar', 'palette', gorunum],
-  bildirim: ['Bildirimler', 'Başlangıçta açılma, deneme', 'bell', bildirimler],
+  bolumler: ['Gün ve bölümler', 'Yeni günün saati, kullanmadıklarını gizle', 'list', bolumler],
+  bildirim: ['Bildirimler', 'Yakınların, başlangıçta açılma, deneme', 'bell', bildirimler],
   telefon: ['Telefon ve kısayol', 'Telefon uygulaması, masaüstü simgesi', 'phone', telefon],
   guncelleme: ['Güncelleme', '', 'download', guncelleme],
+  hata: ['Hata bildir', 'Bir şey ters giderse yaz', 'flag', hataIcerigi],
 };
 /** @param ad boşsa klasörlerin listesi */
 export const ayarKlasoru = ad => { klasor = KLASORLER[ad] ? ad : null; };
@@ -69,7 +77,7 @@ function gec(ad) {
 export function ayarEkrani() {
   if (klasor) {
     const [ad, , , icerik] = KLASORLER[klasor];
-    return [benimBaslik(() => gec(null), ad), h('div.govde', h('div.dar', icerik()))];
+    return [ayarBasligi(() => gec(null), ad), h('div.govde', h('div.dar', icerik()))];
   }
   return [benimBaslik(null, 'Ayarlar'), h('div.govde', h('div.dar', Object.entries(KLASORLER).map(([k, [ad, alt, ikon]]) => {
     const uyari = k === 'bildirim' && !bildirimAcik ? 'Windows bildirimleri kapatmış' : '';
@@ -120,7 +128,15 @@ function bildirimler() {
   return [h('p.muted.kucuk', 'Bilgisayarda alarm çalmaz, saati gelince bildirim çıkar. Pencereyi kapatsan da Dosely saatin yanında açık kalır.'),
     !bildirimAcik && h('div.uyari', 'Windows, Dosely bildirimlerini kapatmış. Hatırlatmalar görünmez.', h('div', dugme('Windows ayarını aç', () => gonder('bildirimAyari'), {tur: 'cizgi'}))),
     acKapa('Bilgisayar açılınca Dosely de başlasın', otomatik, v => { otomatik = v; gonder('otomatik', {acik: v}); }),
-    dugme('Deneme bildirimi göster', () => { denemeBildirimi(); haber('Bildirim çıkmadıysa Windows Ayarlar > Sistem > Bildirimler bölümünde Dosely açık mı bak.'); }, {className: 'dugme genis'})];
+    dugme('Deneme bildirimi göster', () => { denemeBildirimi(); haber('Bildirim çıkmadıysa Windows Ayarlar > Sistem > Bildirimler bölümünde Dosely açık mı bak.'); }, {className: 'dugme genis'}), yakinAyarlari(cizer)];
+}
+
+function bolumler() {
+  const basi = M.gunBasiAl();
+  return [h('div.bolum', {style: 'margin-top:0'}, 'Yeni gün başlangıcı'), saatGiris(basi, v => { localStorage.setItem('gun.basi', v); M.gunBasiKoy(v); cizer(); }, 'Yeni gün başlangıcı'),
+    h('p.muted.kucuk', {style: 'margin-top:.375rem'}, 'Bu saatten önceki gece dozları, su ve adımlar önceki güne yazılır. Alarm saatleri değişmez. Telefonunda da aynı saat seçili olsun.'),
+    h('div.bolum', 'Bölümler'), h('p.muted.kucuk', 'Kapattığın gizlenir. Kayıtların silinmez, kurduğun hatırlatmalar gelmeye devam eder.'),
+    BOLUMLER.map(([ad, liste]) => [h('div.bolum.muted', ad), liste.map(([id, isim]) => acKapa(isim, !bolumKapali(id), v => { bolumKoy(id, v); cizer(); }, isim))])];
 }
 
 function telefon() {

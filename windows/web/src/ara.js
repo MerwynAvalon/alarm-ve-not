@@ -14,15 +14,21 @@ import {alarmDuzenle} from './alarmlar.js';
 import {bahceEkrani} from './bahce.js';
 import {acilKart} from './kart.js';
 import {eczaneAra} from './eczane.js';
+import {bolumKapali, saglikKapali} from './bolum.js';
+import {alinmaEkrani} from './alinma.js';
+import {gizlilikMetni} from './hesap.js';
 
 let aranan = '';
 export const aramaTemizle = () => { aranan = ''; };
 
 const SAYFALAR = [['Ana ekran', 'bugün doz', 'home', 'ana'], ['Tedavi', 'ilaçlar', 'pill', 'tedavi'], ['Sağlık', 'ölçümler', 'heart', 'saglik'], ['Hatırlatmalar', 'alarmlar', 'alarm', 'alarmlar'], ['Notlar', '', 'note', 'notlar'],
-  ['İlaçları göster', 'doktora yazdır', 'pill', 'goster'], ['Randevular', 'doktor', 'health', 'randevular'], ['Doktora sorulacaklar', '', 'list', 'sorular'], ['Reçete, rapor', 'belgeler', 'doc', 'receteler'], ['Tahliller', 'belgeler', 'lab', 'tahliller'],
+  ['İlaçları göster', 'doktor özeti yazdır', 'pill', 'goster'], ['Alınma saatleri', 'gecikme grafik', 'chart', () => alinmaEkrani(kisi()), 'takvim'], ['Randevular', 'doktor', 'health', 'randevular'], ['Doktora sorulacaklar', '', 'list', 'sorular'], ['Reçete, rapor', 'belgeler', 'doc', 'receteler'], ['Tahliller', 'belgeler', 'lab', 'tahliller'],
   ['Tahlil değerleri', 'grafik', 'chart', 'degerler'], ['Aşılar', '', 'vaccine', 'asilar'], ['Belirtiler', 'şikayet', 'symptom', 'belirtiler'], ['Tansiyon', 'nabız', 'heart', M.TANSIYON], ['Şeker', '', 'drop', M.SEKER], ['Kilo', '', 'scale', M.KILO],
   ['Su', 'bardak', 'glass', 'su'], ['Adım', 'yürüyüş kalori', 'steps', 'adim'], ['Uyku', '', 'moon', 'uyku'], ['Takvim', 'geçmiş', 'calendar', () => gecmis(kisi())], ['Bahçe', 'rozetler', 'flower', () => bahceEkrani(B.durum.ben)],
-  ['Acil durum kartı', 'kan grubu alerji', 'sos', acilKart], ['Nöbetçi eczane', 'harita e-Devlet', 'pharmacy', eczaneAra], ['Ayarlar', 'hesap tema renk bildirim güncelleme', 'settings', 'ayarlar']];
+  ['Acil durum kartı', 'kan grubu alerji', 'sos', acilKart], ['Nöbetçi eczane', 'harita e-Devlet', 'pharmacy', eczaneAra], ['Ayarlar', 'hesap tema renk bildirim güncelleme', 'settings', 'ayarlar'], ['Bildirim ayarları', 'yakın sabah raporu haber', 'bell', () => git('ayarlar', 'bildirim')], ['Hata bildir', 'sorun', 'flag', () => git('ayarlar', 'hata')], ['Gizlilik metni', 'onay', 'shield', gizlilikMetni]];
+/** Sayfa → gizlenebilen bölümü; aynı adı taşıyanlar yazılmaz. */
+const BOLUM = {randevular: 'randevu', sorular: 'soru', receteler: 'recete', tahliller: 'tahlil', degerler: 'deger', asilar: 'asi', belirtiler: 'belirti'}, ADLA = {Takvim: 'takvim', Bahçe: 'bahce', 'Acil durum kartı': 'kart', 'Nöbetçi eczane': 'eczane'};
+const acikMi = ([ad, , , is, bolum]) => is === 'saglik' ? !saglikKapali() : !bolumKapali(bolum || ADLA[ad] || BOLUM[is] || is);
 
 /** [grup, [{ad, alt, ikon, is, metin}]] */
 function kayitlar(k, simdi) {
@@ -37,7 +43,7 @@ function kayitlar(k, simdi) {
     ['Tahlil değerleri', [...M.tahlilGruplari(k.degerler.values())].map(([a, l]) => ({ad: l[0].o.name, alt: `${M.tahlilMetni(l[0].o)}, ${M.tarih(l[0].o.day)}`, ikon: 'chart', metin: l.map(x => x.o.note), is: () => git('degerler', a)}))],
     ['Aşılar', sirali(k.asilar, x => gun(x.o.day)).map(x => ({ad: x.o.name, alt: M.tarih(x.o.day), ikon: 'vaccine', metin: [x.o.note], is: () => asiDuzenle(k, x)}))],
     ['Belirtiler', sirali(k.belirtiler, x => x.o.at).map(x => ({ad: x.o.text, alt: M.gunSaat(x.o.at, simdi), ikon: 'symptom', metin: [x.o.note], is: () => belirtiDuzenle(k, x)}))],
-    ['Ekranlar', SAYFALAR.map(([ad, ek, ikon, is]) => ({ad, ikon, metin: [ek], is: typeof is === 'string' ? () => git(is) : is}))]];
+    ['Ekranlar', SAYFALAR.filter(acikMi).map(([ad, ek, ikon, is]) => ({ad, ikon, metin: [ek], is: typeof is === 'string' ? () => git(is) : is}))]];
 }
 
 const EN_COK = 20;

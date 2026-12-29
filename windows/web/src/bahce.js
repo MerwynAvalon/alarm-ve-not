@@ -30,7 +30,7 @@ export function bahceEkrani(k) {
     h('div.rozetler', M.ROZETLER.map(([id, ad]) => {
       const gun = b.rozetler[id];
       return h('div.kart' + (gun ? '.kazanildi' : ''), {'aria-label': `${ad}, ${gun ? 'kazanıldı' : 'henüz kazanılmadı'}`},
-        h('span.rozet', simge(SIMGE[id.replace(/\d+/, '')])), h('div.kucuk', ad), gun && h('div.muted.kucuk', M.gunAdi(M.gunNo(gun), simdi)));
+        h('span.rozet', simge(SIMGE[id.replace(/\d+/, '')])), h('div.kucuk', ad), gun && h('div.muted.kucuk', M.yazilanGun(M.gunNo(gun), simdi)));
     })));
   };
   ciz();

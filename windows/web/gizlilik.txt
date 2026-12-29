@@ -1,0 +1,44 @@
+# Kısaca
+Hesap açmazsan kayıtların yalnız telefonunda durur. Hesap açarsan sağlık bilgilerin internette, hesabında da saklanır. Reklam yok, izleme yok, bilgilerin satılmaz.
+
+# Tıbbi tavsiye değildir
+Dosely yalnız hatırlatır ve kaydeder. Teşhis koymaz, ilaç ya da doz önermez. Telefon kapanabilir, şarjı bitebilir ya da alarm gecikebilir; tek hatırlatıcın bu olmasın. İlaçlarınla ilgili kararı doktorunla ya da eczacınla ver. Acil durumda 112'yi ara.
+
+# Hesap açınca neler saklanır
+• Adın, e-posta adresin ve girişte kullandığın internet adresi (IP)
+• İlaçların, saatleri, aldığın ve almadığın dozlar, resimleri ve ses kayıtları
+• Girdiysen tansiyon, şeker, kilo, su, uyku, belirti, aşı ve tahlil kayıtların
+• Reçete ve rapor resimlerin, randevuların, doktora soracakların
+• Alarmların, notların ve acil durum kartın
+• Gönderdiysen hata bildirimlerin
+Adımların yalnız paylaşmayı açarsan gider.
+
+# Neden saklanır
+Kayıtların öbür telefonunda ve bilgisayarında da görünsün, telefonun kaybolursa geri gelsin ve istersen yakının ilaçlarını takip edebilsin diye. Başka bir amaçla kullanılmaz.
+
+# Nerede saklanır
+Google'ın Firebase hizmetinde. Google'ın sunucuları yurt dışındadır, giriş bilgilerin Amerika Birleşik Devletleri'nde işlenir. Bilgiler yolda ve sunucuda şifrelidir, ama yalnız senin açabileceğin bir şifreyle değil.
+
+# Kim görebilir
+• Hesap ekranında eklediğin kişiler: ilaçlarını, dozlarını, ölçümlerini, belirtilerini, uykunu, belgelerini, randevularını ve paylaşırsan adımlarını görür, değiştirebilir. Adını ve e-posta adresini de görür. İstediğin an çıkarırsın.
+• Alarmlarını, notlarını ve acil durum kartını eklediğin kişiler göremez. Hata bildirimini ancak "Yakınım da görsün" açıksa görür.
+• Uygulamayı yöneten kişi, Firebase yönetim ekranından teknik olarak bütün kayıtlara ulaşabilir. Sen yardım istemedikçe bakmaz.
+
+# İnternete giden başka şeyler
+• İnternette ilaç resmi ararsan ilacın adı Google'a ya da Bing'e gider.
+• Sesle yazarsan sesini telefonunun ses tanıma hizmeti işler.
+• Yeni sürüm GitHub'dan, ilaç listesi TİTCK'nin sitesinden iner. Onlara ilaçların gönderilmez, internet adresin görünür.
+• Telefonunun Google yedeği açıksa kayıtların o yedeğe de girer. Hesapsız kullanımda bunu Hesap ekranından kapatabilirsin.
+
+# Nasıl silinir
+• Hesap ekranındaki ⋮ menüsünden Hesabı sil'e basarsın. 14 gün içinde vazgeçebilirsin, istersen hemen de silinir. Buluttaki kayıtların gider, telefonundakiler kalır.
+• Google, giriş bilgilerini kendi yedeklerinden en geç 180 günde siler.
+• Yalnızca bu telefonda tut'u seçersen kayıtların telefonuna indirilir ve buluttan silinir.
+• Uygulamayı kaldırınca telefondaki kayıtlar da silinir.
+
+# Hakların
+Kayıtların bulutta saklanması açık rızana dayanır, rızanı istediğin an geri alabilirsin. 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 11. maddesine göre hangi bilgilerinin nasıl kullanıldığını ve kime aktarıldığını sorabilir, düzeltilmesini ya da silinmesini isteyebilir, yalnız otomatik incelemeyle çıkan bir sonuca itiraz edebilir ve zarar gördüysen giderilmesini isteyebilirsin.
+
+# Kime yazacaksın
+Bu uygulamadan ve kayıtlarından sorumlu kişi: Hüseyin İtan
+E-posta: sermerwyn@gmail.com

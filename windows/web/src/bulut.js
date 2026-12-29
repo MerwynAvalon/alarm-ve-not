@@ -29,7 +29,7 @@ const GECMIS = 90 * M.GUN;
 const bosKisi = (uid, ad, email) => ({uid, ad, email, ilaclar: new Map(), dozlar: new Map(), randevular: new Map(),
   olcumler: new Map(), plan: {}, planU: 0, adimlar: new Map(), bahce: null,
   sular: new Map(), belirtiler: new Map(), belgeler: new Map(),
-  sorular: new Map(), uykular: new Map(), asilar: new Map(), degerler: new Map(), takipler: new Map(), hazir: false, eski: false});
+  sorular: new Map(), uykular: new Map(), asilar: new Map(), degerler: new Map(), takipler: new Map(), hatalar: new Map(), hazir: false, eski: false});
 
 /** Tümüyle inen küçük kayıtlar: belge öneki, kişideki yeri, okunabilir mi. */
 const KAYITLAR = [
@@ -38,6 +38,7 @@ const KAYITLAR = [
   ['x_', 'asilar', o => o.name && M.gunMu(o.day)],
   ['l_', 'degerler', o => o.name && M.gunMu(o.day) && Number.isFinite(o.value)],
   ['y_', 'takipler', o => o.name && M.gunMu(o.from)],
+  ['e_', 'hatalar', o => o.text && Number.isFinite(o.at)],
 ];
 
 /** Ekranların okuduğu her şey. */
@@ -49,6 +50,9 @@ export const durum = {
   gorenler: [], // ilaçlarımı görebilenlerin adresleri
   alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(), adlar: {},
   kart: {}, kartU: 0, // acil durum kartı
+  gizliHatalar: new Map(), // yalnız benim gördüğüm hata bildirimleri
+  onay: null, onayU: 0, // kayıtların hesapta saklanmasına verilen onay
+  ozelHazir: false, // private kayıtları sunucudan geldi mi
   alarmHazir: false,
   /** Son bilgi sunucudan mı geldi? Değilse internet yoktur ve bilgisayardaki kopya görünür. */
   cevrimici: false,
@@ -79,7 +83,7 @@ function durdur() {
 function bosalt() {
   durdur();
   Object.assign(durum, {ben: null, yakinlar: [], gorenler: [], alarmlar: new Map(), notlar: new Map(), cevaplar: new Map(),
-    adlar: {}, kart: {}, kartU: 0, alarmHazir: false, hata: '', silinme: 0});
+    adlar: {}, kart: {}, kartU: 0, gizliHatalar: new Map(), onay: null, onayU: 0, ozelHazir: false, alarmHazir: false, hata: '', silinme: 0});
 }
 
 function oturumDegisti(u) {
@@ -247,6 +251,15 @@ function dinleBen() {
         durum.kart = sil ? {} : icerik(id, v) || {};
         durum.kartU = sayiAl(v, 'u');
       }
+      if (id === 's_onay') {
+        durum.onay = sil ? null : icerik(id, v);
+        durum.onayU = sayiAl(v, 'u');
+      }
+      if (id.startsWith('s_e_')) {
+        const o = sil ? null : icerik(id, v);
+        if (o?.text && Number.isFinite(o.at)) durum.gizliHatalar.set(id.slice(4), {key: id.slice(4), u: sayiAl(v, 'u'), o});
+        else durum.gizliHatalar.delete(id.slice(4));
+      }
       if (!hedef) continue;
       const o = sil ? null : icerik(id, v);
       if (!o) hedef.delete(key);
@@ -256,6 +269,10 @@ function dinleBen() {
       } else if (o.start) hedef.set(key, {key, u: sayiAl(v, 'u'), a: {...M.yeniAlarm(false), ...o}});
     }
     durum.alarmHazir = true;
+    if (durum.cevrimici && !durum.ozelHazir) {
+      durum.ozelHazir = true;
+      isaretliOnay();
+    }
     degisti();
   }, dinleHata));
 
@@ -309,8 +326,8 @@ function dinleIlaclar(kisi) {
     }
   };
   const tum = collection(db, 'users', kisi.uid, 'medicines'), aralik = (bas, son) => query(tum, where(documentId(), '>=', bas), where(documentId(), '<', son));
-  // Bahçe, hedefler, ilaçlar, belgeler, uyku, randevular ve öbür küçük kayıtlar tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
-  const sorgular = [aralik('g_', 'i_'), aralik('l_', 'o_'), aralik('q_', 'r_'), aralik('t_', 'w_'), aralik('x_', 'z_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
+  // Hata bildirimleri, bahçe, hedefler, ilaçlar, belgeler, uyku, randevular ve öbür küçük kayıtlar tümüyle iner; biriken kayıtların (doz, ölçüm, adım, su, belirti) yalnızca yenileri.
+  const sorgular = [aralik('e_', 'i_'), aralik('l_', 'o_'), aralik('q_', 'r_'), aralik('t_', 'w_'), aralik('x_', 'z_'), query(tum, where('s', '>=', Timestamp.fromMillis(Date.now() - GECMIS)))];
   const gelmeyen = new Set(sorgular);
   const birak = sorgular.map(sorgu => onSnapshot(sorgu, s => {
     al(s);
@@ -481,6 +498,21 @@ export function dozCevapla(kisi, dozlar, alindi, alindigiAn = Date.now()) {
   y.bitir();
 }
 
+/** Dozu, seçilen anda alınmış olarak yazar. */
+export function dozSaati(kisi, doz, alindigiAn) {
+  const id = M.dozId(doz.key, doz.at), k = kisi.ilaclar.get(doz.key), kayit = kisi.dozlar.get(id);
+  const eski = kayit && !kayit.silindi ? kayit : {u: kayit?.u, key: doz.key, name: k?.a.label || doz.name || '', at: doz.at, status: M.BEKLIYOR, takenAt: 0, used: 0, until: 0};
+  const s = M.isaretle(eski, k?.a, k?.adet || M.yeniAdet(), true, alindigiAn), y = new Yazi();
+  dozKoy(y, kisi, id, s.doz);
+  if (k) {
+    // Eski bir doz düzeltildiyse son alınma saati geriye gitmesin, yanlış basılan an da kalmasın.
+    const lastTaken = [...kisi.dozlar].reduce((en, [i, d]) => d.key === doz.key && i !== id && !d.silindi && d.status === M.ALINDI ? Math.max(en, d.takenAt || 0) : en, alindigiAn);
+    const adet = {...s.adet, lastTaken};
+    if (metin(adet) !== metin(k.adet)) y.koy(yer(kisi, 'm_' + doz.key), adetAlanlari(k, adet));
+  }
+  y.bitir();
+}
+
 /** Cevaplanmamış dozları `until` anına erteler. @param dozlar [{key, at}] */
 export function dozErtele(kisi, dozlar, until) {
   const y = new Yazi();
@@ -504,6 +536,39 @@ export function kayitlariYaz(kisi, yer_, hepsi) {
 }
 export function kayitSil(kisi, yer_, key) {
   new Yazi().koy(yer(kisi, kayitKimligi(yer_, key)), {d: '', u: an(kisi[yer_].get(key)?.u), x: true}).bitir();
+}
+
+// Onay (Consent.java): private/s_onay. Öbür cihazda verildiyse burada sorulmaz.
+
+/** Gizlilik metninin kapsamı genişlerse artar; artınca yeniden sorulur. */
+const ONAY = 1;
+/** Onay verildiği an; bu hesap için verilmediyse 0. */
+export const onayAni = () => durum.onay?.version >= ONAY && durum.onay.uid === durum.ben?.uid ? durum.onay.at || 0 : 0;
+export function onayVer(at = Date.now()) {
+  new Yazi().koy(ozel('s_onay'), {d: metin({version: ONAY, uid: durum.ben.uid, at}), u: an(durum.onayU), x: false}).bitir();
+}
+/** Hesap açılmadan önce işaretlenen kutu, oturum açılınca hesaba yazılır. */
+function isaretliOnay() {
+  const {uid, at} = JSON.parse(localStorage.getItem('onay.isaretli') || '{}');
+  if (uid !== durum.ben.uid) return;
+  localStorage.removeItem('onay.isaretli');
+  if (!onayAni()) onayVer(at);
+}
+/** Yazılana kadar bekler: ardından oturum kapanır. */
+export async function onayiGeriAl() {
+  new Yazi().koy(ozel('s_onay'), {d: metin({version: 0, uid: durum.ben.uid}), u: an(durum.onayU), x: false}).bitir();
+  await Promise.race([waitForPendingWrites(db), new Promise(r => setTimeout(r, 5000))]);
+}
+
+// Hata bildirimleri (Bug.java): e_ yakınlara da görünür, s_e_ yalnız sahibine.
+
+/** @param dosya ekran görüntüsü, yoksa boş */
+export async function hataYaz(o, gizli, kaynak) {
+  const uid = durum.ben.uid, photos = kaynak ? [await resimEkle(uid, gizli ? 'notePhotos' : 'medicinePhotos', kaynak, 1600)] : [], key = yeniKey();
+  new Yazi().koy(gizli ? ozel('s_e_' + key) : yer(durum.ben, 'e_' + key), {d: metin({...o, at: Date.now(), alarms: '', photos}), u: Date.now(), x: false}).bitir();
+}
+export function hataSil(kisi, x, gizli) {
+  new Yazi().koy(gizli ? ozel('s_e_' + x.key) : yer(kisi, 'e_' + x.key), {d: '', u: an(x.u), x: true}).bitir();
 }
 
 export function randevuYaz(kisi, key, r) {
@@ -606,8 +671,10 @@ export async function resimEkle(uid, klasor, kaynak, enBuyuk = klasor === 'noteP
 export async function girisYap(email, parola) {
   await signInWithEmailAndPassword(auth, email, parola);
 }
+/** Yalnız onay kutusu işaretliyken çağrılır. */
 export async function uyeOl(ad, email, parola) {
   const {user} = await createUserWithEmailAndPassword(auth, email, parola);
+  localStorage.setItem('onay.isaretli', JSON.stringify({uid: user.uid, at: Date.now()}));
   await updateProfile(user, {displayName: ad});
   await sendEmailVerification(user);
 }

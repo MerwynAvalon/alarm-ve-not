@@ -1,12 +1,15 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
-import {h, simge, dugme, simgeDugme, acKapa, alan, secim, cekmece, menu, haber, sor, yaziSor} from './arayuz.js';
+import {h, simge, dugme, simgeDugme, acKapa, alan, secim, cekmece, menu, haber, sor, yaziSor, pencere} from './arayuz.js';
 import {gunSeridi, giris, saatGiris, gunGiris, sayiGiris, siklikSecimi, hap, resimAlani, ilkBaslangic, ertelemeSecimi, SEKILLER, RENKLER} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi, kisiAdi, kisiSec} from './kisi.js';
 import {icBaslik} from './baslik.js';
 import {gunBelirtileri} from './belirtiler.js';
 import {gunOlcumleri} from './olcumler.js';
+import {kisaAd, alinmaAni, doktorOzeti, ozetiKisalt, GUNLER} from './takip.js';
+import {ozetKarti, alinmaEkrani} from './alinma.js';
+import {bolumKapali} from './bolum.js';
 
 const acik = new Set();
 
@@ -26,16 +29,18 @@ export function ilacKartlari(k, simdi) {
 
 // Bugün
 
-const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', 'Alınmadı', 'bad'], [M.KACIRILDI]: ['close', 'Kaçırıldı', 'bad'], [M.BEKLIYOR]: [null, 'Bekliyor', 'accent'], [M.SONRA]: [null, '', 'muted'],
-  [M.KAYIT_GELMEDI]: [null, 'Kayıt gelmedi', 'muted'], [M.KAYIT_YOK]: [null, 'Kayıt yok', 'muted']};
+/** Doz durumunun simgesi, adı ve rengi. */
+const IM = {[M.ALINDI]: ['check', 'Alındı', 'good'], [M.ALINMADI]: ['close', 'Alınmadı', 'bad'], [M.KACIRILDI]: ['close', 'Kaçırıldı', 'bad'], [M.BEKLIYOR]: [null, 'Bekliyor', 'accent'], [M.SONRA]: [null, 'Vakti gelmedi', 'muted'],
+  [M.KAYIT_GELMEDI]: ['?', 'Kayıt gelmedi', 'muted'], [M.KAYIT_YOK]: ['?', 'Kayıt yok', 'muted']};
+const im = d => { const [ikon] = IM[d.status]; return h(`span.im.d${d.status}`, {'aria-hidden': 'true'}, ikon === '?' ? '?' : ikon && simge(ikon)); };
 
-/** Karttaki gün: -1 dün, 0 bugün, 1 yarın. Gece yarısı kendiliğinden bugüne döner. */
+/** Karttaki gün: -1 dün, 0 bugün, 1 yarın. Gün dönünce kendiliğinden bugüne döner. */
 let kayma = 0, kaymaGunu = 0;
 
 export function bugunKarti(k, simdi) {
-  const bugun = M.gununNo(simdi);
+  const bugun = M.gunOf(simdi);
   if (kaymaGunu !== bugun) kayma = 0;
-  const no = bugun + kayma, bas = M.anOf(no, 0) - 1, son = M.anOf(no + 1, 0) - 1;
+  const no = bugun + kayma, bas = M.gunBasindan(no) - 1, son = M.gunBasindan(no + 1) - 1, ad = M.yazilanGun(no, simdi);
   const ilaclar = [...k.ilaclar.values()];
   const yakin = k !== B.durum.ben, liste = M.dozlar(ilaclar, k.dozlar, bas, son, simdi, {yakin, hepsi: yakin && !kayma})
     .filter(d => k.ilaclar.has(d.key)); // Silinen ilacın dozları yalnızca geçmişte durur.
@@ -43,39 +48,84 @@ export function bugunKarti(k, simdi) {
   const dunden = kayma ? [] : M.dozlar(ilaclar, k.dozlar, simdi - M.DOZ_OMRU, bas, simdi).filter(d => d.status === M.BEKLIYOR && ilaclar.some(i => i.key === d.key && i.a.enabled));
   const ok = (ikon, yon) => {
     const g = kayma + yon;
-    return simgeDugme(ikon, g < -1 || g > 1 ? '' : { '-1': 'Dünü göster', 0: 'Bugünü göster', 1: 'Yarını göster' }[g], () => { kayma = g; kaymaGunu = bugun; yenile(); }, g < -1 || g > 1 ? {style: 'visibility:hidden'} : {});
+    return simgeDugme(ikon, g < -1 || g > 1 ? '' : { '-1': 'Dünü göster', 0: 'Bugünü göster', 1: 'Yarını göster' }[g], () => gunuGoster(g), g < -1 || g > 1 ? {style: 'visibility:hidden'} : {});
   };
   const n = kayma ? 0 : M.seri(ilaclar, k.dozlar, simdi);
   if (n > 80) B.eskiGecmis(k).catch(e => console.warn(e)); // Seri, kendiliğinden inen üç aydan uzun olabilir.
-  const alinan = liste.filter(d => d.status === M.ALINDI).length, bekleyen = [...dunden, ...liste.filter(d => d.status === M.BEKLIYOR)];
-  return h('section.kart.bugun', {'aria-label': 'Günün ilaçları'}, h('div.satir', h('h2.esnek', M.gunAdi(no, simdi)), ok('left', -1), ok('right', 1)),
-    h('div.satir', h('span.esnek.' + (liste.length && !(kayma > 0) && alinan === liste.length ? 'good' : 'muted'), !liste.length ? M.gunAdi(no, simdi) + ' için doz yok.' : kayma > 0 ? `${liste.length} doz`
-        : alinan === liste.length ? 'Hepsi alındı' : `${alinan} / ${liste.length} doz`), n > 1 && h('span.seri', {title: `Bütün ilaçlar ${n} gündür alındı`}, simge('flame'), n + ' gün')),
-    [...dunden, ...liste].map(d => dozSatiri(k, d, dunden.includes(d) ? 'Dün ' : '', kayma > 0, d === bekleyen[0])),
-    bekleyen.length > 1 && dugme('Hepsini aldım', () => cevapla(k, bekleyen, true), {tur: 'cizgi', style: 'width:100%;margin-top:.75rem'}));
+  const alinan = liste.filter(d => d.status === M.ALINDI).length, hepsi = [...dunden, ...liste], saatler = Map.groupBy(hepsi, d => Math.floor(d.at / M.DAKIKA));
+  return h('section.kart.bugun', {'aria-label': 'Günün ilaçları'}, h('div.satir', ok('left', -1), h('h2', ad), ok('right', 1), h('span.esnek'),
+      n > 1 && h('span.seri', {title: `Bütün ilaçlar ${n} gündür alındı`, 'aria-label': n + ' günlük seri'}, simge('flame'), n), liste.length > 0 && halka(alinan, liste.length, kayma > 0)),
+    !hepsi.length && h('p.muted', {style: 'padding:.25rem .5rem .5rem'}, ad + ' için doz yok.'),
+    h('div.saatler', [...saatler.values()].map(l => saatGrubu(k, l, dunden.includes(l[0]) ? 'Dün ' : '', kayma > 0))),
+    !localStorage.getItem('doz.tiklandi') && !(kayma > 0) && hepsi.some(d => d.status === M.BEKLIYOR) && h('p.muted.kucuk', {style: 'margin-top:.75rem'}, 'Aldığın ilacın kutusuna tıkla.'));
+}
+export function gunuGoster(g) {
+  kayma = g;
+  kaymaGunu = M.gunOf(Date.now());
+  yenile();
 }
 
-/** @param gelecek yarının dozu: atlanmış olabilir, ama cevaplanmaz  @param vurgulu sıradaki doz: ekrandaki tek dolu düğme onunki */
-function dozSatiri(k, d, on = '', gelecek = false, vurgulu = false) {
-  const [ikon, yazi, renk] = IM[d.status], ertelendi = d.until > Date.now();
-  return h('div.doz', h(`span.im.d${d.status}`, ikon && simge(ikon)), h('time', on + M.anSaati(d.at)),
-    h('span.esnek' + (d.status < 0 ? '.muted' : ''), d.name),
-    gelecek ? d.status === M.ALINMADI && h('span.kucuk.muted', 'Atlandı') : d.status === M.BEKLIYOR ? [ertelendi ? h('span.kucuk.muted', 'Ertelendi: ' + M.anSaati(d.until)) : k === B.durum.ben && simgeDugme('alarm', d.name + ' dozunu ertele', e => ertele(e, k, d)),
-        dugme('Aldım', () => cevapla(k, [d], true), {tur: vurgulu ? 'ana' : 'cizgi'})]
-      : d.status !== M.SONRA && h('button.kucuk.' + renk, {title: 'Düzelt', style: 'padding:.25rem', onclick: e => duzelt(e, k, d)}, yazi));
+/** Günün ne kadarının alındığı: dolan halka, ortasında 2/5. */
+function halka(alinan, hepsi, yarin) {
+  const cevre = 2 * Math.PI * 21, tam = alinan === hepsi && !yarin, yazi = yarin ? hepsi : `${alinan}/${hepsi}`;
+  const e = h('span.halka' + (tam ? '.tam' : ''), {role: 'img', 'aria-label': yarin ? `${hepsi} doz var` : tam ? `${hepsi} dozun hepsi alındı` : `${hepsi} dozun ${alinan} tanesi alındı`});
+  e.innerHTML = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/>${alinan && !yarin ? `<circle class="dolan" cx="24" cy="24" r="21" stroke-dasharray="${cevre * alinan / hepsi} ${cevre}" transform="rotate(-90 24 24)"/>` : ''}<text x="24" y="29" text-anchor="middle">${yazi}</text></svg>`;
+  return e;
+}
+
+/** Bir saatin başlığı ve ilaçlarının kutuları. @param gelecek yarının dozu: atlanmış olabilir, ama cevaplanmaz */
+function saatGrubu(k, liste, on, gelecek) {
+  const an = liste[0].at, s = new Date(an).getHours(), bekleyen = gelecek ? [] : liste.filter(d => d.status === M.BEKLIYOR), ertelenen = bekleyen.find(d => d.until > Date.now()), saat = M.anSaati(an);
+  return h('div.saatgrubu', h('div.satir', simge(s >= 6 && s < 19 ? 'sun' : 'moon'), h('time', on + saat), ertelenen && h('span.kucuk.muted', 'Ertelendi: ' + M.anSaati(ertelenen.until)), h('span.esnek'),
+      bekleyen.length > 0 && k === B.durum.ben && simgeDugme('alarm', `${saat} ilaçlarını ertele`, e => ertele(e, k, bekleyen)),
+      bekleyen.length > 1 && dugme('Hepsi', () => cevapla(k, bekleyen, true), {tur: 'cizgi', ikon: 'check', 'aria-label': `${on}${saat} ilaçlarının hepsini aldım`})),
+    h('div.dozkutulari', liste.map(d => dozKutusu(k, d, gelecek))));
+}
+
+function dozKutusu(k, d, gelecek) {
+  const {a} = k.ilaclar.get(d.key), bekler = !gelecek && d.status === M.BEKLIYOR, atlandi = gelecek && d.status === M.ALINMADI, soz = atlandi ? 'Atlandı' : IM[d.status][1];
+  const miktar = a.unit >= 0 && Object.keys(a.amounts || {}).length ? M.dozMetni({...a, food: 0, note: ''}, d.at) : ''; // Saatine göre değişen miktar gizlenmez.
+  return h('button.dozkutusu' + (bekler ? '.bekler' : ''), {title: `${d.name}${miktar ? `, ${miktar}` : ''}: ${soz}`, 'aria-label': `${d.name}${miktar ? `, ${miktar}` : ''}, ${M.anSaati(d.at)}, ${soz}${bekler ? ', aldıysan tıkla' : ''}`,
+    onclick: e => {
+      if (!bekler) return dozMenusu(e, k, d, gelecek);
+      localStorage.setItem('doz.tiklandi', '1');
+      cevapla(k, [d], true);
+    }}, h('span.dozresmi', hap(k.uid, a, 3.75), atlandi ? h('span.im', {'aria-hidden': 'true'}, simge('minus')) : im(d)), h('span.kalin.dozadi', kisaAd(a.label, [...k.ilaclar.values()].map(i => i.a.label))), miktar && h('span.muted.kucuk', miktar));
+}
+
+/** Takvimdeki satır. */
+function dozSatiri(k, d) {
+  const [, yazi, renk] = IM[d.status];
+  return h('div.doz', im(d), h('time', M.anSaati(d.at)), h('span.esnek' + (d.status < 0 ? '.muted' : ''), d.name, d.status === M.ALINDI && d.takenAt > 0 && Math.abs(d.takenAt - d.at) >= M.DAKIKA && h('span.muted.kucuk', '  saat ' + M.anSaati(d.takenAt))),
+    d.status === M.BEKLIYOR ? dugme('Aldım', () => cevapla(k, [d], true), {tur: 'cizgi'}) : d.status !== M.SONRA && h('button.kucuk.' + renk, {title: 'Düzelt', style: 'padding:.25rem', onclick: e => dozMenusu(e, k, d)}, yazi));
 }
 
 /** Telefon da susar ve aynı anda yeniden hatırlatır. */
-function ertele(e, k, d) {
-  const kendi = k.ilaclar.get(d.key)?.a.snoozeMinutes || 10;
+function ertele(e, k, dozlar) {
+  const kendi = k.ilaclar.get(dozlar[0].key)?.a.snoozeMinutes || 10;
   menu(e.currentTarget, M.ertelemeSureleri(kendi).map(dk => [M.ertelemeAdi(dk), () => {
-    B.dozErtele(k, [d], Date.now() + dk * M.DAKIKA);
-    haber(`Ertelendi, ${M.anSaati(Date.now() + dk * M.DAKIKA)} saatinde yeniden hatırlatılır.`);
+    const until = Date.now() + dk * M.DAKIKA;
+    B.dozErtele(k, dozlar, until);
+    haber(`Ertelendi, ${M.anSaati(until)} saatinde yeniden hatırlatılır.`);
   }]));
 }
 
-function duzelt(e, k, d) {
-  menu(e.currentTarget, [d.status !== M.ALINDI && ['Aldım', () => cevapla(k, [d], true, 0)], d.status !== M.ALINMADI && ['Almadım', () => cevapla(k, [d], false)]]);
+/** Cevaplanmış ya da kaydı gelmemiş dozun ayrıntısı ve düzeltilmesi. */
+function dozMenusu(e, k, d, gelecek) {
+  const alindi = d.status === M.ALINDI, simdi = Date.now(), bilgi = `${M.gunSaat(d.at, simdi)}: ${alindi && d.takenAt ? `alındı, saat ${M.anSaati(d.takenAt)}` : M.kucuk(gelecek && d.status === M.ALINMADI ? 'Atlandı' : IM[d.status][1])}`;
+  if (gelecek || d.status === M.SONRA) return pencere(d.name, h('p', bilgi), [['Kapat', null, 'ana']]);
+  menu(e.currentTarget, [[alindi ? 'Saati düzelt' : 'Şu saatte aldım…', () => saatSor(k, d)], !alindi && ['Aldım olarak düzelt', () => cevapla(k, [d], true, 0)], d.status !== M.ALINMADI && ['Almadım olarak düzelt', () => cevapla(k, [d], false)]], `${d.name}\n${bilgi}`);
+}
+
+function saatSor(k, d) {
+  const t = new Date(d.takenAt || d.at);
+  let dk = t.getHours() * 60 + t.getMinutes();
+  pencere('Saat kaçta alındı?', h('div', h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, `${d.name}, ${M.gunSaat(d.at, Date.now())} dozu`), saatGiris(dk, v => { dk = v; }, 'Alındığı saat')), [['Vazgeç'], ['Kaydet', () => {
+    const an = alinmaAni(d.at, dk);
+    if (an > Date.now()) return haber('Bu saat henüz gelmedi.'), false;
+    B.dozSaati(k, d, an);
+    haber(`Alındı, saat ${M.anSaati(an)}.`);
+  }, 'ana']]);
 }
 
 function cevapla(k, dozlar, alindi, an) {
@@ -322,21 +372,22 @@ export function ilacDuzenle(k, i, grup = '') {
 // Geçmiş
 
 export function gecmis(k) {
-  const t = new Date();
-  let y = t.getFullYear(), ay = t.getMonth(), secili = M.gununNo(Date.now());
+  let secili = M.gunOf(Date.now()), [y, ay] = M.gunMetni(secili).split('-').map(Number);
+  ay--;
   const yer = h('div');
   const ciz = () => {
     const simdi = Date.now(), ilk = Math.round(Date.UTC(y, ay, 1) / M.GUN), sonra = Math.round(Date.UTC(y, ay + 1, 1) / M.GUN);
     const gunler = new Map();
-    for (const d of M.dozlar([...k.ilaclar.values()], k.dozlar, M.anOf(ilk, 0) - 1, M.anOf(sonra, 0) - 1, simdi)) {
+    for (const d of M.dozlar([...k.ilaclar.values()], k.dozlar, M.gunBasindan(ilk) - 1, M.gunBasindan(sonra) - 1, simdi)) {
       if (d.status === M.SONRA) continue;
-      const g = M.gununNo(d.at);
+      const g = M.gunOf(d.at);
       gunler.set(g, [...(gunler.get(g) || []), d]);
     }
     const biten = [...gunler.values()].flat().filter(d => d.status !== M.BEKLIYOR), alinan = biten.filter(d => d.status === M.ALINDI).length;
     const cevir = n => { const z = new Date(y, ay + n, 1); y = z.getFullYear(); ay = z.getMonth(); eskiMi(); ciz(); };
     const liste = gunler.get(secili) || [];
-    yer.replaceChildren(h('div.kart', h('div.satir', simgeDugme('back', 'Önceki ay', () => cevir(-1)), h('div.esnek.kalin', {style: 'text-align:center'}, M.ayAdi(y, ay)),
+    const ozet = ozetKarti(k, simdi, () => alinmaEkrani(k));
+    yer.replaceChildren(...(ozet ? [ozet] : []), h('div.kart', ozet && {style: 'margin-top:.75rem'}, h('div.satir', simgeDugme('back', 'Önceki ay', () => cevir(-1)), h('div.esnek.kalin', {style: 'text-align:center'}, M.ayAdi(y, ay)),
         h('button.simge', {'aria-label': 'Sonraki ay', title: 'Sonraki ay', style: 'transform:scaleX(-1)', onclick: () => cevir(1)}, simge('back'))),
       h('div.takvim', M.GUNLER.map(g => h('span.muted.kucuk', g)), Array.from({length: M.haftaninGunu(ilk)}, () => h('span')),
         Array.from({length: sonra - ilk}, (_, n) => {
@@ -345,9 +396,9 @@ export function gecmis(k) {
           return h('button', {'aria-pressed': g === secili, 'aria-label': `${n + 1}, ${soz}`, onclick: () => { secili = g; ciz(); }}, h('i' + sinif, n + 1));
         })),
       biten.length > 0 && h('p', {style: 'margin-top:.75rem'}, `Bu ay alınan doz: ${alinan} / ${biten.length}`)),
-    h('div.bolum', M.gunAdi(secili, simdi)), !liste.length ? h('p.muted', 'Bu gün için kayıt yok.')
+    h('div.bolum', M.yazilanGun(secili, simdi)), !liste.length ? h('p.muted', 'Bu gün için kayıt yok.')
       : h('div.kart', liste.map(d => dozSatiri(k, d)), h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Yanlış işaretlediysen sağdaki yazıya tıklayıp düzelt.')),
-    h('div', gunOlcumleri(k, secili), gunBelirtileri(k, secili)));
+    h('div', gunOlcumleri(k, secili), !bolumKapali('belirti') && gunBelirtileri(k, secili)));
   };
   const eskiMi = () => {
     if (Date.now() - new Date(y, ay, 1) > 85 * M.GUN) B.eskiGecmis(k).catch(() => haber('Eski kayıtlar indirilemedi. İnterneti kontrol et.'));
@@ -357,14 +408,30 @@ export function gecmis(k) {
   cekmece('Takvim' + (k === B.durum.ben ? '' : ': ' + kisiAdi(k)), yer, null, {kapanirken: birak});
 }
 
-/** İlaçları yalnızca görsel olarak gösterir, örneğin doktora; yazdırılabilir. */
+let ozetMi = true;
+/** Doktora gösterilecek tek sayfa ya da ilaçların resimli listesi; yazdırılabilir. */
 export function gosterSayfasi() {
-  const k = kisi(), simdi = Date.now(), hepsi = [...k.ilaclar.values()], suan = i => i.a.asNeeded || i.a.enabled && M.sonraki(i.a, simdi) !== null;
+  const k = kisi(), simdi = Date.now(), hepsi = [...k.ilaclar.values()], suan = i => i.a.asNeeded || i.a.enabled && M.sonraki(i.a, simdi) !== null, ben = k === B.durum.ben;
   const kutu = i => h('div.kart', hap(k.uid, i.a, 8), h('div.kalin', {style: 'margin-top:.625rem;font-size:1.125rem'}, i.a.label), M.dozMetni(i.a) && h('div.muted', M.dozMetni(i.a)),
     !i.a.asNeeded && h('div.kalin', M.saatler(i.a).map(M.saat).join('  ·  ')), h('div.muted.kucuk', M.siklik(i.a)));
-  const bolum = l => h('div.izgara.dizi', l.map(kutu)), eski = hepsi.filter(i => !suan(i));
+  const bolum = l => h('div.izgara.dizi', l.map(kutu)), eski = hepsi.filter(i => !suan(i)), ad = ben ? B.durum.adlar[''] || k.ad : kisiAdi(k);
   return [icBaslik('tedavi', 'İlaçları göster', dugme('Yazdır', () => print(), {tur: 'ana', ikon: 'print'})), h('div.govde', !k.hazir ? h('p.bos', 'İlaçlar geliyor…') : [
     B.durum.yakinlar.length > 0 && h('div.kisiler', [B.durum.ben, ...B.durum.yakinlar].map(y => h('button.cip', {'aria-pressed': y === k, onclick: () => kisiSec(y)}, kisiAdi(y)))),
-    h('h2.altbaslik', k === B.durum.ben ? B.durum.adlar[''] ? B.durum.adlar[''] + ': ilaçlar' : 'İlaçlarım' : kisiAdi(k) + ': ilaçlar'), h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, M.tarih(M.gunMetni(M.gununNo(simdi)))),
-    !hepsi.length ? h('p.bos', 'Burada henüz ilaç yok.') : bolum(hepsi.filter(suan)), eski.length > 0 && [h('div.bolum.muted', 'Şu an kullanılmayanlar'), bolum(eski)]])];
+    h('div.ozetsecimi', secim([[true, 'Tek sayfa özet'], [false, 'Resimli liste']], ozetMi, v => { ozetMi = v; yenile(); }, 'Ne gösterilsin')),
+    ozetMi ? ozetKagidi(k, ad.includes('@') ? '' : ad, simdi) : [h('h2.altbaslik', ad.includes('@') ? 'İlaçlarım' : ad + ': ilaçlar'), h('p.muted.kucuk', {style: 'margin-bottom:.75rem'}, M.tarih(M.gunMetni(M.gununNo(simdi)))),
+      !hepsi.length ? h('p.bos', 'Burada henüz ilaç yok.') : bolum(hepsi.filter(suan)), eski.length > 0 && [h('div.bolum.muted', 'Şu an kullanılmayanlar'), bolum(eski)]]])];
+}
+
+/** Doktora verilecek A4 kâğıt; sığmayan satırlar en uzun bölümden başlayarak çıkar. */
+function ozetKagidi(k, ad, simdi) {
+  const bolumler = doktorOzeti(k, k === B.durum.ben ? B.durum.kart : null, simdi), ic = h('div'), kagit = h('article.kagita4', {'aria-label': 'Doktor özeti'}, ic,
+    h('footer', 'Dosely ile hazırlandı. Kişinin kendi kayıtlarıdır, tıbbi değerlendirme değildir.'));
+  const ciz = () => ic.replaceChildren(h('h2', 'Doktor özeti' + (ad ? ': ' + ad : '')), h('p.soluk', `${M.tarih(M.gunMetni(M.gununNo(simdi)))}, son ${GUNLER} gün`),
+    ...bolumler.map(b => h('section', h('h3', b.baslik), b.satirlar.map(s => h('p' + (s.startsWith('•') ? '.madde' : ''), s.replace(/^•\s*/, ''))), b.atilan > 0 && h('p.soluk', `ve ${b.atilan} satır daha`))));
+  const olcu = h('div.olcu', kagit);
+  document.body.append(olcu); // Yüksekliği ancak sayfadayken bilinir.
+  ciz();
+  while (ic.offsetHeight > olcu.clientHeight && ozetiKisalt(bolumler)) ciz();
+  olcu.remove();
+  return kagit;
 }

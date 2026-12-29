@@ -1,6 +1,7 @@
 // Grafikler. Aynı bilgiler sayfadaki listede de vardır; grafiğin üstünde gezince değer yazıyla görünür.
 import {h} from './arayuz.js';
-import {sayi} from './model.js';
+import * as M from './model.js';
+import * as T from './takip.js';
 
 const EN = 640, BOY = 210;
 const f1 = n => n.toFixed(1);
@@ -34,7 +35,7 @@ export function cizgiGrafik({noktalar, adlar, hedefler = [], bas, son, basYazi, 
   const cizgiler = [];
   for (let i = 0; alt + i * adim <= ust * 1.000001; i++) {
     const v = alt + i * adim;
-    cizgiler.push(`<path class="izgaracizgi" d="M${sol},${f1(y(v))}H${sag}"/><text x="${sol - 6}" y="${f1(y(v) + 4)}" text-anchor="end">${adim < 0.01 ? String(+v.toFixed(4)).replace('.', ',') : sayi(v)}</text>`);
+    cizgiler.push(`<path class="izgaracizgi" d="M${sol},${f1(y(v))}H${sag}"/><text x="${sol - 6}" y="${f1(y(v) + 4)}" text-anchor="end">${adim < 0.01 ? String(+v.toFixed(4)).replace('.', ',') : M.sayi(v)}</text>`);
   }
   const ys = adlar.map((_, i) => y(noktalar.at(-1).d[i])); // Son noktalar yakınsa adları üst üste binmesin.
   if (cok && ys[1] - ys[0] < 15) ys[1] = ys[0] + 15;
@@ -68,4 +69,39 @@ export function cubukGrafik({bolmeler, hedef = 0, bicim, ad}) {
     const i = Math.max(0, Math.min(bolmeler.length - 1, Math.floor(px / en)));
     return {x: en * (i + 0.5), metin: bolmeler[i].metin};
   });
+}
+
+// Alınma saatleri (TimingChart.java): her doz, günün hangi saatinde alındığıyla bir nokta. Kısa çizgi ilacın vaktidir.
+
+const ISARETLER = {alindi: r => `<circle class="alindi" r="${r}"/>`, belirsiz: r => `<circle class="belirsiz" r="${r - 1}"/>`, alinmadi: r => `<path class="alinmadi" d="M${-r},${-r}L${r},${r}M${-r},${r}L${r},${-r}"/>`,
+  vakit: () => '<path class="vakit" d="M-6,0H6"/>'};
+/** Açıklama satırındaki işaret ve adı. */
+export function isaret(tur, ad) {
+  const s = h('span.grafik', {'aria-hidden': 'true'});
+  s.innerHTML = `<svg viewBox="-7 -7 14 14">${ISARETLER[tur](4.5)}</svg>`;
+  return h('span.satir', {style: 'gap:.25rem'}, s, ad);
+}
+
+export function alinmaGrafik(t, simdi) {
+  const ilk = M.gunOf(simdi) - T.GUNLER + 1, sol = 44, dilim = (EN - sol) / T.GUNLER, gunBasi = M.gunBasindan(ilk) - M.anOf(ilk, 0);
+  const basDk = gunBasi / M.DAKIKA, vakit = d => T.gunDakikasi(M.gunOf(d.at), d.at), yerDk = d => d.status === M.ALINDI && d.takenAt ? T.gunDakikasi(M.gunOf(d.at), d.takenAt) : vakit(d);
+  const dakikalar = t.dozlar.flatMap(d => [vakit(d), yerDk(d)]);
+  // Çizgiler tam saatlere gelsin; aralık en az üç saat olsun.
+  const ust = Math.floor((Math.min(...dakikalar) + basDk - 30) / 60) * 60 - basDk, alt = Math.max(Math.ceil((Math.max(...dakikalar) + basDk + 30) / 60) * 60 - basDk, ust + 180);
+  const saat = (alt - ust) / 60, adim = (saat <= 6 ? 1 : saat <= 12 ? 2 : saat <= 18 ? 3 : 4) * 60, y = dk => 10 + (BOY - 38) * (dk - ust) / (alt - ust), x = d => sol + dilim * (M.gunOf(d.at) - ilk + 0.5);
+  const cizgiler = [];
+  for (let m = ust; m <= alt; m += adim) cizgiler.push(`<path class="izgaracizgi" d="M${sol},${f1(y(m))}H${EN}"/><text x="${sol - 6}" y="${f1(y(m) + 4)}" text-anchor="end">${M.saat(((m + basDk) % 1440 + 1440) % 1440)}</text>`);
+  const svg = h('div.grafik', {role: 'img', 'aria-label': 'Alınma saatleri grafiği. ' + t.satir});
+  svg.innerHTML = `<svg viewBox="0 0 ${EN} ${BOY}">${cizgiler.join('')}${t.dozlar.map(d => `<path class="vakit" d="M${f1(x(d) - dilim / 2)},${f1(y(vakit(d)))}h${f1(dilim)}"/>`).join('')}${
+    t.dozlar.map(d => `<g transform="translate(${f1(x(d))},${f1(y(yerDk(d)))})">${ISARETLER[d.status !== M.ALINDI ? 'alinmadi' : d.takenAt ? 'alindi' : 'belirsiz'](5)}</g>`).join('')}<circle class="secilen" r="9" cx="-20"/>
+    <text x="${sol}" y="${BOY - 5}">${M.yazilanGun(ilk, simdi)}</text><text x="${EN}" y="${BOY - 5}" text-anchor="end">Bugün</text></svg>`;
+  const yazi = h('p.kucuk', {style: 'min-height:1.25rem'}, h('span.muted', 'Bir dozu görmek için grafiğin üstünde gez.')), halka = svg.querySelector('.secilen');
+  svg.addEventListener('pointermove', e => {
+    const s = svg.getBoundingClientRect(), px = (e.clientX - s.left) * EN / s.width, py = (e.clientY - s.top) * EN / s.width, uzak = d => (2 * (x(d) - px)) ** 2 + (y(yerDk(d)) - py) ** 2; // Önce gün tutsun.
+    const d = t.dozlar.reduce((en, z) => uzak(z) < uzak(en) ? z : en);
+    halka.setAttribute('cx', f1(x(d)));
+    halka.setAttribute('cy', f1(y(yerDk(d))));
+    yazi.textContent = T.dozAnlat(d, simdi);
+  });
+  return h('div', {style: 'margin-top:.75rem'}, svg, yazi);
 }

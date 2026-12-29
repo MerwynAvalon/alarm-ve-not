@@ -60,7 +60,7 @@ function grafik(yeniden, plan, bas, simdi) {
     return {an: o.at, d: al.map(f => f(o)), disi: al.map((f, i) => hedefler[i] && M.aralikDisi(hedefler[i], f(o))), metin: [h('b', M.olcumSayisi(o)), `  ${ek ? ek + '  ·  ' : ''}${M.gunSaat(o.at, simdi)}`]};
   });
   if (n.length > TEK_TEK) { // Sık ölçümde tek tek noktalar okunmaz: ortalama çizilir.
-    const parca = al.map(f => M.bolumle(n.map(o => [M.gununNo(o.at), f(o)]), simdi)), {tur: bolme} = parca[0], y = v => tur === M.KILO ? M.sayi(Math.round(v * 10) / 10) : String(Math.round(v));
+    const parca = al.map(f => M.bolumle(n.map(o => [M.gunOf(o.at), f(o)]), simdi)), {tur: bolme} = parca[0], y = v => tur === M.KILO ? M.sayi(Math.round(v * 10) / 10) : String(Math.round(v));
     noktalar = parca[0].bolmeler.map((b, i) => ({b, hepsi: parca.map(p => p.bolmeler[i])})).filter(({b}) => b.kac).map(({b, hepsi}) => ({
       an: Math.min(simdi, Math.max(bas, (M.anOf(b.no, 720) + M.anOf(b.son, 720)) / 2)), d: hepsi.map(x => x.ort), az: hepsi.map(x => x.az), cok: hepsi.map(x => x.cok),
       metin: [h('b', hepsi.map(x => y(x.ort)).join('/')), `  ${M.bolmeAdi(bolme, b, simdi)}, ${b.kac} ölçüm, ${hepsi.map(x => `${y(x.az)}-${y(x.cok)}`).join(' / ')}`]}));
@@ -71,11 +71,11 @@ function grafik(yeniden, plan, bas, simdi) {
 
 /** Günde bir değeri olan kayıtların (adım, su, uyku) grafiği ve süre seçimi. @param degerler [[gün no, sayı], …] */
 export function gunlukGrafik(k, degerler, simdi, {hedef, bicim, ad}) {
-  const bugun = M.gununNo(simdi), bul = new Map(degerler);
+  const bugun = M.gunOf(simdi), bul = new Map(degerler);
   let bolmeler;
   if (gunlukSure) {
     bolmeler = Array.from({length: gunlukSure}, (_, i) => {
-      const g = bugun - gunlukSure + 1 + i, v = bul.get(g), gunAdi = M.gunAdi(g, simdi);
+      const g = bugun - gunlukSure + 1 + i, v = bul.get(g), gunAdi = M.yazilanGun(g, simdi);
       return {deger: v || 0, az: v, cok: v, kac: v === undefined ? 0 : 1, alt: gunlukSure === 7 ? M.GUNLER[M.haftaninGunu(g)] : i === 0 || g === bugun ? gunAdi : '', metin: [h('b', v === undefined ? 'Kayıt yok' : bicim(v)), '  ' + gunAdi]};
     });
   } else {
@@ -88,7 +88,7 @@ export function gunlukGrafik(k, degerler, simdi, {hedef, bicim, ad}) {
 }
 
 export function suSayfasi() {
-  const simdi = Date.now(), k = kisi(), gun = M.gunMetni(M.gununNo(simdi)), o = M.gununSuyu(k.sular, gun);
+  const simdi = Date.now(), k = kisi(), gun = M.gunMetni(M.gunOf(simdi)), o = M.gununSuyu(k.sular, gun);
   const koy = degisen => B.suYaz(k, gun, {...M.gununSuyu(k.sular, gun), ...degisen}), bardak = n => koy({glasses: Math.max(0, M.gununSuyu(k.sular, gun).glasses + n)});
   return [icBaslik('saglik', 'Su', basDugmesi('settings', 'Su hedefi ve bardak boyu', () => suHedefi(o, koy))),
     h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Kayıtlar geliyor…') : [h('section.kart', {'aria-label': 'Su'},
@@ -111,7 +111,7 @@ function suHedefi(o, koy) {
 }
 
 export function adimSayfasi() {
-  const simdi = Date.now(), k = kisi(), b = k.adimlar.get(M.gunMetni(M.gununNo(simdi))), hedef = b?.goal || M.ADIM_HEDEFI;
+  const simdi = Date.now(), k = kisi(), b = k.adimlar.get(M.gunMetni(M.gunOf(simdi))), hedef = b?.goal || M.ADIM_HEDEFI;
   const ben = k === B.durum.ben, boy = k.plan.height || 0, kilo = olcumler(k, M.KILO)[0]?.o.value || 0, yol = b && M.yuruyus(b.steps, boy, kilo);
   if (boy && !kilo) B.eskiGecmis(k).catch(e => console.warn(e)); // Son kilo, kendiliğinden inen üç aydan eski olabilir.
   return [icBaslik('saglik', 'Adım', ben && boy > 0 && basDugmesi('settings', 'Boyunu değiştir', () => boySor(k))),
@@ -140,7 +140,7 @@ function boySor(k) {
 
 /** Geçmiş takviminde seçili günün ölçümleri. */
 export function gunOlcumleri(k, gun) {
-  const liste = [...k.olcumler.values()].filter(x => M.gununNo(x.o.at) === gun).sort((x, y) => x.o.at - y.o.at);
+  const liste = [...k.olcumler.values()].filter(x => M.gunOf(x.o.at) === gun).sort((x, y) => x.o.at - y.o.at);
   return liste.length > 0 && [h('div.bolum', 'Ölçümler'), h('div.kart', liste.map(({o}) => h('div.doz', h('time', M.anSaati(o.at)), h('span.esnek', M.OLCUM_ADI[o.kind]),
     h('b' + (M.hedefDisi(k.plan, o) ? '.bad' : ''), M.olcumSayisi(o)), h('span.muted.kucuk', M.olcumEki(o)))))];
 }

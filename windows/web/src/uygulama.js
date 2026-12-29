@@ -5,7 +5,7 @@ import {gonder, dinle} from './kabuk.js';
 import {bildirimBak, dugmeleriIsle, ekranAcici} from './bildirim.js';
 import {alarmEkrani, alarmDuzenle} from './alarmlar.js';
 import {anaEkran} from './ana.js';
-import {gosterSayfasi} from './ilaclar.js';
+import {gosterSayfasi, gunuGoster} from './ilaclar.js';
 import {tedaviEkrani} from './tedavi.js';
 import {saglikEkrani} from './saglik.js';
 import {olcumSayfasi, suSayfasi, adimSayfasi, TURLER} from './olcumler.js';
@@ -21,7 +21,11 @@ import {bahceEkrani} from './bahce.js';
 import {eczaneAra} from './eczane.js';
 import {gitAyarla} from './yol.js';
 import {notEkrani, notAc, notEkle, notTazele} from './notlar.js';
-import {girisEkrani, silinecekEkrani, hesapSilindi} from './hesap.js';
+import {girisEkrani, silinecekEkrani, hesapSilindi, onaySor} from './hesap.js';
+import {onayGerek} from './gizlilik.js';
+import {bolumKapali, saglikKapali} from './bolum.js';
+import {yakinBak} from './yakin.js';
+import {kisiSec} from './kisi.js';
 import {duzenBitir} from './kartlar.js';
 import {ayarEkrani, ayarKlasoru, gorunumUygula, ekleriCiz, surum} from './ayarlar.js';
 
@@ -74,6 +78,10 @@ function ciz() {
     girisEkrani(kok);
     return;
   }
+  if (onayGerek() && !document.getElementById('ust').childElementCount) {
+    onaySor(kok, ciz);
+    return;
+  }
   // Yazılan yer ve kaydırma, başka cihazdan değişiklik gelince kaybolmasın.
   if (sekme === 'notlar' && kok.querySelector('.notlar')) {
     kok.querySelector('.yan').replaceWith(yan());
@@ -101,7 +109,7 @@ const ODAKLANAN = 'button, input, select';
 
 function yan() {
   const d = B.durum, bolum = SAYFALAR[sekme][1] || sekme;
-  const dg = ([ad, yazi, ikon, is]) => h('button', {'aria-current': ad === bolum ? 'page' : false, onclick: is || (() => git(ad))},
+  const dg = ([ad, yazi, ikon, is]) => !(ad === 'saglik' ? saglikKapali() : bolumKapali(ad)) && h('button', {'aria-current': ad === bolum ? 'page' : false, onclick: is || (() => git(ad))},
     simge(ikon), yazi, ad === 'ayarlar' && surum.yeni && h('i.nokta', {title: 'Yeni sürüm var'}));
   return h('nav.yan', h('div.marka', logo(), 'Dosely'), ANA.map(dg), h('hr'), KENDI.map(dg), h('div.bosluk'),
     d.hata ? h('div.cevrimdisi.bad', d.hata) : d.alarmHazir && !d.cevrimici && h('div.cevrimdisi', 'İnternet yok. Değişikliklerin bağlanınca gönderilir.'),
@@ -111,6 +119,13 @@ function yan() {
 ekranAcici(nereye => {
   const [ad, key] = nereye.split('.');
   if (ad === 'not') git('notlar', key);
+  else if (ad === 'hata') git('ayarlar', ad);
+  else if (ad === 'yakin') {
+    const [, uid, ekran] = nereye.split('.'), k = B.durum.yakinlar.find(y => y.uid === uid);
+    if (k) kisiSec(k);
+    git(ekran === 'dun' ? 'ana' : ekran);
+    gunuGoster(ekran === 'dun' ? -1 : 0);
+  }
   else if (ad === 'guncelleme') git('ayarlar', ad);
   else if (ad === 'ilaclar') git('tedavi');
   else if (SAYFALAR[ad]) git(ad);
@@ -128,6 +143,7 @@ document.addEventListener('keydown', e => {
 
 function tik() {
   bildirimBak();
+  yakinBak();
   dugmeleriIsle();
 }
 let gizliden = 0, gorunuyor = !document.hidden;

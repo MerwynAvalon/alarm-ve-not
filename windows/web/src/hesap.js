@@ -3,6 +3,7 @@ import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, yaza
 import {giris} from './parca.js';
 import {gonder, dinle} from './kabuk.js';
 import {kisiAdi} from './kisi.js';
+import {onayKutusu, onaySatiri, onayEkrani, gizlilikGoster} from './gizlilik.js';
 
 const adresMi = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
@@ -41,26 +42,29 @@ function form(kok) {
   const ad = giris({value: yazilan.ad, autocomplete: 'name', oninput: e => { yazilan.ad = e.target.value; }});
   const email = giris({type: 'email', value: yazilan.email, autocomplete: 'username', oninput: e => { yazilan.email = e.target.value; }});
   const parola = giris({type: 'password', autocomplete: uye ? 'new-password' : 'current-password'});
-  const git = v => { ekran = v; girisEkrani(kok); };
+  const git = v => { ekran = v; girisEkrani(kok); }, onay = onayKutusu();
   const gir = () => {
     const e = email.value.trim(), p = parola.value;
     if (uye && !ad.value.trim()) return haber('Adını yaz. İlaçlarını açtığın kişi bu adı görür.'), ad.focus();
     if (!adresMi(e)) return haber('E-posta adresini tam yaz, örneğin ornek@gmail.com.'), email.focus();
     if (uye ? p.length < 6 : !p) return haber(uye ? 'Parola en az 6 karakter olmalı.' : 'Parolanı yaz.'), parola.focus();
+    if (uye && !onay.checked) return haber('Üye olmak için onay kutusunu işaretle.'), onay.focus();
     yap(kok, () => uye ? B.uyeOl(ad.value.trim(), e, p) : B.girisYap(e, p));
   };
   return h('form', {onsubmit: e => { e.preventDefault(); if (!mesgul) gir(); }},
     h('p.muted', {style: 'text-align:center;margin-bottom:.5rem'}, uye ? 'Üye olunca kayıtların hesabında saklanır, telefonunda da görünür.' : 'Telefondaki hesabınla gir; alarmların, ilaçların ve notların burada da görünsün.'),
     !uye && [dugme('Google ile giriş yap', () => { gonder('google'); haber('Tarayıcıda açılan sayfadan giriş yap, sonra buraya dön.'); }, {tur: 'ana', disabled: mesgul}),
       h('p.muted.kucuk', {style: 'text-align:center;margin-top:1rem'}, 'ya da e-posta ve parolayla')],
-    uye && alan('Adın', ad), alan('E-posta adresin', email), alan(uye ? 'Parola belirle (en az 6 karakter)' : 'Parola', parola),
+    uye && alan('Adın', ad), alan('E-posta adresin', email), alan(uye ? 'Parola belirle (en az 6 karakter)' : 'Parola', parola), uye && onaySatiri(onay),
     h('button.dugme' + (uye ? '.ana' : ''), {type: 'submit', disabled: mesgul}, mesgul ? 'Bekle…' : uye ? 'Üye ol' : 'Giriş yap'),
     !uye && dugme('Parolamı unuttum', async () => {
       const e = email.value.trim();
       if (!adresMi(e)) return haber('Önce e-posta adresini yaz.'), email.focus();
       if (await yap(kok, () => B.parolaYenile(e))) haber('Bu adresle bir hesap varsa parola yenileme postası gönderildi.');
     }, {tur: 'duz', className: 'dugme duz accent'}),
-    dugme(uye ? 'Zaten hesabım var' : 'Hesabım yok, üye ol', () => git(uye ? 'giris' : 'uye'), {className: 'dugme duz accent'}));
+    dugme(uye ? 'Zaten hesabım var' : 'Hesabım yok, üye ol', () => git(uye ? 'giris' : 'uye'), {className: 'dugme duz accent'}),
+    h('p.muted.kucuk', {style: 'text-align:center;margin-top:1rem'}, 'Dosely hatırlatır, tıbbi tavsiye vermez. Tek hatırlatıcın bu olmasın.'),
+    dugme('Gizlilik metni', () => gizlilikGoster(), {className: 'dugme duz accent'}));
 }
 
 function dogrula(kok) {
@@ -83,6 +87,9 @@ async function cikVeYenile() {
     location.reload(); // Kapatılan veritabanı bağlantısı baştan kurulsun.
   }
 }
+
+export const gizlilikMetni = () => gizlilikGoster(cikVeYenile, hesapSilSor);
+export const onaySor = (kok, bitti) => onayEkrani(kok, bitti, cikVeYenile, hesapSilSor);
 
 // Hesap
 
@@ -197,7 +204,8 @@ export function hesapIcerigi() {
     h('h2.bolum', 'Bana ilaçlarını açanlar'),
     d.yakinlar.length ? d.yakinlar.map(y => h('div.ac', {style: 'cursor:default'}, h('span', kisiAdi(y), h('div.muted.kucuk', y.email))))
       : h('p.muted.kucuk', 'Kimse yok. Yakının kendi telefonunda Ayarlar > Hesap ekranından senin adresini ekleyince ilaçları, İlaçlar sekmesinde görünür.'),
+    dugme('Gizlilik metni', gizlilikMetni, {style: 'margin-top:2rem', className: 'dugme genis', ikon: 'shield'}),
     dugme('Çıkış yap', () => sor(d.cevrimici ? 'Çıkış yapılsın mı? Kayıtların hesabında ve telefonunda kalır, bu bilgisayardan silinir.'
-      : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:2rem', className: 'dugme genis'}),
+      : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:.625rem', className: 'dugme genis'}),
     dugme('Hesabı sil', hesapSilSor, {style: 'margin-top:.625rem', className: 'dugme genis sil'})];
 }

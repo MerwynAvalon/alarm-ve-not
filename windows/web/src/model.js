@@ -30,6 +30,20 @@ export const anOf = (no, dakika) => {
   return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), Math.floor(dakika / 60), dakika % 60).getTime();
 };
 
+// Uygulamanın günü (Today.java): gece alınan doz, içilen su ve adım önceki güne yazılır. Alarm saatleri ve takvim günleri değişmez.
+
+export const GUN_BASI = 5 * 60;
+let gunBasi = GUN_BASI;
+/** @param dakika yeni günün başladığı dakika */
+export const gunBasiKoy = dakika => { gunBasi = dakika >= 0 && dakika < 1440 ? Math.round(dakika) : GUN_BASI; };
+export const gunBasiAl = () => gunBasi;
+/** Anın yazıldığı gün. */
+export const gunOf = an => {
+  const t = new Date(an);
+  return gununNo(t) - (t.getHours() * 60 + t.getMinutes() < gunBasi ? 1 : 0);
+};
+export const gunBasindan = no => anOf(no, gunBasi);
+
 export function yeniAlarm(ilac, simdi = Date.now()) {
   const ortak = {
     hour: ilac ? 8 : 7, minute: ilac ? 0 : 30, everyDays: ilac ? 1 : 2, start: gunMetni(gununNo(simdi)), label: '',
@@ -277,7 +291,7 @@ export const dozId = (key, at) => `d_${key}_${at}`;
  * seriyi ne bozar ne uzatır; bugün, bitmeden hiçbir zaman bozmaz.
  */
 export function seri(ilaclar, kayitlar, simdi) {
-  const bugun = gununNo(simdi);
+  const bugun = gunOf(simdi);
   let n = 0;
   for (const [g, ne] of seriGunleri(ilaclar, kayitlar, simdi)) {
     if (ne === TAMAM) n++;
@@ -289,14 +303,14 @@ export function seri(ilaclar, kayitlar, simdi) {
 const TAMAM = 1, BEKLER = 2, EKSIK = 4;
 /** Dozu olan günler, eskiden yeniye: gün → TAMAM, BEKLER ve EKSIK bitleri. */
 function seriGunleri(ilaclar, kayitlar, simdi) {
-  const gunler = new Map(), bugun = gununNo(simdi);
+  const gunler = new Map(), bugun = gunOf(simdi);
   const ekle = (g, ne) => gunler.set(g, (gunler.get(g) || 0) | ne);
   const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
   for (const d of kayitlar.values()) {
     if (d.silindi || d.skip || saatsiz.has(d.key)) continue;
-    ekle(gununNo(d.at), d.status === ALINDI ? TAMAM : d.status === BEKLIYOR && (simdi - d.at <= DOZ_OMRU || d.until > simdi) ? BEKLER : EKSIK);
+    ekle(gunOf(d.at), d.status === ALINDI ? TAMAM : d.status === BEKLIYOR && (simdi - d.at <= DOZ_OMRU || d.until > simdi) ? BEKLER : EKSIK);
   }
-  const bas = anOf(bugun, 0) - 1, son = anOf(bugun + 1, 0) - 1;
+  const bas = gunBasindan(bugun) - 1, son = gunBasindan(bugun + 1) - 1;
   for (const {key, a, u} of ilaclar) {
     if (!a.enabled || a.asNeeded) continue;
     for (const at of planli(a, Math.max(bas, Math.min(u, simdi)), son)) if (at > (a.skipUntil || 0) && !kayitlar.has(dozId(key, at))) ekle(bugun, BEKLER);
@@ -330,7 +344,7 @@ export function bahce(kayit, kayitlar, simdi) {
   };
   if (kayitlar) {
     for (const [gun, n] of kazanilan(kayitlar, simdi, rozet)) kazan(gunMetni(gun), n);
-    const bugun = gunMetni(gununNo(simdi)), cicek = topla().seviye - 1;
+    const bugun = gunMetni(gunOf(simdi)), cicek = topla().seviye - 1;
     rozet('cicek5', bugun, cicek >= 5);
     rozet('cicek15', bugun, cicek >= 15);
   }
@@ -339,16 +353,16 @@ export function bahce(kayit, kayitlar, simdi) {
 }
 
 function kazanilan({ilaclar, dozlar: kayitlar, adimlar}, simdi, rozet) {
-  const bugun = gununNo(simdi), puanlar = new Map(), dozGunleri = new Map();
+  const bugun = gunOf(simdi), puanlar = new Map(), dozGunleri = new Map();
   const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
   for (const d of kayitlar.values()) {
     if (d.silindi || d.skip || saatsiz.has(d.key) || !Number.isFinite(d.at)) continue;
-    const g = gununNo(d.at), s = dozGunleri.get(g) || {alinan: 0, hepsi: 0};
+    const g = gunOf(d.at), s = dozGunleri.get(g) || {alinan: 0, hepsi: 0};
     s.hepsi++;
     if (d.status === ALINDI) s.alinan++;
     dozGunleri.set(g, s);
   }
-  const bugunku = dozlar(ilaclar, kayitlar, anOf(bugun, 0) - 1, anOf(bugun + 1, 0) - 1, simdi)
+  const bugunku = dozlar(ilaclar, kayitlar, gunBasindan(bugun) - 1, gunBasindan(bugun + 1) - 1, simdi)
     .filter(d => !saatsiz.has(d.key) && !(d.at > simdi && d.status === ALINMADI)).length;
   const durumlar = seriGunleri(ilaclar, kayitlar, simdi);
   let ust = 0, tam = 0;
@@ -381,11 +395,11 @@ function kazanilan({ilaclar, dozlar: kayitlar, adimlar}, simdi, rozet) {
 
 /** Bu haftanın {tam, dozlu} gün sayısı; gelecek günler ikincisine girer. */
 export function bahceHaftasi(ilaclar, kayitlar, simdi) {
-  const bugun = gununNo(simdi), pazartesi = bugun - haftaninGunu(bugun), durumlar = seriGunleri(ilaclar, kayitlar, simdi);
+  const bugun = gunOf(simdi), pazartesi = bugun - haftaninGunu(bugun), durumlar = seriGunleri(ilaclar, kayitlar, simdi);
   let tam = 0, dozlu = 0;
   for (let g = pazartesi; g < pazartesi + 7; g++) {
     const planliMi = durumlar.has(g) || g > bugun && ilaclar.some(({a}) => a.enabled && !a.asNeeded
-      && planli(a, Math.max(anOf(g, 0) - 1, a.skipUntil || 0), anOf(g + 1, 0) - 1).length > 0);
+      && planli(a, Math.max(gunBasindan(g) - 1, a.skipUntil || 0), gunBasindan(g + 1) - 1).length > 0);
     if (planliMi) dozlu++;
     if (g <= bugun && durumlar.get(g) === TAMAM) tam++;
   }
@@ -398,7 +412,7 @@ export const haftaHedefi = gunSayisi => Math.ceil(gunSayisi * 4 / 5);
 
 /** Bugünden önceki günlerin günlük ortalaması; adım sayılmamış gün katılmaz. @param once kaç gün geriden başlasın */
 export function adimOrtalamasi(adimlar, simdi, gunSayisi, once = 0) {
-  const bugun = gununNo(simdi) - once;
+  const bugun = gunOf(simdi) - once;
   let toplam = 0, sayilan = 0;
   for (let i = 1; i <= gunSayisi; i++) {
     const n = adimlar.get(gunMetni(bugun - i))?.steps;
@@ -638,7 +652,7 @@ const bolmeSonrasi = (tur, no) => tur === 'gun' ? no + 1 : tur === 'hafta' ? no 
 /** @param degerler [[gün no, sayı], …]  @return [{no, son, ort, az, cok, kac}] eskiden yeniye; kaydı olmayan bölmede kac 0 */
 export function bolumle(degerler, simdi) {
   if (!degerler.length) return {tur: 'gun', bolmeler: []};
-  const bugun = gununNo(simdi), ilk = Math.min(...degerler.map(([g]) => g)), tur = bolmeTuru(ilk, bugun), bul = new Map(), bolmeler = [];
+  const bugun = gunOf(simdi), ilk = Math.min(...degerler.map(([g]) => g)), tur = bolmeTuru(ilk, bugun), bul = new Map(), bolmeler = [];
   for (let no = bolmeBasi(tur, ilk); no <= bugun; no = bolmeSonrasi(tur, no)) {
     const b = {no, son: bolmeSonrasi(tur, no) - 1, ort: 0, az: Infinity, cok: -Infinity, kac: 0, toplam: 0};
     bolmeler.push(b);
@@ -657,7 +671,7 @@ export function bolumle(degerler, simdi) {
 }
 export function bolmeAdi(tur, b, simdi) {
   const t = new Date(b.no * GUN);
-  return tur === 'gun' ? gunAdi(b.no, simdi) : tur === 'ay' ? ayAdi(t.getUTCFullYear(), t.getUTCMonth()) : `${kisaTarih(b.no)} - ${kisaTarih(b.son)}`;
+  return tur === 'gun' ? yazilanGun(b.no, simdi) : tur === 'ay' ? ayAdi(t.getUTCFullYear(), t.getUTCMonth()) : `${kisaTarih(b.no)} - ${kisaTarih(b.son)}`;
 }
 
 // Erteleme
@@ -685,8 +699,8 @@ export const anSaati = an => {
   const t = new Date(an);
   return `${iki(t.getHours())}:${iki(t.getMinutes())}`;
 };
-export function gunAdi(no, simdi) {
-  const bugun = gununNo(simdi);
+/** @param bugun "Bugün" denecek gün; verilmezse takvimdeki */
+export function gunAdi(no, simdi, bugun = gununNo(simdi)) {
   if (no === bugun) return 'Bugün';
   if (no === bugun + 1) return 'Yarın';
   if (no === bugun - 1) return 'Dün';
@@ -694,6 +708,8 @@ export function gunAdi(no, simdi) {
   const ayniYil = t.getUTCFullYear() === new Date(simdi).getFullYear();
   return ayniYil || (no > bugun && no < bugun + 180) ? `${ad} ${GUNLER[haftaninGunu(no)]}` : `${ad} ${t.getUTCFullYear()}`;
 }
+/** Dozun, suyun, adımın yazıldığı günün adı. */
+export const yazilanGun = (no, simdi) => gunAdi(no, simdi, gunOf(simdi));
 export const gunSaat = (an, simdi) => `${gunAdi(gununNo(an), simdi)} ${anSaati(an)}`;
 
 export function kalan(simdi, an) {
