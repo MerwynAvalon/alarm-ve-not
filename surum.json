@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "3.8.1",
-  "notes": "☰ menüsü küçüldü, Hesap ekranındaki adlar sadeleşti, Karekod okut ve Kod yaz iki ayrı düğme oldu.",
-  "apk": "Dosely-3.8.1.apk",
-  "sha256": "94f1b4b2050434ca8252bc79875dbd74c155c9d4da8b38edc20a0e049a640318"
+  "versionCode": 37,
+  "versionName": "3.9",
+  "notes": "Bahçe baştan çizildi: çiçekler rüzgârda sallanıyor, gökyüzü saate göre değişiyor, seviye yükseldikçe bahçeye yeni süsler geliyor.",
+  "apk": "Dosely-3.9.apk",
+  "sha256": "8f61231ed1fd807ce462126b80ffafcbabbbdaca40a5b80babf2e726d207ca1d"
 }
