@@ -1,7 +1,7 @@
 {
-  "surum": "1.7",
-  "notlar": "Bildirimde ilacın büyük resmi, \"Aldım\" yanında \"Ertele\" ve süre seçimi var. Bilgisayarda erteleyince telefon da ertelenir.\nDaha sade görünüm: Ana ekranda Bugün ve Yaklaşan, ayrıca Tedavi, Sağlık ve Ara. İstediğin kartı ekleyebilirsin.\nYeni: doktora sorulacaklar, uyku, aşılar, tahlil değerleri ve grafikleri, son kullanma tarihleri, ilaçları yazdırma, nöbetçi eczane.\nGrafiklerde \"Tüm zamanlar\", aynı etkin maddeli ilaç uyarısı.",
-  "dosya": "Dosely-Kurulum-1.7.exe",
-  "zip": "Dosely-Kurulum-1.7.zip",
-  "sha256": "1e4a4235eeebedab9055d40c5adbe9ad48a9d59dd16dc1b65e19fe3bfc89851c"
+  "surum": "1.8",
+  "notlar": "Aynı saatin ilaçları tek bildirimde toplanıyor. \"Aldım\" ve \"Ertele\" hepsine birlikte uygulanıyor, biri alınınca bildirimde yalnız kalanlar yazıyor.\nKendiliğinden güncelleme düzeldi: pencere bir kez açıldıysa, kapatıldıktan sonra da yeni sürüm kuruluyor. Simge durumundayken de kurulur.\n\"Nöbetçi eczane\" artık haritada bütün eczaneleri aramıyor, Sağlık Bakanlığı'nın e-Devlet'teki nöbetçi eczane sayfasını açıyor. İlini ve ilçeni seçmen yeterli, şifre gerekmez.\nAra sayfasında başlık arama kutusuna yapışmıyor.",
+  "dosya": "Dosely-Kurulum-1.8.exe",
+  "zip": "Dosely-Kurulum-1.8.zip",
+  "sha256": "003e6276595a9503c6c4920a952168759b3b3f59288f92dc1b1d0e22cd8f42c4"
 }
