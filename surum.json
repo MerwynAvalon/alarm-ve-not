@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "3.6",
-  "notes": "Ana ekran sadeleşti: ilaçlar resimli kutularda. Alarm kaydı, bölüm gizleme ve yakının güncellemesini onaylama geldi.",
-  "apk": "Dosely-3.6.apk",
-  "sha256": "fd0f55cb0009d7feb8a4d8dfd02a8cb59bff1d0082c0ccce1cf37e4e48c9100b"
+  "versionCode": 34,
+  "versionName": "3.7",
+  "notes": "Doktor için tek sayfa özet, alınma saatlerinin 30 günlük özeti, yakının ilacı bitince haber ve gizlilik metni geldi.",
+  "apk": "Dosely-3.7.apk",
+  "sha256": "3544d33bf897362f09604004a3973c2cbbd7b0c83bfad3375d0f3ee4915bcba4"
 }
