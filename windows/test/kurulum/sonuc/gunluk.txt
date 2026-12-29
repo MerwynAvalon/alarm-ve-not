@@ -1,21 +1,7 @@
-kurulum 0
-bekleme 0 ms, kapaninca kalan 0, 143 ms, sonra 1 
-bekleme 100 ms, kapaninca kalan 0, 143 ms, sonra 1 
-bekleme 300 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 1000 ms, kapaninca kalan 0, 141 ms, sonra 1 
-bekleme 0 ms, kapaninca kalan 0, 140 ms, sonra 1 
-bekleme 100 ms, kapaninca kalan 0, 137 ms, sonra 1 
-bekleme 300 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 1000 ms, kapaninca kalan 0, 143 ms, sonra 1 
-bekleme 0 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 100 ms, kapaninca kalan 0, 142 ms, sonra 1 
-bekleme 300 ms, kapaninca kalan 0, 137 ms, sonra 1 
-bekleme 1000 ms, kapaninca kalan 0, 138 ms, sonra 1 
-bekleme 0 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 100 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 300 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 1000 ms, kapaninca kalan 0, 139 ms, sonra 1 
-bekleme 0 ms, kapaninca kalan 0, 144 ms, sonra 1 
-bekleme 100 ms, kapaninca kalan 0, 143 ms, sonra 1 
-bekleme 300 ms, kapaninca kalan 0, 140 ms, sonra 1 
-bekleme 1000 ms, kapaninca kalan 0, 141 ms, sonra 1 
+arka kuruldu : surum 1.6.0.0, surec 0, pencere , inen , denenen ''
+arka sonunda : surum 1.7.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.7.exe, denenen ''
+simge kuruldu : surum 1.6.0.0, surec 0, pencere , inen , denenen ''
+simge durumunda 60 sn : surum 1.6.0.0, surec 1, pencere 262684, inen Dosely-Kurulum-1.7.exe, denenen ''
+simge sonunda : surum 1.6.0.0, surec 0, pencere , inen Dosely-Kurulum-1.7.exe, denenen ''
+kapat kuruldu : surum 1.6.0.0, surec 0, pencere , inen , denenen ''
+kapat sonunda : surum 1.6.0.0, surec 0, pencere , inen Dosely-Kurulum-1.7.exe, denenen ''
