@@ -1,5 +1,5 @@
 ﻿Onceki dislamalar: C:\, D:\
-Imza guncelleme: 0 UpdateLogging: UpdateSessionGuid: 32BFB488-D3F1-43EA-B851-68D9F91CB4F3
+Imza guncelleme: 0 UpdateLogging: UpdateSessionGuid: 48531914-661F-4660-A691-60CB6520C69B
 Signature update started . . .
 
 Service Version: 4.18.26100.4
@@ -12,7 +12,7 @@ Bulut: 0 ---------------------------- MpCmdRunShowNetworkInfo() ----------------
 MpIsConnectedToInternet(): hr = 0, fIsConnectToInternet: true
 MpIsPaidNetwork(): hr = 0x1 (0 - S_OK, paid; 1 - S_FALSE, not paid; other - failure)
 -------------------------------------------------------------------------------------
-Last Successful MAPS connection: [12/29/2026 8:17:59 PM]
+Last Successful MAPS connection: [12/29/2026 8:29:03 PM]
 ValidateMapsConnection successfully established a connection to MAPS
 
 
