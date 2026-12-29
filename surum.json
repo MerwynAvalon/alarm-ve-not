@@ -1,7 +1,7 @@
 {
-  "versionCode": 35,
-  "versionName": "3.8",
-  "notes": "☰ menüsü sadeleşti, ilaçlarını görecek kişi artık 6 haneli kodla ya da karekodla eklenebiliyor, onay ekranı düzeldi.",
-  "apk": "Dosely-3.8.apk",
-  "sha256": "51b196c849b79d641fbfee0fb194fc4abb3dc885d5e7c9620079fab9c1f34953"
+  "versionCode": 36,
+  "versionName": "3.8.1",
+  "notes": "☰ menüsü küçüldü, Hesap ekranındaki adlar sadeleşti, Karekod okut ve Kod yaz iki ayrı düğme oldu.",
+  "apk": "Dosely-3.8.1.apk",
+  "sha256": "94f1b4b2050434ca8252bc79875dbd74c155c9d4da8b38edc20a0e049a640318"
 }
