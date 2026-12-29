@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "3.5.1",
-  "notes": "Nöbetçi eczane düğmesi artık e-Devlet'teki resmî nöbetçi listesini açıyor.",
-  "apk": "Dosely-3.5.1.apk",
-  "sha256": "cad84a2258a3817ce9296a6f658d9769f1f5a95e2abb464c5aaa21a7100eb8c3"
+  "versionCode": 33,
+  "versionName": "3.6",
+  "notes": "Ana ekran sadeleşti: ilaçlar resimli kutularda. Alarm kaydı, bölüm gizleme ve yakının güncellemesini onaylama geldi.",
+  "apk": "Dosely-3.6.apk",
+  "sha256": "fd0f55cb0009d7feb8a4d8dfd02a8cb59bff1d0082c0ccce1cf37e4e48c9100b"
 }
