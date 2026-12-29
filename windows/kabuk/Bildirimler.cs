@@ -32,11 +32,16 @@ namespace Dosely
             }
         }
 
-        /// <summary>@return Windows bildirimi kabul etmediyse false</summary>
+        static bool Duruyor(string id) => ToastNotificationManager.History.GetHistory(Yerler.Kimlik).Any(b => b.Tag == id && b.Group == Grup);
+
+        /// <summary>"guncelle": yalnız hâlâ duran bildirimi, sessizce değiştirir.</summary>
+        /// <returns>Windows bildirimi kabul etmediyse false</returns>
         public static bool Goster(Dictionary<string, object> m)
         {
+            bool guncelle = m.TryGetValue("guncelle", out object g) && g is true;
             try
             {
+                if (guncelle && !Duruyor(Pencere.Yazi(m, "id"))) return true;
                 var x = new XmlDocument();
                 x.LoadXml(Metin(m));
                 var b = new ToastNotification(x) { Tag = Pencere.Yazi(m, "id"), Group = Grup, ExpirationTime = DateTimeOffset.Now.AddHours(12) };
@@ -45,7 +50,7 @@ namespace Dosely
                 acik[b.Tag] = b;
                 return true;
             }
-            catch (Exception) { return false; } // WinRT hataları türsüz gelir.
+            catch (Exception) { return guncelle; } // WinRT hataları türsüz gelir.
         }
 
         /// <summary>Windows düğmeyi BildirimAlici'ye de iletir; iki kez gelen istek Pencere'de ayıklanır.</summary>
@@ -85,7 +90,7 @@ namespace Dosely
                     s.Append("<action activationType=\"").Append(sureli ? "foreground" : "protocol").Append("\" content=\"").Append(E(Pencere.Yazi(g, "yazi")))
                         .Append("\" arguments=\"").Append(sureli ? E(is_) : A(is_)).Append("\"/>");
                 }
-            return s.Append("</actions><audio src=\"ms-winsoundevent:Notification.").Append(kalici ? "Reminder" : "Default").Append("\"/></toast>").ToString();
+            return s.Append("</actions><audio src=\"ms-winsoundevent:Notification.").Append(kalici ? "Reminder" : "Default").Append(m.TryGetValue("guncelle", out object y) && y is true ? "\" silent=\"true" : "").Append("\"/></toast>").ToString();
         }
 
         static string ResimYaz(Dictionary<string, object> m)

@@ -12,6 +12,9 @@ let gosterilen = new Map(JSON.parse(localStorage.getItem('gosterilen') || '[]'))
 const duran = new Set(JSON.parse(localStorage.getItem('duran') || '[]'));
 /** Geç kalmış çalma: bilgisayar uykudan yeni kalkmış olabilir, önce telefondan cevap gelmiş mi diye beklenir. */
 const gecIlk = new Map();
+/** Duran ilaç bildirimlerinde yazan dozlar: id → dozlar. */
+const icindekiler = new Map();
+const dozlari = b => b.ilaclar.map(i => M.dozId(i.key, i.at)).sort().join();
 const GEC_BEKLE = 30_000;
 /** Notların bilinen hatırlatma anları. Telefon vakti gelince kaydı sıfırlar; bizde yine çıkmalı. */
 const notAnlari = new Map();
@@ -36,19 +39,23 @@ export function bildirimBak(simdi = Date.now()) {
     if (gecerli.has(id) || !/^[am]_/.test(id)) continue;
     gonder('bildirimSil', {id});
     duran.delete(id);
+    icindekiler.delete(id);
     degisti = true;
   }
   for (const b of liste) {
-    const anahtar = b.id + '@' + b.an;
-    if (gosterilen.has(anahtar) || !b.yeni) continue;
+    const ilac = b.tur === 'ilac', anahtar = b.id + '@' + b.an;
+    // Gruptan biri cevaplanınca kalanlar yeniden haber verilmez; yeni katılan olursa verilir.
+    const anahtarlar = ilac ? b.ilaclar.map(i => M.dozId(i.key, i.at) + '@' + i.an) : [anahtar], bilinen = anahtarlar.every(x => gosterilen.has(x));
+    if (ilac && bilinen && duran.has(b.id) && icindekiler.has(b.id) && icindekiler.get(b.id) !== dozlari(b)) ilacGoster(b, true); // Yalnız kalanlar yazsın.
+    if (bilinen || !b.yeni) continue;
     if (simdi - b.an > 60_000 || !d.cevrimici) {
       if (!gecIlk.has(anahtar)) gecIlk.set(anahtar, simdi);
       if (simdi - gecIlk.get(anahtar) < GEC_BEKLE) continue;
     }
-    gosterilen.set(anahtar, b.an);
+    for (const x of anahtarlar) gosterilen.set(x, b.an);
     duran.add(b.id);
     degisti = true;
-    b.tur === 'alarm' ? alarmGoster(b) : ilacGoster(b);
+    ilac ? ilacGoster(b) : alarmGoster(b);
   }
   degisti = notlar(d, simdi) | randevular(d, simdi) | degisti;
   tarihler(d, simdi);
@@ -69,11 +76,14 @@ async function alarmGoster({id, key, at, a}) {
   gonder('bildirim', {id, baslik: a.label || 'Alarm', metin: M.anSaati(at), kalici: true, tikla: 'ac/alarmlar', resim, ...dugmeler('Kapat', 'kapat', `${key}.${at}`, kendiSuresi(a))});
 }
 
-async function ilacGoster({id, an, ilaclar}) {
+/** @param guncelle duran bildirimin yazısı sessizce değişir; kullanıcı kapattıysa yeniden çıkmaz */
+async function ilacGoster(b, guncelle = false) {
+  const {id, an, ilaclar} = b, dozlar = dozlari(b);
+  icindekiler.set(id, dozlar);
   const tek = ilaclar.length === 1, mod = (n, m) => ((n % m) + m) % m;
   const resim = await bildirimResmi(id, ilaclar.map(({a}) => ({klasor: 'medicinePhotos', foto: a.photo, simge: SEKILLER[mod(a.shape, 4)][0], renk: RENKLER[mod(a.tint, 8)][0]})));
-  if (!duran.has(id)) return;
-  gonder('bildirim', {id, baslik: M.baslik(ilaclar.map(i => i.a)),
+  if (!duran.has(id) || icindekiler.get(id) !== dozlar) return; // Resim gelene kadar cevaplanmış.
+  gonder('bildirim', {id, guncelle, baslik: M.baslik(ilaclar.map(i => i.a)),
     metin: [...ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).filter(Boolean), M.anSaati(an)].join(tek ? '  ·  ' : '\n'),
     kalici: true, tikla: 'ac/ana', resim, ...dugmeler(tek ? 'Aldım' : 'Hepsini aldım', 'aldim', ilaclar.map(i => `${i.key}.${i.at}`).join('_'), kendiSuresi(ilaclar[0].a))});
 }

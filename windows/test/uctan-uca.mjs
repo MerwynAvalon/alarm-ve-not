@@ -138,7 +138,7 @@ try {
 
   // İlaç: "Aldım" dozu ve kutuyu yazar.
   await telefon(I + 'm_simdi', {d: ilac(suan.getHours(), suan.getMinutes(), {label: 'Antibiyotik', dose: '1 tablet', perDose: 2}), u, x: false, q: JSON.stringify({stock: 9, boxSize: 20, lastTaken: 0}), v: u});
-  const ib = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `m_${at}`), 'ilaç bildirimi');
+  const ib = await bekle(async () => (await kabuk('bildirim')).find(m => m.id === `m_${at / dk}`), 'ilaç bildirimi');
   assert.equal(ib.dugmeler[0].yazi, 'Aldım');
   await s.evaluate(d => { kabuktan({is: 'dugme', deger: d}); kabuktan({is: 'dugme', deger: d}); }, ib.dugmeler[0].is); // Çift basma iki kez düşmez.
   const dz = await bekle(() => oku(`${I}d_simdi_${at}`), 'doz');
@@ -710,6 +710,23 @@ try {
   // Büyük resim gözle de bakılsın diye saklanır.
   if (resim) await (await import('node:fs/promises')).writeFile(`${resim}/bildirim-resmi.png`, Buffer.from(eb.resim.veri, 'base64'));
   adim('bilgisayardan erteleme');
+
+  // Telefonda birlikte ertelenen ilaçlar birkaç milisaniye arayla gelir: tek bildirim, cevaplanan sessizce çıkar, erteleme aynı ana.
+  const cift = Date.now() - 50, ciftli = async () => (await kabuk('bildirim')).filter(m => /Çift/.test(m.baslik + m.metin));
+  for (const [i, k] of ['c1', 'c2', 'c3'].entries()) await telefon(`${I}d_${k}_${eat}`, {d: JSON.stringify({key: k, name: 'Çift ' + k, at: eat, status: 0, takenAt: 0, used: 0, until: cift + i * 7}), u: Date.now()});
+  await fetch(FS + ':commit', {method: 'POST', headers: sahip, body: JSON.stringify({writes: ['c1', 'c2', 'c3'].map(k => ({update: {name: `projects/demo-dosely/databases/(default)/documents/${I}m_${k}`,
+    fields: {d: deger(ilac(en.getHours(), en.getMinutes(), {label: 'Çift ' + k})), u: deger(u), x: deger(false), q: deger(JSON.stringify({stock: -1, boxSize: 0, lastTaken: 0})), v: deger(u)}}, updateTransforms: [{fieldPath: 's', setToServerValue: 'REQUEST_TIME'}]}))})});
+  const [tb] = await bekle(async () => { const l = await ciftli(); return l.length && l; }, 'toplu bildirim');
+  assert.ok(['c1', 'c2', 'c3'].every(k => (tb.baslik + tb.metin).includes('Çift ' + k)) && !tb.guncelle, JSON.stringify(tb));
+  await telefon(`${I}d_c1_${eat}`, {d: JSON.stringify({key: 'c1', name: 'Çift c1', at: eat, status: 1, takenAt: Date.now(), used: 1, until: 0}), u: Date.now()});
+  const kalan2 = await bekle(async () => (await ciftli())[1], 'kalanlarla yenilenen bildirim');
+  assert.ok(kalan2.guncelle && kalan2.id === tb.id && !/c1/.test(kalan2.baslik + kalan2.metin), JSON.stringify(kalan2));
+  await s.evaluate(d => kabuktan({is: 'dugme', deger: d + '/10'}), tb.dugmeler.find(d => d.yazi === 'Ertele').is); // Eski bildirimin düğmesi alınanı bozmaz.
+  const [u2, u3] = await bekle(async () => { const l = await Promise.all(['c2', 'c3'].map(async k => JSON.parse((await oku(`${I}d_${k}_${eat}`)).d).until)); return l.every(x => x > Date.now()) && l; }, 'toplu erteleme');
+  assert.equal(u2, u3);
+  assert.equal(JSON.parse((await oku(`${I}d_c1_${eat}`)).d).status, 1);
+  assert.equal((await ciftli()).length, 2);
+  adim('aynı saatin ilaçları tek bildirimde');
   await s.getByRole('button', {name: 'Diğer'}).first().waitFor();
   await s.setViewportSize({width: 760, height: 620});
   await cek('ana-dar');

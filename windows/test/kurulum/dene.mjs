@@ -36,6 +36,11 @@ bak('Ertele secilen sureyle ulasti', await s.evaluate(() => gelenler.filter(m =>
 bas(60);
 await uyu(1500);
 bak('ayni istek iki kez islenmiyor', await s.evaluate(() => gelenler.filter(m => m.is === 'dugme' && m.deger === 'ertele/k.1/60').length) === 1);
+await yolla({is: 'bildirim', id: 'a_2', guncelle: true, baslik: 'Yenilenen', metin: '', kalici: true, tikla: 'ac/alarmlar', dugmeler: []});
+await yolla({is: 'bildirim', id: 'a_3', guncelle: true, baslik: 'Olmayan', metin: '', kalici: true, tikla: 'ac/alarmlar', dugmeler: []});
+await uyu(1500);
+h = tostlar();
+bak('duran bildirim sessizce degisir, kapatilmis olan geri gelmez', h.includes('Yenilenen') && h.includes('silent="true"') && !h.includes('Silinecek') && !h.includes('Olmayan'), h);
 await yolla({is: 'bildirimSil', id: 'a_2'});
 await uyu(1000);
 h = tostlar();
@@ -72,6 +77,6 @@ if (satir) {
 }
 await yolla({is: 'guncellemeBak'});
 await uyu(5000);
-bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.7')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
+bak('yeni surum bulundu', await s.evaluate(() => gelenler.some(m => m.is === 'guncelleme' && m.yeni?.ad === '1.8')), JSON.stringify(await s.evaluate(() => gelenler.filter(m => m.is === 'guncelleme'))));
 await yolla({is: 'guncelle'}); // Buradan sonrası dene.ps1 içinde denetlenir.
 process.exit(0);

@@ -801,18 +801,26 @@ export function bildirimler({alarmlar, cevaplar, ilaclar, dozlar: kayitlar}, sim
     }
     cikti.push({tur: 'alarm', id: `a_${key}_${at}`, an, at, key, a, yeni: simdi - an <= 10 * DAKIKA});
   }
-  const gruplar = new Map();
+  const sirada = [];
   for (const {key, a, u} of ilaclar) {
     if (!a.enabled || a.asNeeded) continue;
     const at = planli(a, simdi - DOZ_OMRU, simdi).pop();
     if (at === undefined || at <= (a.skipUntil || 0)) continue;
     const d = kayitlar.get(dozId(key, at));
     if (!d && at < u) continue;
-    if (d && (d.silindi || d.status !== BEKLIYOR || d.until > simdi)) continue;
-    const an = d && d.until ? d.until : at;
-    const g = gruplar.get(an) || {tur: 'ilac', id: `m_${an}`, an, ilaclar: [], yeni: simdi - an <= 2 * SAAT};
-    g.ilaclar.push({key, at, a});
-    gruplar.set(an, g);
+    if (d && (d.silindi || d.status !== BEKLIYOR || d.until > simdi + DAKIKA)) continue;
+    sirada.push({key, at, a, an: d && d.until ? d.until : at});
   }
-  return [...cikti, ...gruplar.values()];
+  // Telefon birlikte ertelenen ilaçlara birkaç milisaniye farklı an yazmış olabilir: bir dakika içindekiler tek bildirimdir.
+  let g = null;
+  for (const ilac of sirada.sort((x, y) => x.an - y.an)) {
+    const {an} = ilac;
+    if (!g || an - g.an >= DAKIKA) {
+      if (an > simdi) break;
+      g = {tur: 'ilac', id: `m_${Math.floor(an / DAKIKA)}`, an, ilaclar: [], yeni: simdi - an <= 2 * SAAT};
+      cikti.push(g);
+    }
+    g.ilaclar.push(ilac);
+  }
+  return cikti;
 }

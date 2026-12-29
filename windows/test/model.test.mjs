@@ -59,6 +59,13 @@ test('bildirimler: aynı saatteki ilaçlar tek bildirimde, cevaplanan çıkmaz',
   assert.equal(b(new Map())[0].ilaclar.length, 2);
   assert.deepEqual(b(new Map([[M.dozId('x', at), {status: 1}]]))[0].ilaclar.map(i => i.key), ['y']);
   assert.equal(b(new Map([[M.dozId('x', at), {status: 1}], [M.dozId('y', at), {status: 2}]])).length, 0);
+  // Telefon birlikte ertelenenlere ayrı an yazmış olabilir; ilki gelince hepsi çıkar.
+  const e = (x, y) => b(new Map([[M.dozId('x', at), {status: 0, until: x}], [M.dozId('y', at), {status: 0, until: y}]])).map(g => g.ilaclar.map(i => i.key).join(''));
+  assert.deepEqual(e(simdi - 40, simdi - 3), ['xy']);
+  assert.deepEqual(e(simdi + 25, simdi), ['yx']);
+  assert.deepEqual(e(simdi + 25, simdi + 30), []);
+  assert.deepEqual(e(simdi - 60_000, simdi), ['x', 'y']);
+  assert.deepEqual(e(simdi, simdi + 120_000), ['x']);
 });
 test('günün dozları', () => {
   const simdi = an('2026-12-27T12:00'), bas = M.anOf(M.gununNo(simdi), 0) - 1, son = bas + M.GUN;
