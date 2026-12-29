@@ -1,5 +1,65 @@
-simge kuruldu : surum 1.6.0.0, surec 0, pencere , inen , denenen ''
-simge durumunda 60 sn : surum 1.6.0.0, surec 1, pencere 262264, inen Dosely-Kurulum-1.7.exe, denenen ''
-simge sonunda : surum 1.6.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.7.exe, denenen ''
-kapat kuruldu : surum 1.6.0.0, surec 0, pencere , inen , denenen ''
-kapat sonunda : surum 1.6.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.7.exe, denenen ''
+Windows: 10.0.26100.0
+acik kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
+acik sonunda : surum 1.0.0.0, surec 1, pencere 131422, inen Dosely-Kurulum-1.8.exe, denenen ''
+GECTI  pencere (acik)
+simge kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
+simge sonunda : surum 1.8.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.8.exe, denenen ''
+GECTI  pencere (simge)
+kapat kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
+kapat sonunda : surum 1.8.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.8.exe, denenen ''
+GECTI  pencere (kapat)
+GECTI  kurulum
+GECTI  Baslat kisayolu
+GECTI  kisayol kimligi (Dosely.Windows)
+GECTI  kisayolda bildirim alicisi
+GECTI  otomatik baslama
+GECTI  arka planda calisiyor
+GECTI  arka planda pencere yok
+GECTI  giris ekrani 
+GECTI  saat arka planda geliyor 
+GECTI  bildirim cikti 
+GECTI  bildirim icerigi 
+GECTI  buyuk resim, sure secimi ve Ertele 
+GECTI  Ertele secilen sureyle ulasti 
+GECTI  ayni istek iki kez islenmiyor 
+GECTI  baska cihazda kapatilinca kalkiyor 
+GECTI  dugme uygulamaya ulasti 
+GECTI  sunucuya ulasiyor 
+GECTI  masaustu simgesi 
+GECTI  giris sayfasi tarayicida acildi 
+GECTI  giris sayfasi 
+GECTI  yanlis yol kapali 
+GECTI  yabanci koken kapali 
+GECTI  dogru koken acik 
+GECTI  giris anahtari uygulamaya ulasti 
+KALDI  yeni surum bulundu [{"durum":"Bakılıyor…","is":"guncelleme","yeni":{"ad":"1.8","inik":false,"notlar":"Kendiliğinden güncelleme düzeldi: pencere bir kez açıldıysa, kapatıldıktan sonra da yeni sürüm kuruluyor. Simge durumundayken de kurulur.\n\"Nöbetçi eczane\" artık haritada bütün eczaneleri aramıyor, Sağlık Bakanlığı'nın e-Devlet'teki nöbetçi eczane sayfasını açıyor. İlini ve ilçeni seçmen yeterli, şifre gerekmez.\nAra sayfasında başlık arama kutusuna yapışmıyor."}},{"durum":"","is":"guncelleme","yeni":{"ad":"1.8","inik":false,"notlar":"Kendiliğinden güncelleme düzeldi: pencere bir kez açıldıysa, kapatıldıktan sonra da yeni sürüm kuruluyor. Simge durumundayken de kurulur.\n\"Nöbetçi eczane\" artık haritada bütün eczaneleri aramıyor, Sağlık Bakanlığı'nın e-Devlet'teki nöbetçi eczane sayfasını açıyor. İlini ve ilçeni seçmen yeterli, şifre gerekmez.\nAra sayfasında başlık arama kutusuna yapışmıyor."}}]
+GECTI  uygulama icinden guncelleme (surum 1.8.0.0)
+
+
+Name  : Dosely
+AppID : Dosely.Windows
+
+
+
+
+Etkin olaylar:
+GECTI  ikinci acilis pencereyi gosterir, tek kopya kalir
+GECTI  calisirken guncelleme 1 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 2 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 3 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 4 (kod 0, surec 0, eski False)
+GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
+1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
+GECTI  klasor kullanimdayken guncelleme (kod 0)
+GECTI  acik pencere kapatilmaz
+GECTI  kendiliginden guncelleme (surum 1.8.0.0, surec 1)
+GECTI  kuruldu diye bir kez haber verildi
+GECTI  olmayan surum yeniden denenmez
+GECTI  WebView2 cokunce yeniden baslama (7324 -> 5012)
+GECTI  bildirim dugmesi kapali uygulamayi acar
+GECTI  bildirim alicisi kayitli
+GECTI  Ertele kapali uygulamayi penceresiz acar (surec 1)
+GECTI  kaldirma kaydi
+Kalan:
+GECTI  kaldirma
+GECTI  kaldirinca alici kaydi da gider
