@@ -1,7 +1,7 @@
 {
-  "versionCode": 30,
-  "versionName": "3.4.2",
-  "notes": "Aynı saatin ilaçları ertelenince ayrı ayrı çalıyordu, artık tek alarmda birlikte çalar.",
-  "apk": "Dosely-3.4.2.apk",
-  "sha256": "52b60143bcd6cfa6d99fca1b4935ebfb35681aa2e7624f8817ddc38baaee57b7"
+  "versionCode": 31,
+  "versionName": "3.5",
+  "notes": "Hangi bölümde olduğun belli, yeni gün 05:00'te başlıyor, yakının ilaç raporu sabah geliyor, uygulamadan hata bildirilebiliyor.",
+  "apk": "Dosely-3.5.apk",
+  "sha256": "81d3dd943828b35e270c2ca7412f0bd1cab2a7bcdb5c1f66de9c3f55bf81f900"
 }
