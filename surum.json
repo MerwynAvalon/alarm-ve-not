@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "3.5",
-  "notes": "Hangi bölümde olduğun belli, yeni gün 05:00'te başlıyor, yakının ilaç raporu sabah geliyor, uygulamadan hata bildirilebiliyor.",
-  "apk": "Dosely-3.5.apk",
-  "sha256": "81d3dd943828b35e270c2ca7412f0bd1cab2a7bcdb5c1f66de9c3f55bf81f900"
+  "versionCode": 32,
+  "versionName": "3.5.1",
+  "notes": "Nöbetçi eczane düğmesi artık e-Devlet'teki resmî nöbetçi listesini açıyor.",
+  "apk": "Dosely-3.5.1.apk",
+  "sha256": "cad84a2258a3817ce9296a6f658d9769f1f5a95e2abb464c5aaa21a7100eb8c3"
 }
