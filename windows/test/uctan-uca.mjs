@@ -186,6 +186,7 @@ try {
   await s.getByRole('button', {name: /Diğer ayarlar/}).click();
   await s.getByRole('button', {name: 'Hafta günleri'}).click();
   await s.getByRole('button', {name: 'Göz damlası'}).click();
+  await cek('ilac-sekli');
   await s.locator('input[type=file]').first().setInputFiles({name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')});
   await s.locator('.cekmece img').waitFor();
   await cek('ilac-duzenle');
@@ -668,6 +669,7 @@ try {
   await cek('randevular');
 
   await kutuya('Tedavi', 'Aşılar');
+  await cek('bos');
   await s.getByRole('button', {name: 'Aşı ekle'}).click();
   await s.getByRole('button', {name: 'Tetanos'}).click();
   await s.getByLabel('Yapıldığı gün').fill(gun(-300));
@@ -1066,7 +1068,7 @@ try {
   assert.equal(await oku(`users/${ben}`), null);
   assert.ok(await oku(`users/${anne}/medicines/m_an`));
   const kalan = await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-dosely/accounts:query`, {method: 'POST', headers: sahip, body: '{}'})).json();
-  assert.deepEqual(kalan.userInfo.map(x => x.email), ['anne@ornek.com', 'kizi@ornek.com']);
+  assert.deepEqual(kalan.userInfo.map(x => x.email).sort(), ['anne@ornek.com', 'kizi@ornek.com']);
   adim('hesabı hemen silme');
 
   // Süresi dolan hesap kendiliğinden silinir; girişi eski olunca giriş adresi kalabilir ama kayıt kalmaz.
