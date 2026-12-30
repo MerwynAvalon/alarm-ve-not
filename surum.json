@@ -1,7 +1,7 @@
 {
-  "versionCode": 40,
-  "versionName": "3.12",
-  "notes": "Kolay modda \"Aldım\"dan sonra birkaç saniye büyük \"Geri al\" düğmesi çıkar. Yeni ilaç formu kısaldı: ad, kaç kez, saat ve miktar; gerisi \"Diğer ayarlar\"da. Eksik alarm ayarı kırmızı noktayla en üstte. Tahlil değerleri ve belgeleri tek \"Tahliller\" sayfasında. Takvim yalnız Sağlık'ta. Grafiklerde 7 gün, 30 gün, 3 ay ve Tüm zamanlar her yerde aynı. Yeni kuranlara üç adımlık başlangıç. Boş sayfalara çizim, takvimde tik ve çarpı, iğne, krem, sprey, göz damlası ve yarım hap şekilleri, yenilenen widget'lar.",
-  "apk": "Dosely-3.12.apk",
-  "sha256": "e6a8a3df1e74bd1e7dc99521ad12316569388cef96f894c8f89f61adb602f4f5"
+  "versionCode": 41,
+  "versionName": "3.13",
+  "notes": "Yeni \"Bugün\" ve \"Yakınım\" widget'ları. Widget'tan \"Aldım\" denebilir, birkaç saniye \"Geri al\" görünür. Widget'larda ilaç adı ve ölçümler gizlenebilir. Benzer widget'lar birleşti; ekli olanlar çalışmaya devam eder. Widget'lar boyutlarına göre sadeleşir ya da liste gösterir.",
+  "apk": "Dosely-3.13.apk",
+  "sha256": "7683f1c1da197fa6e79f1681cd4dea5ee8e8cf251212bd708f2273368fdc1d5e"
 }
