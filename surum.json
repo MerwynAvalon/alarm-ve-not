@@ -1,7 +1,7 @@
 {
-  "versionCode": 38,
-  "versionName": "3.10",
-  "notes": "Her ilacın ayrı rengi var; seçili yerler açık turuncu, Ekle düğmesi alt çubukta, alarm ekranı yeni. Ayarlar dört gruba ayrıldı, kırmızı nokta ilgili satırda da görünüyor. Bahçe: günde bir sağlık kaydı +2 puan. Kolay mod: her açılışta kolay modla başlama ve bahçeyi gösterme seçenekleri.",
-  "apk": "Dosely-3.10.apk",
-  "sha256": "448bc4554cfca89f1258a983b6496a32bb92dc3c8644a966739ea5a7a639a7e4"
+  "versionCode": 39,
+  "versionName": "3.11",
+  "notes": "Tedavi ve Sağlık'taki her bölümün kendi rengi var, grafikler de aynı renkte. Küçük yazılar büyüdü. Büyük yazı ayarında bölünen kelimeler düzeldi.",
+  "apk": "Dosely-3.11.apk",
+  "sha256": "f1ba016e270b784400458aacd50bde0b6e705e2f1dce928299334c7f8ee7aa03"
 }
