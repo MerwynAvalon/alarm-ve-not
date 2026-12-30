@@ -1,12 +1,12 @@
 Windows: 10.0.26100.0
 acik kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
-acik sonunda : surum 1.0.0.0, surec 1, pencere 262210, inen Dosely-Kurulum-1.9.exe, denenen ''
+acik sonunda : surum 1.0.0.0, surec 1, pencere 66074, inen Dosely-Kurulum-2.0.exe, denenen ''
 GECTI  pencere (acik)
 simge kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
-simge sonunda : surum 1.9.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.9.exe, denenen ''
+simge sonunda : surum 2.0.0.0, surec 1, pencere 0, inen Dosely-Kurulum-2.0.exe, denenen ''
 GECTI  pencere (simge)
 kapat kuruldu : surum 1.0.0.0, surec 0, pencere , inen , denenen ''
-kapat sonunda : surum 1.9.0.0, surec 1, pencere 0, inen Dosely-Kurulum-1.9.exe, denenen ''
+kapat sonunda : surum 2.0.0.0, surec 1, pencere 0, inen Dosely-Kurulum-2.0.exe, denenen ''
 GECTI  pencere (kapat)
 GECTI  kurulum
 GECTI  Baslat kisayolu
@@ -34,7 +34,7 @@ GECTI  yabanci koken kapali
 GECTI  dogru koken acik 
 GECTI  giris anahtari uygulamaya ulasti 
 GECTI  yeni surum bulundu 
-GECTI  uygulama icinden guncelleme (surum 1.9.0.0)
+GECTI  uygulama icinden guncelleme (surum 2.0.0.0)
 
 
 Name  : Dosely
@@ -53,10 +53,10 @@ GECTI  calisirken guncelleme 5 (kod 0, surec 0, eski False)
 1.1 klasorun icinden: kod 1 (kullanicinin gordugu hata; 1 beklenir)
 GECTI  klasor kullanimdayken guncelleme (kod 0)
 GECTI  acik pencere kapatilmaz
-GECTI  kendiliginden guncelleme (surum 1.9.0.0, surec 1)
+GECTI  kendiliginden guncelleme (surum 2.0.0.0, surec 1)
 GECTI  kuruldu diye bir kez haber verildi
 GECTI  olmayan surum yeniden denenmez
-GECTI  WebView2 cokunce yeniden baslama (1184 -> 1588)
+GECTI  WebView2 cokunce yeniden baslama (10224 -> 10112)
 GECTI  bildirim dugmesi kapali uygulamayi acar
 GECTI  bildirim alicisi kayitli
 GECTI  Ertele kapali uygulamayi penceresiz acar (surec 1)
