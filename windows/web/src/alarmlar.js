@@ -1,5 +1,6 @@
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, simgeDugme, anahtar, acKapa, alan, cekmece, menu, haber, yaziSor} from './arayuz.js';
 import {benimBaslik} from './baslik.js';
 import {gunSeridi, giris, saatGiris, gunGiris, siklikSecimi, resim, resimAlani, ilkBaslangic, ertelemeSecimi} from './parca.js';
@@ -17,7 +18,7 @@ export function alarmEkrani() {
   }
   return [benimBaslik(null, 'Hatırlatmalar', dugme('Alarm kur', () => alarmDuzenle(), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', !d.alarmHazir ? h('p.bos', 'Alarmların geliyor…')
-      : !liste.length ? h('p.bos', 'Henüz alarm yok.\nBuradan kurduğun alarm telefonunda çalar, bilgisayarda bildirim çıkar.')
+      : !liste.length ? bosSayfa('alarm', 'Henüz alarm yok\nBuradan kurduğun alarm telefonunda çalar, bilgisayarda bildirim çıkar.', 'İlk alarmı kur', () => alarmDuzenle())
         : h('div.izgara', kartlar))];
 }
 

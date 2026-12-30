@@ -292,3 +292,12 @@ test('adım ortalaması, mesafe ve kalori', () => {
   assert.equal(M.yuruyus(5000, 170, 70), '3,5 km, yaklaşık 120 kcal');
   assert.deepEqual([M.yuruyus(5000, 0, 70), M.yuruyus(5000, 170, 0), M.yuruyus(50, 170, 70)], ['', 'Yaklaşık 3,5 km', "0 km, 10 kcal'den az"]);
 });
+
+test('günlük bakım puanı ve yeni ilacın rengi', () => {
+  const o = {sular: new Map([['2026-12-29', {o: {glasses: 3}}], ['2026-12-30', {o: {glasses: 1}}], ['2026-12-31', {o: {glasses: 0}}]]), uykular: new Map([['2026-12-30', {}]]),
+    olcumler: new Map([['a', {o: {at: an('2027-01-01T12:00')}}]]), belirtiler: new Map()};
+  const bakim = M.bakimGunleri(o), kayit = {ilaclar: [], dozlar: new Map(), adimlar: new Map(), bakim};
+  assert.equal(bakim.size, 3);
+  assert.equal(M.bahce(null, kayit, an('2027-01-02T12:00')).puan, 4); // 30 Aralık'tan öncesi sayılmaz, aynı günün iki kaydı bir kez sayılır.
+  assert.deepEqual([M.sonrakiRenk([]), M.sonrakiRenk([0]), M.sonrakiRenk([0, 3, 1, 8]), M.sonrakiRenk([0, 1, 2, 3, 4, 5, 6, 7])], [0, 3, 4, 0]);
+});

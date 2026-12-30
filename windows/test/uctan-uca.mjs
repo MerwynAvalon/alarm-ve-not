@@ -83,7 +83,7 @@ const tarayici = await chromium.launch();
 const c = await tarayici.newContext({bypassCSP: true, viewport: {width: 1180, height: 760}, deviceScaleFactor: resim ? 2 : 1, locale: 'tr-TR'});
 const s = await c.newPage(), hatalar = [];
 s.on('pageerror', e => hatalar.push(e.stack));
-s.on('console', m => { if (m.type() === 'error' && !/400|404|INTERNET_DISCONNECTED|ERR_FAILED/.test(m.text())) hatalar.push(m.text()); });
+s.on('console', m => { if (m.type() === 'error' && !/400|403|404|INTERNET_DISCONNECTED|ERR_FAILED/.test(m.text())) hatalar.push(m.text()); });
 await s.addInitScript(() => {
   globalThis.DOSELY_DENEME = true;
   globalThis.kabuk = [];
@@ -98,7 +98,7 @@ const adim = ad => console.log('✓', ad);
 /** Yan menü, kutucuk ve kişi seçimi. */
 const ekrana = ad => s.locator('nav').getByRole('button', {name: ad, exact: true}).click();
 const kutuya = async (bolum, ad) => { await ekrana(bolum); await s.locator('.kutucuk', {has: s.getByText(ad, {exact: true})}).click(); await s.getByRole('heading', {name: ad, level: 1}).waitFor(); };
-const takvim = async () => { await s.getByRole('button', {name: 'Diğer'}).click(); await s.getByRole('menuitem', {name: 'Takvim'}).click(); };
+const takvim = async () => { await ekrana('Sağlık'); await s.locator('.kutucuk', {has: s.getByText('Takvim', {exact: true})}).click(); };
 const kisiye = async (ad, is = ad) => { await s.getByRole('button', {name: /^Kişi: /}).click(); await s.getByRole('menuitem', {name: is, exact: true}).click(); await s.getByRole('button', {name: 'Kişi: ' + ad}).waitFor(); };
 try {
   await s.goto('http://localhost:8181/');
@@ -182,8 +182,10 @@ try {
   assert.equal(JSON.parse((await bekle(() => oku(P + 's_names'), 'adlar')).d)[anne], 'Annem');
   await s.getByRole('button', {name: 'İlaç ekle'}).click();
   await s.getByLabel('İlacın adı').fill('Vitamin');
+  await cek('ilac-yeni');
+  await s.getByRole('button', {name: /Diğer ayarlar/}).click();
   await s.getByRole('button', {name: 'Hafta günleri'}).click();
-  await s.getByRole('button', {name: 'Şurup'}).click();
+  await s.getByRole('button', {name: 'Göz damlası'}).click();
   await s.locator('input[type=file]').first().setInputFiles({name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')});
   await s.locator('.cekmece img').waitFor();
   await cek('ilac-duzenle');
@@ -195,13 +197,14 @@ try {
   }, 'yakının ilacı');
   const yeni = JSON.parse(liste.find(d => !d.name.endsWith('m_an')).fields.d.stringValue);
   assert.equal(yeni.label, 'Vitamin');
-  assert.ok(yeni.days > 0);
+  assert.deepEqual([yeni.days > 0, yeni.shape, yeni.tint], [true, 7, 0]); // Annede kırmızı var, sıradaki mavi.
   assert.ok(yeni.photo && await oku(`users/${anne}/medicinePhotos/${yeni.photo}`), 'resim bulutta');
   adim('yakının ilaçları, ad verme, resimli ilaç ekleme');
   await kisiye('Benim');
   await takvim();
   await cek('gecmis');
   await s.keyboard.press('Escape');
+  await ekrana('Tedavi');
   await s.getByRole('button', {name: 'Şimdi aldım'}).click();
   await s.getByText('henüz geçmedi').waitFor();
   await s.getByRole('button', {name: 'Vazgeç'}).click();
@@ -217,7 +220,7 @@ try {
   assert.equal(JSON.parse(su.d).gelecekteki, 'alan');
   assert.ok(su.u >= simdi);
   // Silme ve geri alma.
-  await s.getByRole('button', {name: 'Seçenekler'}).first().click();
+  await s.locator('.kart', {hasText: '06:45'}).getByRole('button', {name: 'Seçenekler'}).click();
   await s.getByRole('menuitem', {name: 'Sil'}).click();
   await bekle(async () => (await oku(P + 'a_kapali')).x, 'silme');
   await s.getByRole('button', {name: 'Geri al'}).click();
@@ -260,10 +263,46 @@ try {
 
   await s.locator('.yan').getByRole('button', {name: 'Ayarlar', exact: true}).click();
   await s.getByRole('button', {name: 'Hesap'}).click();
-  await s.getByRole('button', {name: 'Kişi ekle'}).click();
+  await s.getByRole('button', {name: 'E-postayla ekle'}).click();
   await s.getByRole('textbox').last().fill('kardes@ornek.com');
   await s.getByRole('button', {name: 'Ekle', exact: true}).click();
   await bekle(async () => (await oku(`users/${ben}`)).helpers.arrayValue.values?.length === 1, 'paylaşım');
+  // Kodla ekleme, telefonun yazdığı biçimle ve gerçek kurallarla.
+  const kizi = await hesap('Kizi@ornek.com', 'Ayşe'), KOD = 'projects/demo-dosely/databases/(default)/documents/codes/';
+  const anahtar = (await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=x`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: 'kizi@ornek.com', password: 'parola1', returnSecureToken: true})})).json()).idToken;
+  const kizdan = async w => (await fetch(FS + ':commit', {method: 'POST', headers: {Authorization: 'Bearer ' + anahtar, 'Content-Type': 'application/json'}, body: JSON.stringify({writes: [w]})})).status;
+  const katil = kod => kizdan({update: {name: KOD + kod, fields: {guest: deger(kizi), guestName: deger('Ayşe'), guestEmail: deger('kizi@ornek.com')}}, updateMask: {fieldPaths: ['guest', 'guestName', 'guestEmail']}, currentDocument: {exists: true}});
+  const kodAc = async () => { await s.getByRole('button', {name: 'Kodla ekle'}).click(); await s.locator('.kodyazisi').waitFor(); return (await s.locator('.kodyazisi').textContent()).replace(' ', ''); };
+  let kod = await kodAc();
+  await cek('kodla-ekle');
+  assert.equal(await katil(kod), 200);
+  await s.getByText('Ayşe ilaçlarını görmek istiyor').waitFor();
+  await cek('izin');
+  await s.getByRole('button', {name: 'İzin verme'}).click();
+  await bekle(async () => !await oku('codes/' + kod), 'reddedilen kod silinir');
+  assert.equal((await oku(`users/${ben}`)).helpers.arrayValue.values.length, 1);
+  kod = await kodAc();
+  assert.equal(await katil(kod), 200);
+  await s.getByRole('button', {name: 'İzin ver', exact: true}).click();
+  await bekle(async () => (await oku(`users/${ben}`)).helpers.arrayValue.values.some(v => v.stringValue === 'kizi@ornek.com'), 'izin');
+  await bekle(async () => !await oku('codes/' + kod), 'kullanılan kod silinir');
+  // Başkasının kodunu yazma.
+  await telefon(`users/${kizi}`, {email: 'kizi@ornek.com', name: 'Ayşe', helpers: []}, false);
+  assert.equal(await kizdan({update: {name: KOD + '482913', fields: {owner: deger(kizi), name: deger('Ayşe')}}, currentDocument: {exists: false}, updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}]}), 200);
+  await s.getByRole('button', {name: 'Kod yaz'}).click();
+  await s.getByLabel('Yakınının kodu').fill('111 111');
+  await s.getByRole('button', {name: 'Bağlan'}).click();
+  await s.getByText('Kod yanlış ya da süresi dolmuş.').waitFor();
+  await s.getByLabel('Yakınının kodu').fill('482 913');
+  await s.getByRole('button', {name: 'Bağlan'}).click();
+  await s.getByText('Ayşe izin versin').waitFor();
+  assert.equal((await oku('codes/482913')).guestEmail, 'ben@ornek.com');
+  await cek('kod-yaz');
+  await telefon(`users/${kizi}`, {email: 'kizi@ornek.com', name: 'Ayşe', helpers: ['ben@ornek.com']}, false);
+  await kizdan({delete: KOD + '482913'});
+  await s.getByText('Ayşe eklendi.').waitFor();
+  await telefon(`users/${kizi}`, {helpers: []}, false); // Sonraki denemeler tek yakınla sürer.
+  adim('kodla ekleme');
   await cek('hesap');
   await s.locator('.yan').getByRole('button', {name: 'Ayarlar', exact: true}).click();
   await cek('ayarlar');
@@ -353,6 +392,7 @@ try {
   await s.waitForTimeout(500);
   await ekrana('Bahçe');
   await s.locator('.kazanildi', {hasText: '7 gün seri'}).waitFor();
+  await s.waitForTimeout(1500);
   await cek('bahce');
   await s.keyboard.press('Escape');
   assert.equal((await oku(I + 'g_bahce')).u, u);
@@ -412,6 +452,7 @@ try {
   await s.getByRole('button', {name: new RegExp(`^${new Date(dunB12).getDate()}, `)}).click();
   await s.locator('.cekmece .doz', {hasText: 'D vitamini'}).waitFor();
   await s.keyboard.press('Escape');
+  await ekrana('Tedavi');
   await s.locator('.cekmece').waitFor({state: 'detached'});
   await ekrana('Ana ekran');
   await telefon(I + 'm_dvit', {d: dvit.d, x: false, u: Date.now() + 10});
@@ -563,6 +604,7 @@ try {
   await s.locator('.cekmece .doz', {hasText: 'Baş dönmesi'}).waitFor(); // Aynı takvimde.
   await s.locator('.cekmece .doz', {hasText: 'Kilo'}).waitFor();
   await s.keyboard.press('Escape');
+  await ekrana('Tedavi');
   adim('belirtiler');
 
   // Belgeler: resim Windows'tan yüklenir, telefondan gelen açılır.
@@ -638,7 +680,7 @@ try {
   assert.deepEqual([asi.name, asi.day, asi.next, asi.note], ['Tetanos', gun(-300), gun(6), '']);
 
   for (const [i, v] of [[1, 6.4], [2, 6.1], [3, 5.9]]) await telefon(`${I}l_h${i}`, {d: JSON.stringify({test: 'hba1c', name: 'HbA1c', unit: '%', value: v, day: gun(-400 + i * 90), note: '', yeniAlan: 1}), u, x: false});
-  await kutuya('Tedavi', 'Tahlil değerleri');
+  await kutuya('Tedavi', 'Tahliller');
   await s.getByRole('button', {name: 'Değer ekle'}).click();
   await s.getByLabel('HbA1c', {exact: true}).fill('5,7');
   await s.getByLabel('TSH', {exact: true}).fill('2.1');
@@ -705,6 +747,7 @@ try {
   await cek('alinma');
   await s.keyboard.press('Escape');
   await s.keyboard.press('Escape');
+  await ekrana('Tedavi');
   adim('alınma saatleri');
 
   // Doktor özeti tek sayfaya sığar; belirtiler taşarsa kısalır.
@@ -799,7 +842,7 @@ try {
   await s.keyboard.press('Control+f');
   await s.keyboard.type('TAHLIL');
   await s.getByRole('button', {name: /Kan tahlili/}).waitFor();
-  await s.getByRole('button', {name: 'Tahlil değerleri'}).waitFor();
+  await s.getByRole('button', {name: 'Tahliller'}).waitFor();
   await telefon(P + 'a_cop', {d: alarm(21, 0, {label: 'Çöpü çıkar', days: 18, everyDays: 1}), u: Date.now(), x: false});
   await s.waitForTimeout(500);
   await s.keyboard.type(' ge'); // Yeniden çizilince imleç yazının sonunda kalır.
@@ -1023,7 +1066,7 @@ try {
   assert.equal(await oku(`users/${ben}`), null);
   assert.ok(await oku(`users/${anne}/medicines/m_an`));
   const kalan = await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-dosely/accounts:query`, {method: 'POST', headers: sahip, body: '{}'})).json();
-  assert.deepEqual(kalan.userInfo.map(x => x.email), ['anne@ornek.com']);
+  assert.deepEqual(kalan.userInfo.map(x => x.email), ['anne@ornek.com', 'kizi@ornek.com']);
   adim('hesabı hemen silme');
 
   // Süresi dolan hesap kendiliğinden silinir; girişi eski olunca giriş adresi kalabilir ama kayıt kalmaz.

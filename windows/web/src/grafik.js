@@ -25,9 +25,9 @@ function gezilir(svg, ipucu, sec) {
 /**
  * Zamana göre çizgi; hedef aralığı ve en düşükle en yüksek arası arkada gölgedir.
  * @param noktalar [{an, d: [her seri için değer], az, cok (seri başına, yoksa boş), disi: [], metin: [yazı ya da öğe]}] eskiden yeniye
- * @param adlar serilerin adı; tek seride ['']  @param hedefler seri başına [en az, en çok], girilmeyen 0
+ * @param ikon hangi bölümün renginde  @param adlar serilerin adı; tek seride ['']  @param hedefler seri başına [en az, en çok], girilmeyen 0
  */
-export function cizgiGrafik({noktalar, adlar, hedefler = [], bas, son, basYazi, sonYazi, ad}) {
+export function cizgiGrafik({noktalar, adlar, hedefler = [], bas, son, basYazi, sonYazi, ad, ikon}) {
   const degerler = [...noktalar.flatMap(n => [...n.d, ...n.az || [], ...n.cok || []]), ...hedefler.flat().filter(v => v > 0)];
   const enAz = Math.min(...degerler), enCok = Math.max(...degerler), adim = adimBul(enCok - enAz || enCok || 1);
   const alt = Math.max(0, Math.floor(enAz / adim) * adim), ust = Math.max(Math.ceil(enCok / adim) * adim, alt + adim);
@@ -39,7 +39,7 @@ export function cizgiGrafik({noktalar, adlar, hedefler = [], bas, son, basYazi, 
   }
   const ys = adlar.map((_, i) => y(noktalar.at(-1).d[i])); // Son noktalar yakınsa adları üst üste binmesin.
   if (cok && ys[1] - ys[0] < 15) ys[1] = ys[0] + 15;
-  const svg = h('div.grafik', {role: 'img', 'aria-label': ad});
+  const svg = h('div.grafik', {role: 'img', 'aria-label': ad, style: `--c0: var(--b-${ikon})`});
   svg.innerHTML = `<svg viewBox="0 0 ${EN} ${BOY}">${hedefler.map(([az, c], i) => az || c ? `<rect class="c${i} hedef" x="${sol}" width="${sag - sol}" y="${f1(y(c || ust))}" height="${f1(y(az || alt) - y(c || ust))}"/>` : '').join('')}${cizgiler.join('')}
     <text x="${sol}" y="${BOY - 5}">${basYazi}</text><text x="${sag}" y="${BOY - 5}" text-anchor="end">${sonYazi}</text><path class="imlec" d=""/>
     ${adlar.map((isim, i) => `<g class="c${i}">${noktalar[0].az ? `<path class="hedef" d="M${noktalar.map(n => `${f1(x(n.an))},${f1(y(n.cok[i]))}`).join('L')}L${noktalar.toReversed().map(n => `${f1(x(n.an))},${f1(y(n.az[i]))}`).join('L')}z"/>` : ''}<path class="cizgi" d="M${noktalar.map(n => `${f1(x(n.an))},${f1(y(n.d[i]))}`).join('L')}"/>${
@@ -55,9 +55,9 @@ export function cizgiGrafik({noktalar, adlar, hedefler = [], bas, son, basYazi, 
  * Gün, hafta ya da ay başına bir çubuk; ince çizgi en düşükle en yüksek arasıdır, kesik çizgi hedeftir.
  * @param bolmeler [{deger, az, cok, kac, alt (altına yazılan), metin: [yazı ya da öğe]}]  @param bicim sayının yazılışı
  */
-export function cubukGrafik({bolmeler, hedef = 0, bicim, ad}) {
+export function cubukGrafik({bolmeler, hedef = 0, bicim, ad, ikon}) {
   const enCok = Math.max(hedef, 1, ...bolmeler.filter(b => b.kac).map(b => b.cok)), en = EN / bolmeler.length, kalin = Math.min(en * 0.7, 40), y = v => BOY - 24 - (BOY - 46) * v / enCok;
-  const svg = h('div.grafik', {role: 'img', 'aria-label': ad});
+  const svg = h('div.grafik', {role: 'img', 'aria-label': ad, style: `--c0: var(--b-${ikon})`});
   svg.innerHTML = `<svg viewBox="0 0 ${EN} ${BOY}"><path class="izgaracizgi" d="M0,${BOY - 24}H${EN}"/>${hedef ? `<path class="hedefcizgisi" d="M0,${f1(y(hedef))}H${EN}"/>` : ''}<path class="imlec" d=""/>${bolmeler.map((b, i) => {
     const m = en * (i + 0.5), ust = y(b.deger), r = Math.min(4, kalin / 2, BOY - 24 - ust);
     return (b.kac && b.deger > 0 ? `<path class="cubukdolu" d="M${f1(m - kalin / 2)},${BOY - 24}V${f1(ust + r)}q0,${-r} ${r},${-r}H${f1(m + kalin / 2 - r)}q${r},0 ${r},${r}V${BOY - 24}z"/>` : '')

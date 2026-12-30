@@ -1,32 +1,35 @@
-// Tahlil kâğıdındaki sayılar ve grafikleri. Değer hakkında hiçbir yorum yapılmaz.
+// Tahliller: kâğıttaki sayılar, grafikleri ve kâğıtların resimleri. Değer hakkında hiçbir yorum yapılmaz.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, alan, cekmece, haber} from './arayuz.js';
 import {giris, gunGiris} from './parca.js';
 import {kisi} from './kisi.js';
 import {icBaslik} from './baslik.js';
+import {tahlilBelgeleri, tahlilBelgesiEkle} from './belgeler.js';
 import {git} from './yol.js';
 import {cizgiGrafik} from './grafik.js';
 
-/** @param anahtar boşsa bütün değerlerin son hâli */
+/** @param anahtar tek değerin sayfası; boşsa hepsi */
 export function degerSayfasi(anahtar) {
   const simdi = Date.now(), k = kisi(), gruplar = M.tahlilGruplari(k.degerler.values()), tek = gruplar.get(anahtar), son = tek?.[0].o;
   if (tek) {
-    return [icBaslik('degerler', son.name, dugme('Değer ekle', () => degerEkle(k, son), {tur: 'ana', ikon: 'plus'})), h('div.govde', h('div.orta',
+    return [icBaslik('tahliller', son.name, dugme('Değer ekle', () => degerEkle(k, son), {tur: 'ana', ikon: 'plus'})), h('div.govde', h('div.orta',
       h('section.kart', {'aria-label': 'Özet'}, h('div.muted.kucuk', 'Son sonuç, ' + M.gunAdi(M.gunNo(son.day), simdi)), h('div.buyuksayi', M.tahlilMetni(son)),
         tek.length > 1 ? grafik(tek.toReversed().map(x => x.o)) : h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'İkinci sonucu ekleyince grafiği çizilir.')),
       h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Sonuçların ne anlama geldiğini doktorun söyler.'),
       h('h2.bolum', 'Bütün sonuçlar'), h('div.kart', tek.map(x => h('button.uye.olcum', {onclick: () => degerDuzenle(k, x)}, h('span.esnek', h('span', M.tarih(x.o.day)), x.o.note && h('span.muted.kucuk', x.o.note)), h('b', M.tahlilSayisi(x.o.value)))))))];
   }
-  return [icBaslik('tedavi', 'Tahlil değerleri', dugme('Değer ekle', () => degerEkle(k), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Değerler geliyor…') : !gruplar.size ? h('p.bos', 'Henüz değer yok.\nTahlil kâğıdındaki sayıları yaz, zamanla nasıl değiştiğini gör.')
-      : h('div.kart', [...gruplar].map(([a, l]) => h('button.uye.olcum', {onclick: () => git('degerler', a)}, simge('chart'), h('span.esnek', h('span.kalin', l[0].o.name),
-        h('span.muted.kucuk', M.gunAdi(M.gunNo(l[0].o.day), simdi) + (l.length > 1 ? `  ·  ${l.length} sonuç` : ''))), h('b', M.tahlilMetni(l[0].o)))))))];
+  const belgeler = tahlilBelgeleri(k);
+  return [icBaslik('tedavi', 'Tahliller', [dugme('Değer ekle', () => degerEkle(k), {tur: 'ana', ikon: 'plus'}), dugme('Belge ekle', () => tahlilBelgesiEkle(k), {ikon: 'image'})]),
+    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Değerler geliyor…') : !gruplar.size && !belgeler ? bosSayfa('lab', 'Henüz tahlil yok\nKâğıttaki sayıları yaz ya da fotoğrafını ekle.', 'İlk değeri yaz', () => degerEkle(k))
+      : [gruplar.size > 0 && [h('h2.bolum.ilk', 'Değerler'), h('div.kart', [...gruplar].map(([a, l]) => h('button.uye.olcum', {onclick: () => git('tahliller', a)}, simge('chart'), h('span.esnek', h('span.kalin', l[0].o.name),
+        h('span.muted.kucuk', M.gunAdi(M.gunNo(l[0].o.day), simdi) + (l.length > 1 ? `  ·  ${l.length} sonuç` : ''))), h('b', M.tahlilMetni(l[0].o))))) ], h('h2.bolum' + (gruplar.size ? '' : '.ilk'), 'Kâğıtlar'), belgeler || h('p.muted.kucuk', 'Tahlil kâğıdının fotoğrafını da ekleyebilirsin.')]))];
 }
 
 function grafik(liste) {
   const an = o => M.anOf(M.gunNo(o.day), 720);
-  return cizgiGrafik({noktalar: liste.map(o => ({an: an(o), d: [o.value], metin: [h('b', M.tahlilMetni(o)), '  ' + M.tarih(o.day)]})), adlar: [''], bas: an(liste[0]), son: an(liste.at(-1)),
+  return cizgiGrafik({ikon: 'chart', noktalar: liste.map(o => ({an: an(o), d: [o.value], metin: [h('b', M.tahlilMetni(o)), '  ' + M.tarih(o.day)]})), adlar: [''], bas: an(liste[0]), son: an(liste.at(-1)),
     basYazi: M.tarih(liste[0].day), sonYazi: M.tarih(liste.at(-1).day), ad: `${liste[0].name} grafiği, ${liste.length} sonuç, son ${M.tahlilMetni(liste.at(-1))}`});
 }
 

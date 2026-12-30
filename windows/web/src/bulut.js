@@ -277,6 +277,7 @@ function dinleBen() {
   }, dinleHata));
 
   kapat.push(dinleIlaclar(durum.ben));
+  kodKapat().catch(e => console.warn(e)); // Pencere açıkken kapanan uygulamanın kodu ortada kalmasın.
 
   kapat.push(onSnapshot(query(collection(db, 'users'), where('helpers', 'array-contains', email)), s => {
     const eski = new Map(durum.yakinlar.map(y => [y.uid, y]));
@@ -623,6 +624,58 @@ function profilYaz(ad, gorenler) {
 }
 export const gorenleriYaz = gorenler => profilYaz(durum.ben.ad, gorenler);
 
+// Kodla kişi ekleme: "codes/{kod}" (BICIM.md 3.8). Sıraya girmesin, sonucu hemen bilinsin diye SDK ile yazılmaz.
+
+const KOD_SURESI = 10 * M.DAKIKA, ACIK_KOD = 'davet.kod';
+const kodIstegi = async writes => istek(await auth.currentUser.getIdToken(), ':commit', {writes});
+
+/** Eski kodu kapatıp yenisini açar. */
+export async function kodAc() {
+  await kodKapat();
+  for (let i = 0; i < 4; i++) {
+    const kod = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+    try {
+      await kodIstegi([{update: {name: `${KOK}/codes/${kod}`, fields: {owner: metinAlani(durum.ben.uid), name: metinAlani(durum.ben.ad.slice(0, 100))}},
+        currentDocument: {exists: false}, updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}]}]);
+      localStorage.setItem(ACIK_KOD, kod);
+      return {kod, son: Date.now() + KOD_SURESI};
+    } catch (e) {
+      if (e.durum !== 403 && e.durum !== 409) throw e; // Bu kod başkasında açık olabilir: bir başkası denenir.
+    }
+  }
+  throw Object.assign(new Error('Kod açılamadı'), {hazirDegil: true});
+}
+
+/** Açık kod kalmışsa siler; açılışta da çağrılır. */
+export async function kodKapat() {
+  const kod = localStorage.getItem(ACIK_KOD);
+  if (!kod) return;
+  try {
+    await kodIstegi([{delete: `${KOK}/codes/${kod}`}]);
+  } catch (e) {
+    if (e.durum !== 403 && e.durum !== 404) throw e; // Zaten yok.
+  }
+  if (localStorage.getItem(ACIK_KOD) === kod) localStorage.removeItem(ACIK_KOD);
+}
+
+/** Kodun belgesi: owner, name ve biri yazdıysa guest, guestName, guestEmail. */
+export async function kodaBak(kod) {
+  const {fields} = await istek(await auth.currentUser.getIdToken(), '/codes/' + kod);
+  return Object.fromEntries(Object.entries(fields).map(([a, v]) => [a, v.stringValue]));
+}
+
+/** @return kod geçersizse null */
+export async function kodaKatil(kod) {
+  try {
+    await kodIstegi([{update: {name: `${KOK}/codes/${kod}`, fields: {guest: metinAlani(durum.ben.uid), guestName: metinAlani(durum.ben.ad.slice(0, 100)), guestEmail: metinAlani(auth.currentUser.email)}},
+      updateMask: {fieldPaths: ['guest', 'guestName', 'guestEmail']}, currentDocument: {exists: true}}]);
+    return await kodaBak(kod);
+  } catch (e) {
+    if ([400, 403, 404].includes(e.durum)) return null;
+    throw e;
+  }
+}
+
 // Resimler ve ses kayıtları
 
 const adresler = new Map();
@@ -707,10 +760,11 @@ export async function girisTaze() {
 }
 
 const KOK = `projects/${app.options.projectId}/databases/(default)/documents`;
+/** @param govde yoksa yalnızca okunur */
 async function istek(anahtar, yol, govde) {
   const y = await fetch(`${deneme ? 'http://127.0.0.1:8085' : 'https://firestore.googleapis.com'}/v1/${KOK}${yol}`,
-    {method: 'POST', headers: {Authorization: 'Bearer ' + anahtar, 'Content-Type': 'application/json'}, body: JSON.stringify(govde)});
-  if (!y.ok) throw new Error(`Firestore ${y.status} ${await y.text()}`);
+    {method: govde ? 'POST' : 'GET', headers: {Authorization: 'Bearer ' + anahtar, 'Content-Type': 'application/json'}, body: govde && JSON.stringify(govde)});
+  if (!y.ok) throw Object.assign(new Error(`Firestore ${y.status} ${await y.text()}`), {durum: y.status});
   return y.json();
 }
 /**

@@ -81,7 +81,7 @@ async function ilacGoster(b, guncelle = false) {
   const {id, an, ilaclar} = b, dozlar = dozlari(b);
   icindekiler.set(id, dozlar);
   const tek = ilaclar.length === 1, mod = (n, m) => ((n % m) + m) % m;
-  const resim = await bildirimResmi(id, ilaclar.map(({a}) => ({klasor: 'medicinePhotos', foto: a.photo, simge: SEKILLER[mod(a.shape, 4)][0], renk: RENKLER[mod(a.tint, 8)][0]})));
+  const resim = await bildirimResmi(id, ilaclar.map(({a}) => ({klasor: 'medicinePhotos', foto: a.photo, simge: SEKILLER[mod(a.shape, SEKILLER.length)][0], renk: RENKLER[mod(a.tint, 8)][0]})));
   if (!duran.has(id) || icindekiler.get(id) !== dozlar) return; // Resim gelene kadar cevaplanmış.
   gonder('bildirim', {id, guncelle, baslik: M.baslik(ilaclar.map(i => i.a)),
     metin: [...ilaclar.map(i => [!tek && i.a.label, M.dozMetni(i.a, i.at)].filter(Boolean).join(': ')).filter(Boolean), M.anSaati(an)].join(tek ? '  ·  ' : '\n'),

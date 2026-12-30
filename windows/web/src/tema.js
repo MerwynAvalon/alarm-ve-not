@@ -34,6 +34,21 @@ const renkler = (parca, n) => (karanlikMi() ? KOYU : ACIK)[parca][n].split(' ').
 /** Seçicideki örnek renk. */
 export const ornek = (parca, n) => renkler(parca, n)[0];
 
+// Bölümlerin kendi renkleri (Sections.java): aynı bölüm kutusunda, ölçüm kartında ve grafiğinde aynı renktedir.
+const BOLUM_RENGI = {heart: 'C62828', health: 'C62828', drop: 'B45309', vaccine: 'B45309', scale: '7B3FA0', list: '7B3FA0', glass: '1E6FBF', doc: '1E6FBF', steps: '2E7D32', chart: '2E7D32', moon: '3F51B5', calendar: '546E7A', lab: '00796B', pharmacy: '00796B', symptom: 'B83268'};
+const uclu = r => [0, 2, 4].map(i => parseInt(r.slice(i, i + 2), 16));
+const kar = (a, b, pay) => a.map((v, i) => Math.round(v + (b[i] - v) * pay));
+const isik = r => r.reduce((t, v, i) => t + [0.2126, 0.7152, 0.0722][i] * (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4), 0);
+const karsitlik = (a, b) => (Math.max(isik(a), isik(b)) + 0.05) / (Math.min(isik(a), isik(b)) + 0.05);
+const PAY = 0.14;
+/** Temanın kartı üstünde seçilecek kadar açılır ya da koyulur. */
+function bolumRengi(kendi, zemin) {
+  const uc = isik(zemin) < 0.2 ? [255, 255, 255] : [0, 0, 0];
+  let r = kendi;
+  for (let i = 1; i <= 20 && karsitlik(r, kar(zemin, r, PAY)) < 4; i++) r = kar(kendi, uc, i / 20);
+  return r;
+}
+
 const tuval = document.getElementById('desen');
 let foto = null;
 
@@ -47,6 +62,8 @@ export function uygula() {
     if (parca === 'yazi' && g.resim === FOTOGRAF) r[1] = r[0];
     adlar.forEach((ad, i) => kok.style.setProperty(ad, r[i]));
   }
+  const zemin = uclu(renkler('arka', g.arka)[1].slice(1));
+  for (const [ikon, r] of Object.entries(BOLUM_RENGI)) kok.style.setProperty('--b-' + ikon, `rgb(${bolumRengi(uclu(r), zemin)})`);
   // Logo, telefondaki gibi düğme renginin açık temadaki hâlinde durur.
   kok.style.setProperty('--logo', '#' + ACIK.dugme[g.dugme].split(' ')[0]);
   kok.style.setProperty('--logo-cizgi', '#' + (g.dugme ? ACIK.yazi[g.dugme].split(' ')[0] : '2B1000'));

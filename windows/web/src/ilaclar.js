@@ -82,6 +82,8 @@ function saatGrubu(k, liste, on, gelecek) {
     h('div.dozkutulari', liste.map(d => dozKutusu(k, d, gelecek))));
 }
 
+/** Az önce tıklanan doz; tiki yumuşakça gelir. */
+let alinanDoz = '', alinanAn = 0;
 function dozKutusu(k, d, gelecek) {
   const {a} = k.ilaclar.get(d.key), bekler = !gelecek && d.status === M.BEKLIYOR, atlandi = gelecek && d.status === M.ALINMADI, soz = atlandi ? 'Atlandı' : IM[d.status][1];
   const miktar = a.unit >= 0 && Object.keys(a.amounts || {}).length ? M.dozMetni({...a, food: 0, note: ''}, d.at) : ''; // Saatine göre değişen miktar gizlenmez.
@@ -89,8 +91,10 @@ function dozKutusu(k, d, gelecek) {
     onclick: e => {
       if (!bekler) return dozMenusu(e, k, d, gelecek);
       localStorage.setItem('doz.tiklandi', '1');
+      alinanAn = Date.now();
+      alinanDoz = d.key + d.at;
       cevapla(k, [d], true);
-    }}, h('span.dozresmi', hap(k.uid, a, 3.75), atlandi ? h('span.im', {'aria-hidden': 'true'}, simge('minus')) : im(d)), h('span.kalin.dozadi', kisaAd(a.label, [...k.ilaclar.values()].map(i => i.a.label))), miktar && h('span.muted.kucuk', miktar));
+    }}, h('span.dozresmi' + (d.status === M.ALINDI && alinanDoz === d.key + d.at && Date.now() - alinanAn < 700 ? '.yeni' : ''), hap(k.uid, a, 3.75), atlandi ? h('span.im', {'aria-hidden': 'true'}, simge('minus')) : im(d)), h('span.kalin.dozadi', kisaAd(a.label, [...k.ilaclar.values()].map(i => i.a.label))), miktar && h('span.muted.kucuk', miktar));
 }
 
 /** Takvimdeki satır. */
@@ -242,7 +246,7 @@ function grupKarti(k, grup, uyeler, simdi) {
 // Düzenleme
 
 export function ilacDuzenle(k, i, grup = '') {
-  const a = i ? {...i.a, moreTimes: [...i.a.moreTimes]} : M.yeniAlarm(true);
+  const a = i ? {...i.a, moreTimes: [...i.a.moreTimes]} : {...M.yeniAlarm(true), tint: M.sonrakiRenk([...k.ilaclar.values()].map(x => x.a.tint))};
   if (a.asNeeded) a.end = '';
   const adet = i ? {...i.adet} : M.yeniAdet(), eskiTakip = k.takipler.get(i?.key)?.o;
   let takip = !!eskiTakip && !eskiTakip.off && M.gunNo(eskiTakip.from) + 7 > M.gununNo(Date.now());
@@ -253,7 +257,7 @@ export function ilacDuzenle(k, i, grup = '') {
   const gruplar = [...new Set([...k.ilaclar.values()].map(x => x.a.group).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'tr'));
   const ad = giris({value: a.label, placeholder: 'ör. Parol 500 mg'}), not = giris({value: a.note, placeholder: 'ör. bol suyla', maxLength: 200});
 
-  const gorunus = h('div'), saatler = h('div'), gun = h('div'), bitis = h('div'), birim = h('div'), duzenli = h('div'), grupYeri = h('div');
+  const gorunus = h('div'), saatler = h('div'), ust = h('div'), gun = h('div'), bitis = h('div'), birim = h('div'), duzenli = h('div'), grupYeri = h('div');
   const res = resimAlani({uid: k.uid, klasor: 'medicinePhotos', ad: a.photo, etiket: 'İlaç resmi', yoksa: () => hap(k.uid, {...a, photo: ''}, 7),
     ara: () => ad.value.trim() || 'ilaç kutusu', degis: v => { a.photo = v; cizGorunus(); }});
   const cizGorunus = () => gorunus.replaceChildren(...(a.photo ? [] : [h('p.muted.kucuk', {style: 'margin:.75rem 0 .5rem'}, 'Resim yoksa şekliyle ve rengiyle tanınsın:'),
@@ -320,15 +324,17 @@ export function ilacDuzenle(k, i, grup = '') {
   cizSon();
   const cizDuzenli = () => {
     if (a.asNeeded) {
-      duzenli.replaceChildren(h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Hatırlatılmaz. Aldıkça "Şimdi aldım" düğmesine basarsın.'),
+      duzenli.replaceChildren();
+      ust.replaceChildren(h('p.muted.kucuk', {style: 'margin-top:.5rem'}, 'Hatırlatılmaz. Aldıkça "Şimdi aldım" düğmesine basarsın.'),
         h('div.satir', {style: 'margin-top:.75rem'}, h('span.esnek', 'Her seferinde'), miktarGiris(undefined, 'Her seferinde alınan miktar'), birimAdi()),
         sayiGiris('İki doz arası en az kaç saat olsun?', a.minHours ? M.sayi(a.minHours) : '', v => { a.minHours = Math.max(0, Math.round(M.sayiOku(v))); }, 'Uyarma'));
       return;
     }
     cizSaat(); cizGun(); cizBitis(); cizGrup();
     const siklik = h('div', siklikSecimi(a));
-    duzenli.replaceChildren(h('div.bolum', 'Hangi grupta?'), grupYeri, h('div.bolum', 'Hangi saatlerde, ne kadar?'), saatler, h('div.bolum', 'Ne sıklıkla?'), siklik, gun,
-      h('div.bolum', 'Ne kadar kullanacaksın?'), bitis, h('div.bolum', 'Telefonda nasıl hatırlatsın?'),
+    ust.replaceChildren(h('div.bolum', 'Hangi saatlerde, ne kadar?'), saatler);
+    duzenli.replaceChildren(h('div.bolum', 'Ne sıklıkla?'), siklik, gun,
+      h('div.bolum', 'Ne kadar kullanacaksın?'), bitis, h('div.bolum', 'Hangi grupta?'), grupYeri, h('div.bolum', 'Telefonda nasıl hatırlatsın?'),
       secim([[false, 'Alarm'], [true, 'Bildirim']], a.notifyOnly, v => { a.notifyOnly = v; }, 'Telefonda nasıl hatırlatsın'),
       h('div.alan', h('span', 'Erteleme süresi'), ertelemeSecimi(a)),
       acKapa('Aldım demezsem 15 dakikada bir tekrar hatırlat', a.nag, v => { a.nag = v; }),
@@ -353,15 +359,19 @@ export function ilacDuzenle(k, i, grup = '') {
     haber(k !== B.durum.ben ? 'Kaydedildi. Onun telefonuna gönderiliyor.' : a.asNeeded ? 'Kaydedildi.' : 'Hatırlatıcı kuruldu: ' + M.kalan(Date.now(), an));
     c.kapat();
   };
-  form = h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }, onpaste: res.yapistir}, alan('İlacın adı', ad), h('div.bolum', 'Birimi'), birim,
-    h('div', {style: 'margin-top:.5rem'}, secim([[0, 'Fark etmez'], [1, 'Aç karnına'], [2, 'Tok karnına']], a.food, v => { a.food = v; }, 'Aç ya da tok')), alan('Not', not), h('div', {style: 'margin-top:.75rem'}, res), gorunus,
+  // Yeni ilaçta ad, saat ve miktar yeter; gerisi istenince açılır.
+  const diger = h('div', {hidden: !i});
+  const digerDugmesi = h('button.digerayar', {'aria-expanded': !!i, onclick: () => { diger.hidden = !diger.hidden; digerDugmesi.setAttribute('aria-expanded', !diger.hidden); }}, h('span.esnek', h('span.kalin', 'Diğer ayarlar'), h('span.muted.kucuk', 'Günler, grup, aç ya da tok, görünüş, kutu')), simge('right'));
+  form = h('form', {onsubmit: e => { e.preventDefault(); kaydet(); }, onpaste: res.yapistir}, alan('İlacın adı', ad), h('div.bolum', 'Birimi'), birim, ust, digerDugmesi, diger, h('button', {type: 'submit', hidden: true}));
+  diger.append(
     h('div.bolum', 'Nasıl kullanıyorsun?'), secim([[false, 'Düzenli'], [true, 'Gerektiğinde']], a.asNeeded, v => { a.asNeeded = v; if (v) M.miktarKoy(a, undefined, M.miktar({...a, asNeeded: false}, M.saatler(a)[0])); cizDuzenli(); }, 'Nasıl kullanıyorsun'), duzenli,
+    h('div.bolum', 'Aç mı, tok mu?'), h('div', secim([[0, 'Fark etmez'], [1, 'Aç karnına'], [2, 'Tok karnına']], a.food, v => { a.food = v; }, 'Aç ya da tok')), alan('Not', not), h('div.bolum', 'Görünüşü'), h('div', res), gorunus,
     h('div.bolum', 'Kutuda kaç tane kaldı?'), h('div.satir', {style: 'gap:.75rem;align-items:flex-end'}, h('div.esnek', sayiGiris('Kalan adet', stok, v => { stok = v; }, 'Sayılmıyor')),
       h('div.esnek', sayiGiris('Yeni kutudaki', kutu, v => { kutu = v; }, 'ör. 30'))),
     alan('Bitmesine kaç gün kala haber versin?', h('select.gir', {onchange: e => { a.warnDays = Number(e.target.value); }}, Array.from({length: 30}, (_, x) => h('option', {value: x + 1, selected: a.warnDays === x + 1}, `${x + 1} gün`)))),
     h('div.bolum', 'Son kullanma tarihi'), h('p.muted.kucuk', 'Bir ay ve bir hafta kala haber verilir. Kutuda yalnız ay yazıyorsa ayın son gününü seç.'), son,
     acKapa('İlk 7 gün "Bugün nasılsın?" diye sorsun', takip, v => { takip = v; }), h('p.muted.kucuk', {style: 'margin-top:.375rem'}, k === B.durum.ben ? 'Soruyu telefonun sorar, cevaplar burada da görünür.' : 'Soruyu onun telefonu sorar.'),
-    i && dugme('İlacı sil', () => { c.kapat(); sil(k, i); }, {tur: 'sil', style: 'margin-top:1rem'}), h('button', {type: 'submit', hidden: true}));
+    i && dugme('İlacı sil', () => { c.kapat(); sil(k, i); }, {tur: 'sil', style: 'margin-top:1rem'}));
   cizBirim();
   cizGorunus();
   if (grup && !i) grubaKatil(grup);
@@ -393,7 +403,7 @@ export function gecmis(k) {
         Array.from({length: sonra - ilk}, (_, n) => {
           const g = ilk + n, b = (gunler.get(g) || []).filter(d => d.status !== M.BEKLIYOR), al = b.filter(d => d.status === M.ALINDI).length;
           const [sinif, soz] = !b.length ? ['', 'kayıt yok'] : al === b.length ? ['.hepsi', 'hepsi alındı'] : al ? ['.biraz', 'bir kısmı alındı'] : ['.hic', 'alınmadı'];
-          return h('button', {'aria-pressed': g === secili, 'aria-label': `${n + 1}, ${soz}`, onclick: () => { secili = g; ciz(); }}, h('i' + sinif, n + 1));
+          return h('button', {'aria-pressed': g === secili, 'aria-label': `${n + 1}, ${soz}`, onclick: () => { secili = g; ciz(); }}, h('i' + sinif, n + 1, sinif && sinif !== '.biraz' && h('b', simge(sinif === '.hepsi' ? 'check' : 'close'))));
         })),
       biten.length > 0 && h('p', {style: 'margin-top:.75rem'}, `Bu ay alınan doz: ${alinan} / ${biten.length}`)),
     h('div.bolum', M.yazilanGun(secili, simdi)), !liste.length ? h('p.muted', 'Bu gün için kayıt yok.')

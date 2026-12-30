@@ -1,6 +1,7 @@
 // Belirti günlüğü: ne hissettin, ne zaman, ne kadar şiddetli.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, dugme, alan, secim, cekmece, haber} from './arayuz.js';
 import {giris, saatGiris, gunGiris} from './parca.js';
 import {yenile} from './ayarlar.js';
@@ -18,7 +19,7 @@ export function belirtiEkrani() {
     gunler.set(g, [...(gunler.get(g) || []), x]);
   }
   return [icBaslik('tedavi', 'Belirtiler', dugme('Belirti yaz', () => belirtiDuzenle(k), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', !k.hazir ? h('p.bos', 'Belirtiler geliyor…') : !hepsi.length ? h('p.bos', 'Henüz belirti yok.\nBaş ağrısı, bulantı gibi şikâyetlerini yaz, doktoruna gösterirsin.')
+    h('div.govde', !k.hazir ? h('p.bos', 'Belirtiler geliyor…') : !hepsi.length ? bosSayfa('symptom', 'Henüz kayıt yok\nBir şey hissedince yaz, doktoruna tarihiyle gösterirsin.', 'Belirti yaz', () => belirtiDuzenle(k))
       : h('div.orta', [...gunler].map(([g, liste]) => [h('div.bolum', M.yazilanGun(g, simdi)), h('div.kart', liste.map(x => satir(k, x)))]),
         (hepsi.length > kac || !k.eski) && dugme('Daha eskiler', () => {
           kac += ADIM;

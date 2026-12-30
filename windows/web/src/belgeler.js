@@ -1,6 +1,7 @@
 // Tahlil ve reçete arşivi. Resimler ilaç resimlerinin yanında durur.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, simgeDugme, alan, secim, cekmece, pencere, haber} from './arayuz.js';
 import {giris, gunGiris, resim} from './parca.js';
 import {kisi} from './kisi.js';
@@ -8,13 +9,18 @@ import {icBaslik} from './baslik.js';
 
 /** Belgedeki yazılar okunsun. */
 const EN_BUYUK = 1600;
-/** @param tahlil tahliller mi, yoksa reçete ve raporlar mı */
-export function belgeSayfasi(tahlil) {
-  const simdi = Date.now(), k = kisi(), ad = tahlil ? 'Tahliller' : 'Reçete, rapor';
-  const liste = [...k.belgeler.values()].filter(({o}) => (M.belgeTuru(o) === 'lab') === tahlil).sort((x, y) => y.o.day.localeCompare(x.o.day) || y.u - x.u);
-  return [icBaslik('tedavi', ad, dugme('Belge ekle', () => duzenle(k, null, tahlil ? 'lab' : 'prescription'), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', !k.hazir ? h('p.bos', 'Belgeler geliyor…') : !liste.length ? h('p.bos', `Henüz belge yok.\n${tahlil ? 'Tahlil sonucunun' : 'Reçetenin ya da raporun'} fotoğrafını ekle, aradığında burada olsun.`)
-      : h('div.izgara.belgeler', liste.map(x => kutu(k, x, simdi))))];
+export const tahlilBelgesiEkle = k => duzenle(k, null, 'lab');
+const sirala = (k, tahlil) => [...k.belgeler.values()].filter(({o}) => (M.belgeTuru(o) === 'lab') === tahlil).sort((x, y) => y.o.day.localeCompare(x.o.day) || y.u - x.u);
+const izgara = (k, liste) => h('div.izgara.belgeler', liste.map(x => kutu(k, x, Date.now())));
+/** Tahliller sayfasındaki kâğıt resimleri; yoksa null. */
+export const tahlilBelgeleri = k => { const l = sirala(k, true); return l.length ? izgara(k, l) : null; };
+
+/** Reçeteler ve raporlar. */
+export function belgeSayfasi() {
+  const k = kisi(), liste = sirala(k, false);
+  return [icBaslik('tedavi', 'Reçete, rapor', dugme('Belge ekle', () => duzenle(k, null, 'prescription'), {tur: 'ana', ikon: 'plus'})),
+    h('div.govde', !k.hazir ? h('p.bos', 'Belgeler geliyor…') : !liste.length ? bosSayfa('doc', 'Henüz belge yok\nReçetenin ya da raporun fotoğrafını ekle, aradığında burada olsun.', 'Belge ekle', () => duzenle(k, null, 'prescription'))
+      : izgara(k, liste))];
 }
 
 function kutu(k, x, simdi) {

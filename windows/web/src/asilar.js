@@ -1,6 +1,7 @@
 // Aşılar: yapılanlar ve beklenen sonraki dozlar.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, alan, cekmece, haber} from './arayuz.js';
 import {giris, gunGiris} from './parca.js';
 import {kisi} from './kisi.js';
@@ -11,7 +12,7 @@ const SIK = ['Grip', 'Tetanos', 'Zatürre', 'Zona', 'Hepatit B', 'COVID-19', 'HP
 export function asiSayfasi() {
   const simdi = Date.now(), k = kisi(), hepsi = [...k.asilar.values()].sort((x, y) => y.o.day.localeCompare(x.o.day)), bekleyen = M.bekleyenAsilar(hepsi);
   return [icBaslik('tedavi', 'Aşılar', dugme('Aşı ekle', () => asiDuzenle(k), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Aşılar geliyor…') : !hepsi.length ? h('p.bos', 'Henüz aşı yok.\nYapılan aşıyı ve varsa sonraki dozunun gününü yaz, vakti gelince haber verilsin.') : [
+    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Aşılar geliyor…') : !hepsi.length ? bosSayfa('vaccine', 'Henüz aşı yok\nSonraki dozun gününü de yazarsan vakti gelince haber verilir.', 'İlk aşıyı yaz', () => asiDuzenle(k)) : [
       bekleyen.length > 0 && [h('h2.bolum', 'Sıradaki dozlar'), h('div.kart', bekleyen.map(x => h('div.uye.olcum', h('span.esnek', h('span.kalin', x.o.name), h('span.muted.kucuk', M.asiTarihi(x.o.next, simdi))),
         dugme('Yapıldı', () => asiDuzenle(k, null, x.o.name), {tur: 'cizgi', 'aria-label': x.o.name + ' yapıldı'}))))],
       h('h2.bolum', 'Yapılanlar'), h('div.kart', hepsi.map(x => h('button.uye.olcum', {onclick: () => asiDuzenle(k, x)}, simge('vaccine'),

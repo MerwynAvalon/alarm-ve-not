@@ -32,8 +32,8 @@ import {ayarEkrani, ayarKlasoru, gorunumUygula, ekleriCiz, surum} from './ayarla
 /** Ekranlar: çizen iş ve yan menüde altında durduğu bölüm. */
 const SAYFALAR = {
   ana: [anaEkran], tedavi: [tedaviEkrani], saglik: [saglikEkrani], alarmlar: [alarmEkrani], notlar: [notEkrani], ayarlar: [ayarEkrani], ara: [araSayfasi],
-  goster: [gosterSayfasi, 'tedavi'], randevular: [randevuSayfasi, 'tedavi'], sorular: [soruSayfasi, 'tedavi'], receteler: [() => belgeSayfasi(false), 'tedavi'], tahliller: [() => belgeSayfasi(true), 'tedavi'],
-  degerler: [degerSayfasi, 'tedavi'], asilar: [asiSayfasi, 'tedavi'], belirtiler: [belirtiEkrani, 'tedavi'],
+  goster: [gosterSayfasi, 'tedavi'], randevular: [randevuSayfasi, 'tedavi'], sorular: [soruSayfasi, 'tedavi'], receteler: [belgeSayfasi, 'tedavi'], tahliller: [degerSayfasi, 'tedavi'],
+  asilar: [asiSayfasi, 'tedavi'], belirtiler: [belirtiEkrani, 'tedavi'],
   ...Object.fromEntries(TURLER.map(tur => [tur, [() => olcumSayfasi(tur), 'saglik']])), su: [suSayfasi, 'saglik'], adim: [adimSayfasi, 'saglik'], uyku: [uykuSayfasi, 'saglik'],
 };
 /** Yan menü; işi olanlar ekran değil çekmece ya da tarayıcı açar. */
@@ -162,6 +162,7 @@ let sonDakika = 0;
 /** Kabuk her birkaç saniyede bir yollar: pencere gizliyken tarayıcının kendi saati yavaşlar. */
 function saat(m) {
   if (m) ({gorunuyor} = m);
+  document.documentElement.classList.toggle('gizli', !gorunuyor); // Bahçe boşuna çizmesin.
   tik();
   guncellemeZamani();
   const dk = Math.floor(Date.now() / M.DAKIKA);

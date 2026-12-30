@@ -30,16 +30,17 @@ export const onayGerek = () => B.durum.oturum === 'var' && B.durum.ozelHazir && 
 export function onayEkrani(kok, bitti, cikis, sil) {
   if (kok.querySelector('.onayekrani')) return; // İşaretlenen kutu, gelen değişikliklerle silinmesin.
   const kutu = onayKutusu(), sonra = () => { localStorage.setItem(sorulan(), Date.now()); bitti(); };
-  kok.replaceChildren(h('div.onayekrani', h('div.orta', h('div.satir', {style: 'gap:.875rem'}, logo(), h('h1', 'Onayın gerekiyor')),
-    h('p', 'Dosely hatırlatır, tıbbi tavsiye vermez. Tek hatırlatıcın bu olmasın.'), h('p', 'Hesabın açık olduğu için kayıtların internette de saklanıyor. Bunun için onayın gerekiyor.'),
-    onaySatiri(kutu), h('div.satir.sar', dugme('Kabul ediyorum', () => {
+  // Kutu metnin sonunda: önce okunsun, sonra onaylansın.
+  const son = h('div.onaysonu', onaySatiri(kutu), h('div.satir.sar', dugme('Kabul ediyorum', () => {
       if (!kutu.checked) return haber('Önce kutuyu işaretle.');
       B.onayVer();
       bitti();
-    }, {tur: 'ana'}), dugme('Kabul etmiyorum', () => geriAl(cikis, sil)), dugme('Daha sonra', sonra, {className: 'dugme duz accent'})),
-    h('div.kart', h('h2.altbaslik', 'Gizlilik metni'), metin()))));
+    }, {tur: 'ana'}), dugme('Kabul etmiyorum', () => geriAl(cikis, sil)), dugme('Daha sonra', sonra, {className: 'dugme duz accent'})));
+  kok.replaceChildren(h('div.onayekrani', h('div.orta', h('div.satir', {style: 'gap:.875rem'}, logo(), h('h1', 'Onayın gerekiyor')),
+    h('p', 'Dosely hatırlatır, tıbbi tavsiye vermez. Tek hatırlatıcın bu olmasın.'), h('p', 'Hesabın açık olduğu için kayıtların internette de saklanıyor. Bunun için onayın gerekiyor.'),
+    dugme('Onaya git', () => { son.scrollIntoView({behavior: 'smooth', block: 'end'}); kutu.focus({preventScroll: true}); }, {tur: 'cizgi'}),
+    h('div.kart', h('h2.altbaslik', 'Gizlilik metni'), metin()), son)));
 }
-
 function geriAl(cikis, sil) {
   pencere('Onay vermeden devam et', [h('p', 'Bilgisayardaki Dosely kayıtlarını hesabından gösterir, onayın olmadan çalışamaz. Çıkış yaparsan bu bilgisayardaki kopya silinir, buluttaki kayıtların kalır.'),
     h('p', {style: 'margin-top:.75rem'}, 'Buluttakiler de silinsin istersen Hesabı sil\'i seç. Telefonundaki kayıtların ve alarmların çalışmaya devam eder.')],

@@ -4,7 +4,8 @@ import * as B from './bulut.js';
 import {h, simge, secim, dugme, alan, haber} from './arayuz.js';
 import {gonder} from './kabuk.js';
 
-export const SEKILLER = [['tablet', 'Hap'], ['pill', 'Kapsül'], ['drop', 'Damla'], ['syrup', 'Şurup']];
+/** Sıra değişmez, yenisi sona eklenir: kayıtta sıra numarası durur (BICIM.md 3.12). */
+export const SEKILLER = [['tablet', 'Hap'], ['pill', 'Kapsül'], ['drop', 'Damla'], ['syrup', 'Şurup'], ['vaccine', 'İğne'], ['cream', 'Krem'], ['spray', 'Sprey'], ['eyedrop', 'Göz damlası'], ['half', 'Yarım hap']];
 export const RENKLER = [['#1E6FBF', 'Mavi'], ['#2E7D32', 'Yeşil'], ['#C62828', 'Kırmızı'], ['#B45309', 'Turuncu'], ['#7B3FA0', 'Mor'],
   ['#B83268', 'Pembe'], ['#00796B', 'Turkuaz'], ['#546E7A', 'Gri']];
 const mod = (n, m) => ((n % m) + m) % m;
@@ -19,7 +20,7 @@ export function resim(uid, klasor, ad, etiket, yoksa) {
 /** İlacın görseli: resmi varsa resmi, yoksa şekli ve rengi. */
 export function hap(uid, a, rem) {
   const e = h('span.hap', {style: `width:${rem}rem;height:${rem}rem;background:${RENKLER[mod(a.tint, 8)][0]}`});
-  e.append(resim(uid, 'medicinePhotos', a.photo, a.label + ' resmi', simge(SEKILLER[mod(a.shape, 4)][0])));
+  e.append(resim(uid, 'medicinePhotos', a.photo, a.label + ' resmi', simge(SEKILLER[mod(a.shape, SEKILLER.length)][0])));
   return e;
 }
 

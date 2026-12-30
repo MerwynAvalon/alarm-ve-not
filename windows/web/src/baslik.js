@@ -22,6 +22,8 @@ export const ayarBasligi = (geri, ad) => baslik(geri, ad, false, null, 'ayarlar'
 /** ⋮ düğmesi; seçenekleri açılırken hesaplanır. */
 export const digerleri = secenekler => basDugmesi('more', 'Diğer', e => menu(e.currentTarget, secenekler()));
 
+/** Bölümün kendi renginde simgesi. */
+export const bolumSimgesi = ikon => h('span.kutusimge', {style: `--b: var(--b-${ikon}, var(--accent-text))`}, simge(ikon));
 /** Simge, ad ve son değer; tıklanınca kendi sayfası açılır. */
-export const kutucuk = (ikon, ad, deger, onclick, uyari) => h('button.kutucuk', {onclick}, h('span.kutusimge', simge(ikon)),
+export const kutucuk = (ikon, ad, deger, onclick, uyari) => h('button.kutucuk', {onclick}, bolumSimgesi(ikon),
   h('span.esnek', h('span.kalin', ad), deger && h('span.kucuk' + (uyari ? '.uyarirengi' : '.muted'), deger)));

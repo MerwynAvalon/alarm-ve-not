@@ -1,10 +1,11 @@
 // Doktor randevuları ve randevuda sorulacaklar.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, simgeDugme, alan, cekmece, haber} from './arayuz.js';
 import {giris, saatGiris, gunGiris} from './parca.js';
 import {kisi} from './kisi.js';
-import {icBaslik} from './baslik.js';
+import {icBaslik, bolumSimgesi} from './baslik.js';
 import {git} from './yol.js';
 
 export function randevuSayfasi() {
@@ -12,14 +13,14 @@ export function randevuSayfasi() {
   const bekleyen = M.sorulari(k, '').filter(x => !x.o.done);
   return [icBaslik('tedavi', 'Randevular', dugme('Randevu ekle', () => randevuDuzenle(k), {tur: 'ana', ikon: 'plus'})),
     h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Randevular geliyor…') : [
-      !hepsi.length && h('p.bos', 'Randevu yok.\nEklersen bir gün önceden hatırlatılır.'), gelen.map(x => kart(k, x, simdi)),
+      !hepsi.length && bosSayfa('health', 'Henüz randevu yok\nEklediğin randevu bir gün önceden hatırlatılır.', 'Randevu yaz', () => randevuDuzenle(k)), gelen.map(x => kart(k, x, simdi)),
       bekleyen.length > 0 && h('button.kart.satirkart', {onclick: () => git('sorular')}, simge('list'), h('span.esnek', h('span.kalin', 'Sıradaki randevuda sorulacaklar'), h('span.muted.kucuk', bekleyen.length + ' soru'))),
       gecen.length > 0 && [h('h2.bolum', 'Geçmiş randevular'), gecen.map(x => kart(k, x, simdi))]]))];
 }
 
 function kart(k, x, simdi) {
   const sorular = M.sorulari(k, x.key), acik = sorular.filter(s => !s.o.done).length, gecti = x.r.at <= simdi;
-  return h('article.kart', h('div.satir', {style: 'gap:.75rem'}, h('span.kutusimge', simge('health')), h('div.esnek', h('div.kalin', x.r.title || 'Randevu'), h('div.kucuk', M.gunSaat(x.r.at, simdi)),
+  return h('article.kart', h('div.satir', {style: 'gap:.75rem'}, bolumSimgesi('health'), h('div.esnek', h('div.kalin', x.r.title || 'Randevu'), h('div.kucuk', M.gunSaat(x.r.at, simdi)),
       x.r.place && h('div.muted.kucuk', x.r.place), x.r.note && h('div.muted.kucuk', x.r.note)), simgeDugme('edit', (x.r.title || 'Randevu') + ' randevusunu düzenle', () => randevuDuzenle(k, x))),
     (!gecti || sorular.length > 0) && dugme(gecti ? `Sorular ve cevaplar (${sorular.length})` : `Doktora sorulacaklar${acik ? ` (${acik})` : ''}`, () => git('sorular', x.key), {tur: 'cizgi', ikon: 'list', style: 'margin-top:.75rem'}));
 }

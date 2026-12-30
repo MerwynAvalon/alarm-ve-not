@@ -3,6 +3,7 @@ import {h, logo, dugme, simgeDugme, alan, haber, haberiKapat, sor, yaziSor, yaza
 import {giris} from './parca.js';
 import {gonder, dinle} from './kabuk.js';
 import {kisiAdi} from './kisi.js';
+import {kodlaEkle, kodYaz} from './davet.js';
 import {onayKutusu, onaySatiri, onayEkrani, gizlilikGoster} from './gizlilik.js';
 
 const adresMi = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -185,25 +186,32 @@ export function hesapIcerigi() {
     try {
       await B.gorenleriYaz(liste);
       haber(soz);
+      return true;
     } catch (e) {
       console.warn(e);
       haber('Değiştirilemedi. İnternetini kontrol edip yeniden dene.');
+      return false;
     }
   };
+  const ekle = async (adres, soz) => {
+    const liste = B.durum.gorenler;
+    if (liste.length >= 20 && !liste.includes(adres)) return haber('En çok 20 kişi eklenebilir.'), false;
+    return paylas([...new Set([...liste, adres])], soz);
+  };
   return [h('div.kart', h('div.kalin', d.ben.ad), h('div.muted', d.ben.email), h('div.kucuk.muted', {style: 'margin-top:.5rem'}, d.cevrimici ? 'Telefonundaki değişiklikler burada kendiliğinden görünür.' : 'Şu an internete ulaşılamıyor.')),
-    h('h2.bolum', 'İlaçlarımı görebilenler'),
+    h('h2.bolum', 'Beni takip edenler'),
     h('p.muted.kucuk', 'Eklediğin kişi ilaçlarını ve geçmişini görür, ilaçlarını değiştirebilir. Alarmlarını ve notlarını göremez.'),
     d.gorenler.map(e => h('div.ac', {style: 'cursor:default'}, h('span', e), simgeDugme('close', e + ' adresini kaldır', () => sor(`${e} artık ilaçlarını göremesin mi?`, 'Kaldır', () => paylas(d.gorenler.filter(x => x !== e), e + ' artık ilaçlarını göremez.'))))),
-    dugme('Kişi ekle', () => yaziSor('Yakınının e-posta adresi', 'ornek@gmail.com', '', s => {
+    h('div.satir.sar', {style: 'margin-top:.625rem'}, dugme('Kodla ekle', () => kodlaEkle(ekle), {tur: 'cizgi', ikon: 'plus'}), dugme('E-postayla ekle', () => yaziSor('Yakınının e-posta adresi', 'ornek@gmail.com', '', s => {
       s = s.toLowerCase();
       if (!adresMi(s)) return haber('Adresi tam yaz, örneğin ornek@gmail.com.'), false;
       if (s === d.ben.email.toLowerCase()) return haber('Bu senin kendi adresin.'), false;
-      if (d.gorenler.length >= 20) return haber('En çok 20 kişi eklenebilir.'), false;
-      if (!d.gorenler.includes(s)) paylas([...d.gorenler, s], s + ' artık ilaçlarını görebilir.');
-    }, {tur: 'email', yazi: 'Ekle', aciklama: 'Onun Ayarlar > Hesap ekranında yazan adresle aynı olmalı.'}), {tur: 'cizgi', ikon: 'plus', style: 'margin-top:.625rem'}),
-    h('h2.bolum', 'Bana ilaçlarını açanlar'),
+      ekle(s, s + ' artık ilaçlarını görebilir.');
+    }, {tur: 'email', yazi: 'Ekle', aciklama: 'Onun Ayarlar > Hesap ekranında yazan adresle aynı olmalı.'}), {tur: 'cizgi'})),
+    h('h2.bolum', 'Takip ettiğim kişiler'),
     d.yakinlar.length ? d.yakinlar.map(y => h('div.ac', {style: 'cursor:default'}, h('span', kisiAdi(y), h('div.muted.kucuk', y.email))))
-      : h('p.muted.kucuk', 'Kimse yok. Yakının kendi telefonunda Ayarlar > Hesap ekranından senin adresini ekleyince ilaçları, İlaçlar sekmesinde görünür.'),
+      : h('p.muted.kucuk', 'Kimse yok. Yakının sana 6 haneli bir kod verirse buraya yaz, ilaçları burada da görünsün.'),
+    dugme('Kod yaz', kodYaz, {tur: 'cizgi', ikon: 'edit', style: 'margin-top:.625rem'}),
     dugme('Gizlilik metni', gizlilikMetni, {style: 'margin-top:2rem', className: 'dugme genis', ikon: 'shield'}),
     dugme('Çıkış yap', () => sor(d.cevrimici ? 'Çıkış yapılsın mı? Kayıtların hesabında ve telefonunda kalır, bu bilgisayardan silinir.'
       : 'Şu an internet yok. Çıkarsan bu bilgisayarda yapıp henüz gönderilmemiş değişiklikler kaybolur. Yine de çıkılsın mı?', 'Çıkış yap', cikVeYenile), {style: 'margin-top:.625rem', className: 'dugme genis'}),

@@ -54,6 +54,15 @@ export function yeniAlarm(ilac, simdi = Date.now()) {
   return ilac ? {...ortak, unit: 0, food: 0, amounts: {}, note: ''} : {...ortak, once: false};
 }
 
+/** Art arda eklenen ilaçlar kolay ayırt edilsin (Tints.java). */
+const RENK_SIRASI = [0, 3, 1, 4, 2, 6, 5, 7];
+/** En az kullanılan ilaç rengi. */
+export function sonrakiRenk(renkler) {
+  const kac = Array(8).fill(0);
+  for (const r of renkler) kac[(r % 8 + 8) % 8]++;
+  return RENK_SIRASI.reduce((x, y) => kac[y] < kac[x] ? y : x);
+}
+
 export const yeniAdet = () => ({stock: -1, boxSize: 0, lastTaken: 0});
 
 /** Günün çalma dakikaları, erkenden geçe. */
@@ -352,7 +361,18 @@ export function bahce(kayit, kayitlar, simdi) {
   return {puan, seviye, rozetler, cicek: seviye - 1, kalan: son - puan, oran: (puan - bas) / (son - bas)};
 }
 
-function kazanilan({ilaclar, dozlar: kayitlar, adimlar}, simdi, rozet) {
+/** Günlük bakım: elle yazılmış bir sağlık kaydı, değeri ne olursa olsun günde bir kez. Eski günlere puan yazılmaz. */
+const BAKIM = 2, BAKIM_BASI = gunNo('2026-12-30');
+/** Tansiyon, şeker, kilo, su, uyku ya da belirti yazılmış günlerin numaraları. */
+export function bakimGunleri(k) {
+  const gunler = new Set();
+  for (const {o} of [...k.olcumler.values(), ...k.belirtiler.values()]) if (Number.isFinite(o.at)) gunler.add(gunOf(o.at));
+  for (const gun of k.uykular.keys()) gunler.add(gunNo(gun));
+  for (const [gun, {o}] of k.sular) if (o.glasses > 0) gunler.add(gunNo(gun));
+  return gunler;
+}
+
+function kazanilan({ilaclar, dozlar: kayitlar, adimlar, bakim = []}, simdi, rozet) {
   const bugun = gunOf(simdi), puanlar = new Map(), dozGunleri = new Map();
   const saatsiz = new Set(ilaclar.filter(i => i.a.asNeeded).map(i => i.key));
   for (const d of kayitlar.values()) {
@@ -390,6 +410,7 @@ function kazanilan({ilaclar, dozlar: kayitlar, adimlar}, simdi, rozet) {
     rozet('adim10', gun, hedefler >= 10);
     rozet('adim10000', gun, o.steps >= 10_000);
   }
+  for (const g of bakim) if (g >= BAKIM_BASI && g <= bugun) puanlar.set(g, (puanlar.get(g) || 0) + BAKIM);
   return puanlar;
 }
 

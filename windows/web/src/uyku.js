@@ -1,12 +1,13 @@
 // Uyku: kalkılan güne bir kayıt düşer.
 import * as M from './model.js';
 import * as B from './bulut.js';
+import {bosSayfa} from './bahce/gorunum.js';
 import {h, simge, dugme, alan, cekmece, haber} from './arayuz.js';
 import {saatGiris, gunGiris} from './parca.js';
 import {yenile} from './ayarlar.js';
 import {kisi} from './kisi.js';
 import {icBaslik} from './baslik.js';
-import {gunlukGrafik} from './olcumler.js';
+import {gunlukGrafik, sureSecimi} from './olcumler.js';
 
 const ADIM = 14;
 let kac = ADIM;
@@ -16,12 +17,13 @@ export const geceler = k => [...k.uykular.values()].sort((x, y) => y.key.localeC
 export function uykuSayfasi() {
   const simdi = Date.now(), k = kisi(), hepsi = geceler(k);
   return [icBaslik('saglik', 'Uyku', dugme('Uyku ekle', () => uykuDuzenle(k), {tur: 'ana', ikon: 'plus'})),
-    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Kayıtlar geliyor…') : !hepsi.length ? h('p.bos', 'Henüz uyku kaydı yok.\nYattığın ve kalktığın saati yaz, ortalaman burada görünsün.') : [
+    h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Kayıtlar geliyor…') : !hepsi.length ? bosSayfa('moon', 'Henüz kayıt yok\nYattığın ve kalktığın saati yazman yeter.', 'İlk geceyi yaz', () => uykuDuzenle(k)) : [
+      sureSecimi(k),
       h('div.ikikart', [[7, 'Haftalık ortalama'], [30, 'Aylık ortalama']].map(([n, ad]) => {
         const o = M.uykuOrtalamasi(k.uykular, simdi, n);
         return h('div.kart', h('div.muted.kucuk', ad), h('div.buyuksayi', o.gece ? M.sureMetni(o.dakika) : 'Henüz yok'), o.gece > 0 && h('div.muted.kucuk', `${o.gece} gece, ${o.saatler}`));
       })),
-      gunlukGrafik(k, hepsi.map(({key, o}) => [M.gunNo(key), M.uykuDakikasi(o)]), simdi, {bicim: v => M.sureMetni(Math.round(v)), ad: 'Uyku'}),
+      gunlukGrafik(hepsi.map(({key, o}) => [M.gunNo(key), M.uykuDakikasi(o)]), simdi, {bicim: v => M.sureMetni(Math.round(v)), ad: 'Uyku', ikon: 'moon'}),
       h('h2.bolum', 'Geceler'), h('div.kart', hepsi.slice(0, kac).map(x => h('button.uye.olcum', {onclick: () => uykuDuzenle(k, x)}, simge('moon'),
         h('span.esnek', h('span', M.gunAdi(M.gunNo(x.key), simdi)), h('span.muted.kucuk', M.uykuSaatleri(x.o))), h('b', M.sureMetni(M.uykuDakikasi(x.o)))))),
       hepsi.length > kac && dugme('Daha eskiler', () => { kac += 3 * ADIM; yenile(); }, {className: 'dugme genis'})]))];

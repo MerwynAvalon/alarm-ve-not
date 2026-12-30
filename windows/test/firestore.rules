@@ -28,5 +28,24 @@ service cloud.firestore {
       match /medicines/{id} { allow read, write: if owns(uid) || helps(); }
       match /medicinePhotos/{id} { allow read, write: if owns(uid) || helps(); }
     }
+
+    // Kişi ekleme kodu: sahibi açar, kodu bilen tek kişi 10 dakika içinde kendini yazar. İlaçlara erişim vermez;
+    // erişim, sahibi izin verip o kişiyi helpers listesine ekleyince açılır.
+    match /codes/{code} {
+      function open() { return resource.data.at > request.time - duration.value(10, 'm'); }
+      function short(s) { return s is string && s.size() <= 100; }
+      allow get: if verified() && (resource.data.owner == request.auth.uid
+        || (open() && resource.data.get('guest', '') == request.auth.uid));
+      allow create: if verified() && code.matches('^[0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.at == request.time && short(request.resource.data.name);
+      allow update: if verified() && open() && resource.data.owner != request.auth.uid
+        && resource.data.get('guest', request.auth.uid) == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guest', 'guestName', 'guestEmail'])
+        && request.resource.data.guest == request.auth.uid
+        && request.resource.data.guestEmail == me() && short(request.resource.data.guestName);
+      allow delete: if verified() && resource.data.owner == request.auth.uid;
+    }
   }
 }
