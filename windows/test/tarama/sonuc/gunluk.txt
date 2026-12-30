@@ -1,5 +1,5 @@
 ﻿Onceki dislamalar: C:\, D:\
-Imza guncelleme: 0 UpdateLogging: UpdateSessionGuid: 38618757-AA59-4499-AA01-FED3745FE618
+Imza guncelleme: 0 UpdateLogging: UpdateSessionGuid: 9ADDBA6B-F0FF-4F5D-B758-D863B8476163
 Signature update started . . .
 
 Service Version: 4.18.26100.4
@@ -12,7 +12,7 @@ Bulut: 0 ---------------------------- MpCmdRunShowNetworkInfo() ----------------
 MpIsConnectedToInternet(): hr = 0, fIsConnectToInternet: true
 MpIsPaidNetwork(): hr = 0x1 (0 - S_OK, paid; 1 - S_FALSE, not paid; other - failure)
 -------------------------------------------------------------------------------------
-Last Successful MAPS connection: [12/29/2026 11:29:03 PM]
+Last Successful MAPS connection: [12/30/2026 12:55:06 AM]
 ValidateMapsConnection successfully established a connection to MAPS
 
 
@@ -30,11 +30,11 @@ AntivirusSignatureLastUpdated : 12/29/2026 5:11:18 AM
 TEMIZ  Dosely-Kurulum-1.1.exe
 TEMIZ  Dosely-Kurulum-1.2.exe
 TEMIZ  Dosely-Kurulum-1.2.zip
-TEMIZ  Dosely-Kurulum-1.9.exe
+TEMIZ  Dosely-Kurulum-2.0.exe
 Calistirma (gercek zamanli koruma acikken):
 Dosely-Kurulum-1.1.exe kod 0
 Dosely-Kurulum-1.2.exe kod 0
-Dosely-Kurulum-1.9.exe kod 0
+Dosely-Kurulum-2.0.exe kod 0
 TEMIZ  Dosely.exe
 Calisan Dosely: 1
 Algilamalar:
