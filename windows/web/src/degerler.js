@@ -24,7 +24,7 @@ export function degerSayfasi(anahtar) {
   return [icBaslik('tedavi', 'Tahliller', [dugme('Değer ekle', () => degerEkle(k), {tur: 'ana', ikon: 'plus'}), dugme('Belge ekle', () => tahlilBelgesiEkle(k), {ikon: 'image'})]),
     h('div.govde', h('div.orta', !k.hazir ? h('p.bos', 'Değerler geliyor…') : !gruplar.size && !belgeler ? bosSayfa('lab', 'Henüz tahlil yok\nKâğıttaki sayıları yaz ya da fotoğrafını ekle.', 'İlk değeri yaz', () => degerEkle(k))
       : [gruplar.size > 0 && [h('h2.bolum.ilk', 'Değerler'), h('div.kart', [...gruplar].map(([a, l]) => h('button.uye.olcum', {onclick: () => git('tahliller', a)}, simge('chart'), h('span.esnek', h('span.kalin', l[0].o.name),
-        h('span.muted.kucuk', M.gunAdi(M.gunNo(l[0].o.day), simdi) + (l.length > 1 ? `  ·  ${l.length} sonuç` : ''))), h('b', M.tahlilMetni(l[0].o))))) ], h('h2.bolum' + (gruplar.size ? '' : '.ilk'), 'Kâğıtlar'), belgeler || h('p.muted.kucuk', 'Tahlil kâğıdının fotoğrafını da ekleyebilirsin.')]))];
+        h('span.muted.kucuk', M.gunAdi(M.gunNo(l[0].o.day), simdi) + (l.length > 1 ? `  ·  ${l.length} sonuç` : ''))), h('b', M.tahlilMetni(l[0].o))))) ], h('h2.bolum' + (gruplar.size ? '' : '.ilk'), 'Belgeler'), belgeler || h('p.muted.kucuk', 'Tahlil kâğıdının fotoğrafını da ekleyebilirsin.')]))];
 }
 
 function grafik(liste) {
