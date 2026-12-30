@@ -1,7 +1,7 @@
 {
-  "surum": "1.9",
-  "notlar": "• Ana ekran resimli: ilaçlar saatine göre kutularda, aldığının kutusuna tıklaman yeter\n• Yeni gün gece yarısı değil 05:00'te başlar, saatini değiştirebilirsin\n• Yakının ilacını almazsa ya da ilacı bitiyorsa haber gelir, sabahları dünkü ilaçları özetlenir\n• Son 30 günde ilaçların ne zaman alındığı, yanlış saati düzeltme\n• Doktor için tek sayfalık özet\n• Kullanmadığın bölümleri gizleme, hata bildirme\n• Gizlilik metni ve onay (telefonda onay verdiysen yeniden sorulmaz)",
-  "dosya": "Dosely-Kurulum-1.9.exe",
-  "zip": "Dosely-Kurulum-1.9.zip",
-  "sha256": "8676f17c0c3b2f73c33d71e282c9ad05838266b6cb69b972515664e9026dbcd4"
+  "surum": "2.0",
+  "notlar": "Yeni bahçe: gökyüzü, ağaç, gölet ve rüzgârda sallanan çiçekler; Sağlık'a her gün bir kayıt yazınca bahçe sulanır. Yakınını 6 haneli kodla ekle ya da onun kodunu yaz. Her bölümün kendi rengi, yeni ilaçlara kendiliğinden ayrı renk. İğne, krem, sprey, göz damlası ve yarım hap simgeleri. Tahlil değerleri ve belgeleri tek sayfada, ilaç ekleme formu kısa, grafiklerde aynı süre seçimi, takvimde tik ve çarpı.",
+  "dosya": "Dosely-Kurulum-2.0.exe",
+  "zip": "Dosely-Kurulum-2.0.zip",
+  "sha256": "3049ba102de42abe79d24996e64eab86b5fca903eedbfbd6427dafc74bcbe759"
 }
