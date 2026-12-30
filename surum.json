@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "3.11",
-  "notes": "Tedavi ve Sağlık'taki her bölümün kendi rengi var, grafikler de aynı renkte. Küçük yazılar büyüdü. Büyük yazı ayarında bölünen kelimeler düzeldi.",
-  "apk": "Dosely-3.11.apk",
-  "sha256": "f1ba016e270b784400458aacd50bde0b6e705e2f1dce928299334c7f8ee7aa03"
+  "versionCode": 40,
+  "versionName": "3.12",
+  "notes": "Kolay modda \"Aldım\"dan sonra birkaç saniye büyük \"Geri al\" düğmesi çıkar. Yeni ilaç formu kısaldı: ad, kaç kez, saat ve miktar; gerisi \"Diğer ayarlar\"da. Eksik alarm ayarı kırmızı noktayla en üstte. Tahlil değerleri ve belgeleri tek \"Tahliller\" sayfasında. Takvim yalnız Sağlık'ta. Grafiklerde 7 gün, 30 gün, 3 ay ve Tüm zamanlar her yerde aynı. Yeni kuranlara üç adımlık başlangıç. Boş sayfalara çizim, takvimde tik ve çarpı, iğne, krem, sprey, göz damlası ve yarım hap şekilleri, yenilenen widget'lar.",
+  "apk": "Dosely-3.12.apk",
+  "sha256": "e6a8a3df1e74bd1e7dc99521ad12316569388cef96f894c8f89f61adb602f4f5"
 }
