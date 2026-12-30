@@ -1,7 +1,7 @@
 {
-  "versionCode": 37,
-  "versionName": "3.9",
-  "notes": "Bahçe baştan çizildi: çiçekler rüzgârda sallanıyor, gökyüzü saate göre değişiyor, seviye yükseldikçe bahçeye yeni süsler geliyor.",
-  "apk": "Dosely-3.9.apk",
-  "sha256": "8f61231ed1fd807ce462126b80ffafcbabbbdaca40a5b80babf2e726d207ca1d"
+  "versionCode": 38,
+  "versionName": "3.10",
+  "notes": "Her ilacın ayrı rengi var; seçili yerler açık turuncu, Ekle düğmesi alt çubukta, alarm ekranı yeni. Ayarlar dört gruba ayrıldı, kırmızı nokta ilgili satırda da görünüyor. Bahçe: günde bir sağlık kaydı +2 puan. Kolay mod: her açılışta kolay modla başlama ve bahçeyi gösterme seçenekleri.",
+  "apk": "Dosely-3.10.apk",
+  "sha256": "448bc4554cfca89f1258a983b6496a32bb92dc3c8644a966739ea5a7a639a7e4"
 }
